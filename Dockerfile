@@ -6,7 +6,7 @@ COPY --chown=node:node updater ./updater
 RUN mkdir /app/data /updates /backups
 RUN chown node:root /updates && chmod 0770 /updates && chmod 0700 /backups
 RUN chown node:node /app/data
-LABEL org.opencontainers.image.version="1.3.7" io.amazon-work.data-schema="1" io.amazon-work.release-notes="统一工作台界面风格：车型配对页并入主站主题，集成分析工具栏重新排版，页面头部去重"
+LABEL org.opencontainers.image.version="1.3.8" io.amazon-work.data-schema="1" io.amazon-work.release-notes="全站暗色新版界面：深蓝夜色背景与磨砂卡片，所有页面统一暗色"
 USER node
 LABEL org.opencontainers.image.source="https://github.com/canmingwei27-star/Amazon-work-web"
 ENV NODE_ENV=production PORT=3000

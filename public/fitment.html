@@ -5,32 +5,32 @@
 /* 车型配对页：沿用 workbench-theme.css 的侧栏/页头/卡片样式，仅保留本页的结构规则。 */
 .f-main{max-width:1480px}
 .sf-head h1{margin-top:5px}
-.fit-nav{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 20px;padding:12px 14px;border-radius:18px;background:#ffffffb8;border:1px solid #ffffffd9;box-shadow:0 8px 28px #294b7510}
-@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.fit-nav{background:#ffffffc9;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}}
+.fit-nav{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 20px;padding:12px 14px;border-radius:18px;background:var(--d-panel);border:1px solid var(--d-border);box-shadow:var(--d-shadow);color:var(--d-ink)}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.fit-nav{background:#ffffff0a;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}}
 .fit-nav .fit-sep{width:1px;height:22px;background:var(--sf-line);margin:0 2px}
 .fit-nav .sf-btn{min-width:72px}
 .fit-nav button.active{font-weight:600}
 article{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
 article>section{min-width:0}
-.sf-card h3{margin:20px 0 8px;color:var(--sf-label);font-size:12px;font-weight:600;letter-spacing:.04em}
+.sf-card h3{margin:20px 0 8px;color:var(--d-muted);font-size:12px;font-weight:600;letter-spacing:.04em}
 #query{width:100%;margin-bottom:6px;display:block}
-.record{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 2px;border-bottom:1px solid #e9eef6}
+.record{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 2px;border-bottom:1px solid #ffffff12}
 .record:last-child{border-bottom:0}
-.record b{font-size:14px;overflow-wrap:anywhere;color:var(--sf-ink)}
+.record b{font-size:14px;overflow-wrap:anywhere;color:var(--d-ink)}
 .record .row{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .record .row button{padding:6px 11px;font-size:12px}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 #detailTitle{margin-bottom:12px}
 #directory:empty,#intersectionControls:empty{display:none}
 #directory,#intersectionControls{margin-bottom:12px}
-#detail{display:block;padding:16px 18px;border-radius:16px;background:var(--sf-accent-soft);border:1px solid var(--sf-accent-line);color:#253650;font-size:13px}
+#detail{display:block;padding:16px 18px;border-radius:16px;background:#0e1829cc;border:1px solid var(--d-border);color:var(--d-ink);font-size:13px}
 #download{margin-top:16px}
 #oeForm,#kitForm{display:flex;flex-direction:column;gap:14px;margin:0}
 #oeForm>label>input,#oeForm>label>textarea,#kitForm>label>input,#kitForm>label>textarea{width:100%;display:block}
 #vehicles,#parts{min-height:170px}
-#draft,#progress{display:block;margin-top:14px;color:var(--sf-muted);white-space:pre-wrap;font-size:13px}
+#draft,#progress{display:block;margin-top:14px;color:var(--d-muted);white-space:pre-wrap;font-size:13px}
 #draft:empty,#progress:empty{display:none}
-.sf-card pre:not(#detail){padding:14px 16px;border-radius:14px;background:#f4f7fb;border:1px solid #e8eef7;font-size:13px;color:#3a4a63;margin:12px 0}
+.sf-card pre:not(#detail){padding:14px 16px;border-radius:14px;background:#0e1829;border:1px solid var(--d-border);font-size:13px;color:var(--d-ink-2);margin:12px 0}
 .sf-card p{margin:0 0 10px}
 .fit-layout{display:flex;flex-direction:column;gap:18px}
 @media(max-width:900px){article{grid-template-columns:1fr}}

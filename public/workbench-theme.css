@@ -77,3 +77,56 @@ pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;font:in
   .sf-head{margin-bottom:14px}
   .sf-head .sf-tag{align-self:flex-start}
 }
+
+/* ============================================================
+   v1.3.8 全站暗色主题（与主站 style.css 同一套变量与配色）。
+   独立页面只加载本文件，因此在这里重复一份暗色根变量与基础控件规则。
+   ============================================================ */
+:root{
+  --d-bg:#0f1a2c;--d-panel:#ffffff0d;--d-border:#ffffff1c;--d-border-2:#ffffff2e;
+  --d-ink:#e9eefb;--d-ink-2:#b9c6de;--d-muted:#8798b6;--d-label:#93a5c4;
+  --d-accent:#5a86ff;--d-accent-2:#3f6ae8;--d-accent-soft:#5a86ff26;--d-accent-line:#5a86ff66;
+  --d-warn-bg:#f0a93a1f;--d-warn-line:#f0a93a55;--d-warn-ink:#ffd9a0;
+  --d-shadow:0 10px 34px #03081259;--d-radius:20px;--d-radius-sm:12px;
+  --sf-bg:var(--d-bg);--sf-ink:var(--d-ink);--sf-muted:var(--d-muted);--sf-label:var(--d-label);--sf-line:var(--d-border-2);
+  --sf-card:var(--d-panel);--sf-card-line:var(--d-border);--sf-card-shadow:var(--d-shadow);
+  --sf-accent:var(--d-accent);--sf-accent-soft:var(--d-accent-soft);--sf-accent-line:var(--d-accent-line);
+  --sf-warn-bg:var(--d-warn-bg);--sf-warn-line:var(--d-warn-line);--sf-radius:var(--d-radius);--sf-radius-sm:var(--d-radius-sm);
+  --sf-side-bg:linear-gradient(170deg,#0d1830f7,#0a1221e8);
+}
+html{color-scheme:dark}
+body{background-color:#0f1a2c;background-image:
+  radial-gradient(ellipse 70% 55% at 12% 0%,#1d3a64c9 0,transparent 60%),
+  radial-gradient(ellipse 60% 50% at 95% 40%,#2b4a8a70 0,transparent 55%),
+  radial-gradient(ellipse 60% 50% at 50% 110%,#26456f66 0,transparent 55%),
+  linear-gradient(165deg,#0f1a2c 0%,#131f36 45%,#0c1526 100%);
+background-attachment:fixed;color:var(--d-ink)}
+small,.muted{color:var(--d-muted)}
+h1,h2,h3,h4{color:var(--d-ink);letter-spacing:.01em}
+a{color:#9db7ff}
+.sf-side{background:var(--sf-side-bg);border-right:1px solid var(--d-border);color:var(--d-ink-2);box-shadow:6px 0 30px #03081233}
+.sf-side .sf-brand{color:#fff}
+.sf-side .sf-brand small{color:var(--d-muted)}
+.sf-side nav a{color:#c4d2ea}
+.sf-side nav a:hover{background:#ffffff12;color:#fff}
+.sf-side nav a.active{background:linear-gradient(180deg,#5a86ff36,#5a86ff1f);color:#fff;box-shadow:inset 0 0 0 1px #5a86ff59}
+.sf-side footer{color:var(--d-muted)}
+.sf-head small{color:var(--d-muted)}
+.sf-head .sf-tag{background:#1fd0a41f;border:1px solid #1fd0a433;color:#8ee8d0}
+.sf-card{background:var(--d-panel);border:1px solid var(--d-border);box-shadow:var(--d-shadow);color:var(--d-ink)}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.sf-card{backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}}
+.sf-note{background:var(--d-warn-bg);border:1px solid var(--d-warn-line);color:var(--d-warn-ink)}
+.sf-status{color:var(--d-muted)}
+button,.sf-btn{background:#ffffff0e;border-color:var(--d-border-2);color:var(--d-ink);box-shadow:none}
+button:hover,.sf-btn:hover{background:#ffffff1c;border-color:#ffffff45;color:#fff}
+.primary,button.active{background:linear-gradient(180deg,#5a86ff,#3f6ae8);border-color:#5f8cff;color:#fff;box-shadow:0 6px 18px #3f6ae84d}
+.primary:hover,button.active:hover{background:linear-gradient(180deg,#6b93ff,#4a74f0);color:#fff}
+.danger{background:#ef6a6826;border-color:#ef6a6866;color:#ffb3b1}
+.danger:hover{background:#ef6a6838;color:#ffc9c7}
+input,select,textarea{color:var(--d-ink);background:#0e1829cc;border:1px solid var(--d-border-2);border-radius:var(--d-radius-sm)}
+input::placeholder,textarea::placeholder{color:#7f90ae}
+select option{background:#16233a;color:var(--d-ink)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:#6f97ff;box-shadow:0 0 0 3px #5a86ff33;background:#0d1729}
+label{color:var(--d-label)}
+pre{color:var(--d-ink-2)}
+@media(max-width:1000px){.sf-side{background:#0e1a2ef5;box-shadow:0 4px 18px #0007}}
