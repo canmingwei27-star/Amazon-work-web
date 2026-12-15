@@ -1,6 +1,6 @@
 # 开发与 AI 迭代手册
 
-维护基线：2026-12-15，网站 v1.3.13。本文是定位索引，不代替实时源码、远端分支和接口契约。
+维护基线：2026-12-16，网站 v1.3.14。本文是定位索引，不代替实时源码、远端分支和接口契约。
 
 ## 快速接手
 
@@ -262,3 +262,10 @@ style.css 末尾以 `--d-*` 变量追加暗色主题层（深蓝夜色渐变背�
 ## v1.3.13 移除更新记录
 
 系统更新面板中的「更新记录」表格（`#update-events`）连同 `updates.js` 中填充该表格的逻辑一并删除；后端 `status.json` 仍保留事件数据，仅界面不再展示。
+
+## v1.3.14 清理隐藏模块
+
+- 删除已无入口的界面与脚本：overview / ads-panel / wb-panel / sales-panel 面板，以及 ads.js、advanced.js、app.js、column-settings.js、cost-conversion.js、date-range.js、integration-sort.js、integration.js、official-ads.js、sales.js、settings.js、workbench.js、workflows.js。
+- 删除对应后端模块与接口：settings、reports、sync、sales-anomalies、workspace、ads、fx/worldfirst、integration、dashboard 等路由及相关模块（ads.mjs、campaign-report.mjs、integration.mjs、sales-anomalies.mjs、settings.mjs、sync.mjs、worldfirst.mjs、workspace.mjs、mcp.mjs），以及它们对应的测试。
+- server.mjs 只保留：认证/账号、车型配对 /api/fitment、系统更新 /api/updates、/api/status（只返回版本与登录信息）；workspace.json 的读写改为只服务 fitment 字段。
+- 前端入口保留：工作台（首页）、车型配对、账号管理、系统更新、登录页。
