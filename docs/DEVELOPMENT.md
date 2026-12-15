@@ -1,6 +1,6 @@
 # 开发与 AI 迭代手册
 
-维护基线：2026-12-15，网站 v1.3.9。本文是定位索引，不代替实时源码、远端分支和接口契约。
+维护基线：2026-12-15，网站 v1.3.10。本文是定位索引，不代替实时源码、远端分支和接口契约。
 
 ## 快速接手
 
@@ -239,3 +239,10 @@ style.css 末尾以 `--d-*` 变量追加暗色主题层（深蓝夜色渐变背�
 - 集成分析功能从界面移除：index.html 删除 `#integration-panel`、导航 `tab-integration`、首页「集成分析」卡片及 integration.js、integration-sort.js、column-settings.js、cost-conversion.js 四个脚本引用；public/launcher.js、accounts.js、settings.js、updates.js 中相关面板 ID 一并清理；/fitment 侧栏移除「集成分析」链接。server.mjs 的 /api/integration 接口及 integration.mjs 后端模块暂时保留以兼容旧链接，后续版本可再删。
 - 车型配对页 `/fitment` 改为复用主工作台外壳：`app-side` 侧栏、`app-main` 主区域、页头与卡片样式与 index.html 同源（style.css + workbench-theme.css），仅保留自身内容区的少量局部样式。
 - 「接口设置 / MCP 密钥」前端入口移除：index.html 删除 `tab-settings` 按钮与 `#settings-panel` 面板及 settings.js 引用；服务端 /api/settings 与 settings.mjs 暂保留（其他模块仍读取已保存密钥），如需彻底停用 MCP 请另行确认。
+
+
+## v1.3.10 全站统一山路背景皮肤
+
+- 所有页面（首页启动器、账号管理、系统更新、车型配对、登录页）统一使用 `/mountain-road.jpg` 全屏背景 + 透明侧栏 + 磨砂玻璃卡片（`#263139ab` 圆角 22px）+ 白色文字。主工作台由 `style.css` 末尾的 v1.3.10 皮肤层覆盖（不再区分 launcher-mode 的平面暗色页面）；车型配对通过 `workbench-theme.css` 同步；登录页 `login.css` 改同一背景与玻璃卡片。
+- `server.mjs` 的 `publicFiles` 加入 `/mountain-road.jpg`，登录页未登录时也能加载背景图。
+- 移除了 `/fitment` 侧栏残留的「接口设置」链接。

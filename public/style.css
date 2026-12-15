@@ -316,3 +316,56 @@ body:not(.launcher-mode){color-scheme:dark}
 #launcher-searchbox input{min-width:240px}
 #launcher-empty{color:var(--d-muted);text-align:center;padding:24px 0}
 @media(max-width:700px){.launcher-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.launcher-grid .launcher-tile{min-height:104px;font-size:14px;border-radius:16px}}
+
+/* v1.3.10 全站统一使用山路背景皮肤：所有页面（含账号管理、系统更新、车型配对、登录）都与首页同一视觉语言。 */
+html{background:#0a1424}
+body,#launcher-panel,main,section,.card,.task-card{background-color:transparent}
+body{background:linear-gradient(#08122040,#08122015),url("/mountain-road.jpg") center / cover no-repeat fixed,#0c1626;color:#fff}
+aside{background:transparent;border-right:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;color:#fff;text-shadow:0 1px 8px #000}
+aside h2{color:#fff;font-size:24px;letter-spacing:.03em;text-shadow:0 2px 9px #000}
+aside small,aside p{color:#e2ecfa}
+nav{background:transparent;padding:0}
+nav button{color:#fff;text-shadow:0 1px 8px #000;background:transparent;border:0}
+nav button:hover{background:#ffffff20;color:#fff}
+nav button.active{background:#5850a8d9;color:#fff;box-shadow:none}
+nav a.nav-link,nav a.nav-current{color:#fff;text-shadow:0 1px 8px #000}
+nav a.nav-link:hover,nav a.nav-current:hover{background:#ffffff20;color:#fff}
+main>header{text-shadow:0 2px 9px #000;color:#fff}
+main>header h1{color:#fff;font-size:clamp(24px,3vw,36px)}
+main>header small,main>header p.muted{color:#e6eefb}
+#current-user{color:#fff}
+#logout,.user-actions button{background:transparent;border-color:transparent;color:#fff;text-shadow:0 1px 8px #000}
+#logout:hover,.user-actions button:hover{background:#ffffff20}
+#connection,.tag{background:#1fd0a433;color:#c9ffe9;border:1px solid #1fd0a455;text-shadow:none}
+main{padding-top:28px}
+section,.card,.task-card,.grid>section,.kanban section,.kanban>section{background:#263139ab;border:1px solid #ffffff18;border-radius:22px;box-shadow:0 12px 34px #02081259;color:#fff;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
+section h2,section h3,section h4,.card h2,.card h3,.task-card h4,.grid>section h2{color:#fff}
+section p,.card p,.task-card p,muted,.muted,.caption,small{color:#dfe8f7}
+label{color:#e3ebfa;text-shadow:0 1px 6px #000}
+input,select,textarea{background:#0b1526b8;border:1px solid #ffffff2e;color:#fff;border-radius:12px}
+input::placeholder,textarea::placeholder{color:#b9c7e0}
+select option{background:#14213a;color:#fff}
+input:focus,select:focus,textarea:focus{border-color:#9db7ff;box-shadow:0 0 0 3px #5a86ff40;background:#0b1526e0}
+button{border:1px solid #ffffff30;border-radius:12px;background:#ffffff14;color:#fff}
+button:hover{background:#ffffff2a;border-color:#ffffff55;color:#fff}
+.primary,button.active{background:#5850a8e0;border-color:#8f86ea;color:#fff;box-shadow:0 6px 18px #2a235c66}
+.primary:hover,button.active:hover{background:#6860c4;color:#fff}
+.danger{background:#ef6a6830;border-color:#ef6a6866;color:#ffc4c2}
+.message,.notice,#message{background:#ffffff12;border:1px solid #ffffff24;color:#fff;border-radius:16px}
+#message{background:#5a86ff26;border-color:#8fb0ff55;color:#fff}
+:root{--d-ink:#fff;--d-ink-2:#e2eaf8;--d-muted:#c9d5e8;--d-label:#dfe8f7;--d-border:#ffffff22;--d-border-2:#ffffff30;--d-panel:#263139ab;--d-warn-bg:#f0a93a26;--d-warn-line:#f0a93a66;--d-warn-ink:#ffe2b0}
+table{color:#fff}
+th{color:#cdd9ec}
+td,th{border-bottom:1px solid #ffffff1a}
+tbody tr:hover td{background:#ffffff0d}
+a{color:#c5d5ff}
+dialog{background:#14213af7;border:1px solid #ffffff2e;color:#fff}
+dialog h3{color:#fff}
+#table-header-dock{background:#14213af5;border:1px solid #ffffff26}
+#table-scroll-dock{background:#14213af5;border:1px solid #ffffff26}
+.bar{background:#ffffff1f}
+.kanban section h4,.kanban section h5{color:#fff}
+.calendar{border:1px solid #ffffff22}
+.calendar-day{background:#101b2ecc;color:#fff}
+.calendar>b{background:#16243ccc;color:#e2eaf8}
+.notice,.sf-note{background:#f0a93a26;border-color:#f0a93a66;color:#ffe2b0}

@@ -33,8 +33,8 @@ async function handle(req,res){
  if(url.pathname==='/healthz')return send(res,200,{status:'ok'});
 
  await authReady;
- const publicFiles={'/login':'login.html','/login.css':'login.css','/login.js':'login.js','/api.js':'api.js'};
- if(req.method==='GET'&&publicFiles[url.pathname]){const file=publicFiles[url.pathname];res.writeHead(200,{'Content-Type':file.endsWith('.css')?'text/css; charset=utf-8':file.endsWith('.js')?'text/javascript; charset=utf-8':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(await readFile(new URL('./public/'+file,import.meta.url)));}
+ const publicFiles={'/login':'login.html','/login.css':'login.css','/login.js':'login.js','/api.js':'api.js','/mountain-road.jpg':'mountain-road.jpg'};
+ if(req.method==='GET'&&publicFiles[url.pathname]){const file=publicFiles[url.pathname];res.writeHead(200,{'Content-Type':file.endsWith('.css')?'text/css; charset=utf-8':file.endsWith('.js')?'text/javascript; charset=utf-8':file.endsWith('.jpg')?'image/jpeg':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(await readFile(new URL('./public/'+file,import.meta.url)));}
  const user=accounts.current(req);
  if(url.pathname==='/api/auth/status'&&req.method==='GET')return send(res,200,{user,bootstrapRequired:accounts.users.length===0,csrfToken});
  if(!['GET','HEAD','OPTIONS'].includes(req.method)&&!same(req.headers['x-csrf-token']??'',csrfToken))return send(res,403,{error:'请求校验失败，请刷新网页后重试'});

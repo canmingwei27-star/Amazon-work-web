@@ -130,3 +130,31 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#6f97ff;box-sh
 label{color:var(--d-label)}
 pre{color:var(--d-ink-2)}
 @media(max-width:1000px){.sf-side{background:#0e1a2ef5;box-shadow:0 4px 18px #0007}}
+
+/* v1.3.10 统一山路背景皮肤：独立页面（车型配对、登录）与首页同一视觉语言。 */
+html{background:#0a1424;color-scheme:dark}
+body{background:linear-gradient(#08122040,#08122015),url("/mountain-road.jpg") center / cover no-repeat fixed,#0c1626;color:#fff}
+.sf-side,.app-side{background:transparent;border-right:0;box-shadow:none;text-shadow:0 1px 8px #000;color:#fff}
+.sf-side .sf-brand,.app-side .brand{color:#fff}
+.sf-side .sf-brand small,.sf-side footer,.app-side .brand small,.app-side .side-foot{color:#e2ecfa}
+.sf-side nav a,.app-side nav a{color:#fff;text-shadow:0 1px 8px #000}
+.sf-side nav a:hover,.app-side nav a:hover{background:#ffffff20;color:#fff}
+.sf-side nav a.active,.app-side nav a.active{background:#5850a8d9;color:#fff;box-shadow:none}
+.sf-head,.app-main>header{text-shadow:0 2px 9px #000}
+.sf-head small,.app-main>header>div>small{color:#e6eefb}
+.sf-head .sf-tag,.app-main>header .tag{background:#1fd0a433;color:#c9ffe9;border:1px solid #1fd0a455;text-shadow:none}
+.sf-card,.fit-nav{background:#263139ab;border:1px solid #ffffff18;border-radius:22px;box-shadow:0 12px 34px #02081259;color:#fff;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
+.sf-card h2,.sf-card h3{color:#fff}
+.sf-card p,.sf-card li,.muted{color:#dfe8f7}
+label{color:#e3ebfa}
+input,select,textarea{background:#0b1526b8;border:1px solid #ffffff2e;color:#fff}
+input::placeholder,textarea::placeholder{color:#b9c7e0}
+button,.sf-btn{background:#ffffff14;border:1px solid #ffffff30;color:#fff;box-shadow:none}
+button:hover,.sf-btn:hover{background:#ffffff2a;border-color:#ffffff55;color:#fff}
+.primary,button.active{background:#5850a8e0;border-color:#8f86ea;color:#fff}
+.record{border-bottom-color:#ffffff1a}
+.record b{color:#fff}
+#detail{background:#0b1526b8;border:1px solid #ffffff22;color:#fff}
+.sf-card pre:not(#detail){background:#0b1526a8;border:1px solid #ffffff1c;color:#e2eaf8}
+.sf-note{background:#f0a93a26;border:1px solid #f0a93a66;color:#ffe2b0}
+@media(max-width:1000px){.sf-side,.app-side{background:transparent;box-shadow:none}}
