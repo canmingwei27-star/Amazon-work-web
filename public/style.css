@@ -27,7 +27,7 @@ section,.card{border-radius:22px;background:#ffffffed;border:1px solid #ffffffd9
 @media print{body{background:white}section,.card{background:white;box-shadow:none;backdrop-filter:none}}
 
 /* Short interaction feedback; native wheel/touch scrolling is not intercepted. */
-html{scroll-behavior:smooth}button{transition:background-color .16s ease,box-shadow .16s ease,transform .12s ease,color .16s ease}button:active:not(:disabled){transform:scale(.97);box-shadow:inset 0 2px 5px #132c4c18}nav button{transition:background-color .18s ease,color .18s ease,transform .12s ease}input,select{transition:border-color .16s ease,box-shadow .16s ease}input:focus,select:focus{box-shadow:0 0 0 3px #537bd714}tbody tr{transition:background-color .14s ease}tbody tr:hover{background-color:#edf3fb99}.tablewrap,#table-scroll-dock{scroll-behavior:auto}dialog[open]{animation:dialog-enter .18s ease-out}@keyframes dialog-enter{from{opacity:.4;transform:translateY(8px) scale(.99)}to{opacity:1;transform:none}}@media(hover:hover){nav button:hover:not(:disabled){transform:translateX(2px)}}
+html{scroll-behavior:auto}button{transition:background-color .16s ease,box-shadow .16s ease,transform .12s ease,color .16s ease}button:active:not(:disabled){transform:scale(.97);box-shadow:inset 0 2px 5px #132c4c18}nav button{transition:background-color .18s ease,color .18s ease,transform .12s ease}input,select{transition:border-color .16s ease,box-shadow .16s ease}input:focus,select:focus{box-shadow:0 0 0 3px #537bd714}tbody tr{transition:background-color .14s ease}tbody tr:hover{background-color:#edf3fb99}.tablewrap,#table-scroll-dock{scroll-behavior:auto}dialog[open]{animation:dialog-enter .18s ease-out}@keyframes dialog-enter{from{opacity:.4;transform:translateY(8px) scale(.99)}to{opacity:1;transform:none}}@media(hover:hover){nav button:hover:not(:disabled){transform:translateX(2px)}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}button,nav button,input,select,tbody tr{transition:none}button:active:not(:disabled),nav button:hover:not(:disabled){transform:none}dialog[open]{animation:none}}
 
 #update-events td:nth-child(4){white-space:normal;min-width:260px;line-height:1.6}
@@ -397,3 +397,12 @@ main{min-height:100vh}
 #update-progress-wrap>#update-progress-note{grid-column:2;margin:0}
 #update-progress-wrap>div:first-child{grid-column:2}
 @media(max-width:700px){#update-progress-wrap{grid-template-columns:auto 1fr}}
+
+/* v1.3.12 面板切换稳定：禁用全局平滑滚动，避免切换时页面被惯性带跑/跳回顶部。 */
+html{scroll-behavior:auto!important}
+body{overflow-anchor:none}
+
+/* v1.3.12 页内切换的淡入过渡：车型配对等面板不再整页跳转。 */
+#fitment-panel{animation:panel-fade .18s ease-out}
+@keyframes panel-fade{from{opacity:.35;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){#fitment-panel{animation:none}}

@@ -28,7 +28,7 @@ function same(a,b){const x=Buffer.from(a),y=Buffer.from(b);return x.length===y.l
 function send(res,status,data){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(data));}
 function validDate(s){return /^\d{4}-\d{2}-\d{2}$/.test(s??'')&&!isNaN(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;}
 async function handle(req,res){
- res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; img-src 'self' data: https:");
+ res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'self'; base-uri 'none'; img-src 'self' data: https:");
  const url=new URL(req.url,'http://localhost');
  if(url.pathname==='/healthz')return send(res,200,{status:'ok'});
 

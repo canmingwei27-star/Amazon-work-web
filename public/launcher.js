@@ -7,8 +7,9 @@ const panelIds = [
 ];
 
 function showHome() {
-  for (const id of panelIds) document.getElementById(id).hidden = true;
+  for (const id of panelIds) { const el = document.getElementById(id); if (el) el.hidden = true; }
   launcher.hidden = false;
+  window.scrollTo(0, 0);
   document.querySelectorAll('nav a').forEach(link => link.classList.remove('nav-current'));
   nav.querySelectorAll('button').forEach(button => button.classList.toggle('active', button === home));
 }
@@ -58,3 +59,47 @@ function openFromHash() {
 }
 window.addEventListener('hashchange', openFromHash);
 openFromHash();
+
+
+/* 统一导航协调：任何非首页入口都先隐藏首页与所有面板，避免残留或误跳回首页。 */
+(function(){
+  const navEl=document.querySelector('nav');
+  if(!navEl) return;
+  const allPanels=['launcher','overview','ads-panel','wb-panel','accounts-panel','sales-panel','updates-panel'];
+  navEl.addEventListener('click',event=>{
+    const btn=event.target.closest('button');
+    if(!btn) return;
+    const isHome=btn.id==='tab-launcher';
+    if(!isHome){
+      const launcherEl=document.getElementById('launcher');
+      if(launcherEl) launcherEl.hidden=true;
+      document.body.classList.remove('launcher-mode');
+      window.scrollTo(0,0);
+      for(const id of allPanels){const el=document.getElementById(id);if(!el)continue;if(id==='accounts-panel'&&btn.id==='tab-accounts')continue;if(id==='updates-panel'&&btn.id==='tab-updates')continue;if(id!=='launcher'&&id!=='overview'&&id!=='ads-panel'&&id!=='wb-panel'&&id!=='sales-panel')continue;el.hidden=true;}
+    }
+  },true);
+})();
+
+/* 车型配对改为页内加载（iframe），避免整页跳转造成闪烁；点击侧栏或首页卡片均可。 */
+(function(){
+  const frame=document.getElementById('fitment-frame');
+  const panel=document.getElementById('fitment-panel');
+  if(!frame||!panel) return;
+  const hiddenPanels=['launcher','overview','ads-panel','wb-panel','accounts-panel','sales-panel','updates-panel'];
+  function openFitment(event){
+    const link=event.target.closest('a[href="/fitment"]');
+    if(!link) return;
+    event.preventDefault();
+    for(const id of hiddenPanels){const el=document.getElementById(id);if(el)el.hidden=true;}
+    panel.hidden=false;
+    document.body.classList.remove('launcher-mode');
+    window.scrollTo(0,0);
+    const src=frame.getAttribute('data-src')||'/fitment?embed=1';
+    if(frame.getAttribute('src')!==src){frame.setAttribute('data-src',src);frame.src=src;}
+    document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('nav a').forEach(a=>a.classList.remove('nav-current'));
+    link.classList.add('nav-current');
+    panel.classList.remove('panel-enter');void panel.offsetWidth;panel.classList.add('panel-enter');
+  }
+  document.addEventListener('click',openFitment);
+})();
