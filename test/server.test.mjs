@@ -10,6 +10,17 @@ test('HTTP：登录、账号权限、退出与代理下 CSRF',async()=>{
  assert.equal((await fetch(base+'/api/updates',{headers})).status,200);assert.equal((await fetch(base+'/api/updates',{method:'POST',headers,body:JSON.stringify({action:'delete'})})).status,400);
  const put=await fetch(base+'/api/settings',{method:'PUT',headers,body:JSON.stringify({key:'fake-test-key'})});assert.equal(put.status,200);const config=await(await fetch(base+'/api/settings',{headers})).json();assert.equal(config.configured,true);assert(!JSON.stringify(config).includes('fake-test-key'));
  const denied=await fetch(base+'/api/workspace',{method:'POST',headers:{'Content-Type':'application/json',Cookie:cookie,Origin:'http://evil.example'},body:'{}'});assert.equal(denied.status,403);
+ assert.equal((await fetch(base+'/api/fitment')).status,401);
+ assert.equal((await fetch(base+'/fitment',{redirect:'manual'})).status,302);
+ assert.match(await (await fetch(base+'/fitment',{headers})).text(), /车型配对/);
+ const initialFitment=await fetch(base+'/api/fitment',{headers});
+ assert.deepEqual(await initialFitment.json(),{version:1,oe:{},kits:{}});
+ const fitment={version:1,oe:{'001':[{fields:['BMW','5 Series','Sedan','E60','545i'],years:[[2002,2005]]}]},kits:{}};
+ const writeFitment={method:'PUT',headers:{...headers,'If-Match':initialFitment.headers.get('etag')},body:JSON.stringify(fitment)};
+ assert.equal((await fetch(base+'/api/fitment',{...writeFitment,headers:{Cookie:cookie}})).status,403);
+ assert.equal((await fetch(base+'/api/fitment',writeFitment)).status,200);
+ assert.equal((await fetch(base+'/api/fitment',writeFitment)).status,412);
+ assert.deepEqual(await (await fetch(base+'/api/fitment',{headers})).json(),fitment);
  assert.equal((await fetch(base+'/api/workspace',{method:'POST',headers,body:JSON.stringify({collection:'tasks',record:{title:'QA',sku:'QA',status:'待分析'}})})).status,200);const data=await(await fetch(base+'/api/workspace',{headers})).json();assert.equal(data.tasks.length,1);assert(!JSON.stringify(data).includes('fake-test-key'));
  const created=await fetch(base+'/api/accounts',{method:'POST',headers,body:JSON.stringify({username:'member',password:'member-test-password',role:'member'})});assert.equal(created.status,201);assert(!JSON.stringify(await created.json()).includes('hash'));
  const memberLogin=await fetch(base+'/api/auth/login',{method:'POST',headers:tokenHeaders,body:JSON.stringify({username:'member',password:'member-test-password'})});const memberHeaders={...tokenHeaders,Cookie:memberLogin.headers.get('set-cookie').split(';')[0]};assert.equal((await fetch(base+'/api/accounts',{headers:memberHeaders})).status,403);assert.equal((await fetch(base+'/api/settings',{method:'PUT',headers:memberHeaders,body:JSON.stringify({key:'invalid'})})).status,403);

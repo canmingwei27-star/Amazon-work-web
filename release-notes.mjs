@@ -1,6 +1,7 @@
-export const APP_VERSION='1.3.3';
+export const APP_VERSION='1.3.4';
 
 export const RELEASES=Object.freeze({
+ '1.3.4':'新增车型配对，支持 OE 资料、套装及共同适配年份。',
  '1.3.3':'表头边界直接拖动列宽，自动保存并修复过大列间距',
  '1.3.2':'自定义显示列、拖动调序、固定列及保存配置',
  '1.3.1':'集成分析支持手动汇率、商品图片及自定义排序',

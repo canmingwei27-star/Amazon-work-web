@@ -11,6 +11,8 @@ import {readAds} from './ads.mjs';
 import {Workspace,collections,validateWorkspace} from './workspace.mjs';
 import {randomUUID,randomBytes} from 'node:crypto';
 const csrfToken=randomBytes(32).toString('hex');
+import {empty as emptyFitment, validateBackup as validateFitment} from './public/fitment-data.js';
+import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {Settings} from './settings.mjs';
 import {Accounts} from './auth.mjs';
@@ -41,7 +43,34 @@ async function handle(req,res){
   const now=Date.now(),ip=req.socket.remoteAddress;for(const [k,v]of loginAttempts)if(v.until<now)loginAttempts.delete(k);const attempt=loginAttempts.get(ip)||{count:0,until:now+300000};if(attempt.count>=20)return send(res,429,{error:'尝试过于频繁，请5分钟后再试'});attempt.count++;loginAttempts.set(ip,attempt);
   try{const input=await body(req);if(url.pathname.endsWith('bootstrap'))await accounts.add(input.username,input.password,'admin',true);const session=await accounts.login(input.username,input.password);if(!session)return send(res,401,{error:'账号或密码错误，或账号已停用'});loginAttempts.delete(ip);res.setHeader('Set-Cookie',accounts.cookie(session.token));return send(res,200,{user:session.user});}catch(e){return send(res,400,{error:url.pathname.endsWith('bootstrap')?e.message:'登录失败，请稍后重试'});}
  }
- if(!user){if(url.pathname==='/'){res.writeHead(302,{Location:'/login','Cache-Control':'no-store'});return res.end();}return send(res,401,{error:'请先登录',loginRequired:true});}
+ if(!user){if(['/', '/fitment'].includes(url.pathname)){res.writeHead(302,{Location:'/login','Cache-Control':'no-store'});return res.end();}return send(res,401,{error:'请先登录',loginRequired:true});}
+ if(url.pathname==='/api/fitment'){
+  const tag = data => '"' + createHash('sha256').update(JSON.stringify(data)).digest('hex') + '"';
+  if(req.method==='GET'){
+   const data=(await workspace.read()).fitment ?? emptyFitment();
+   res.setHeader('ETag',tag(data));
+   return send(res,200,data);
+  }
+  if(req.method!=='PUT')return send(res,405,{error:'不支持的方法'});
+  let next;
+  try{next=validateFitment(await body(req));}
+  catch(error){return send(res,400,{error:error.message});}
+  try{
+   await workspace.mutate(data=>{
+    if(req.headers['if-match']!==tag(data.fitment ?? emptyFitment())){
+     const error=new Error('资料已更新，请刷新页面后重新提交。');
+     error.code='FITMENT_CONFLICT';
+     throw error;
+    }
+    data.fitment=next;
+   });
+  }catch(error){
+   if(error.code==='FITMENT_CONFLICT')return send(res,412,{error:error.message});
+   throw error;
+  }
+  res.setHeader('ETag',tag(next));
+  return send(res,200,{ok:true});
+ }
  if(url.pathname==='/api/updates'){
   if(user.role!=='admin')return send(res,403,{error:'仅管理员可管理系统更新'});
   try{if(req.method==='GET')return send(res,200,{...enrichUpdateStatus(await updates.status()),websiteVersion:APP_VERSION});if(req.method!=='POST')return send(res,405,{error:'不支持的方法'});const input=await body(req);if(input.action==='install'&&running)return send(res,409,{error:'数据查询正在执行，请完成后更新'});return send(res,202,await updates.request(input,user));}catch(e){return send(res,400,{error:e.message});}
@@ -147,7 +176,7 @@ async function handle(req,res){
    return send(res,200,output);
   }catch(e){return send(res,502,{error:e.message});}finally{await client.close();running=false;}
  }
- const files={'/column-settings.js':'column-settings.js','/integration-sort.js':'integration-sort.js','/cost-conversion.js':'cost-conversion.js','/integration.js':'integration.js','/motion.js':'motion.js','/table-scroll.js':'table-scroll.js','/updates.js':'updates.js','/date-range.js':'date-range.js','/':'index.html','/app.js':'app.js','/api.js':'api.js','/style.css':'style.css','/ads.js':'ads.js','/workbench.js':'workbench.js','/settings.js':'settings.js','/advanced.js':'advanced.js','/workflows.js':'workflows.js','/accounts.js':'accounts.js','/sales.js':'sales.js','/official-ads.js':'official-ads.js'};
+ const files={'/fitment':'fitment.html','/fitment.html':'fitment.html','/fitment.js':'fitment.js','/fitment-data.js':'fitment-data.js','/column-settings.js':'column-settings.js','/integration-sort.js':'integration-sort.js','/cost-conversion.js':'cost-conversion.js','/integration.js':'integration.js','/motion.js':'motion.js','/table-scroll.js':'table-scroll.js','/updates.js':'updates.js','/date-range.js':'date-range.js','/':'index.html','/app.js':'app.js','/api.js':'api.js','/style.css':'style.css','/ads.js':'ads.js','/workbench.js':'workbench.js','/settings.js':'settings.js','/advanced.js':'advanced.js','/workflows.js':'workflows.js','/accounts.js':'accounts.js','/sales.js':'sales.js','/official-ads.js':'official-ads.js'};
  if(!files[url.pathname])return send(res,404,{error:'Not found'});
  try{const file=files[url.pathname];res.writeHead(200,{'Content-Type':file.endsWith('.js')?'text/javascript; charset=utf-8':file.endsWith('.css')?'text/css; charset=utf-8':'text/html; charset=utf-8','Cache-Control':'no-cache'});res.end(await readFile(new URL('./public/'+file,import.meta.url)));}catch{send(res,500,{error:'页面加载失败'});}
 }
