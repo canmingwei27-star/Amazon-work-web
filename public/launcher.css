@@ -1,5 +1,5 @@
 body.launcher-mode {
-  background: #111c28 linear-gradient(#07122035,#07122020);
+  background: transparent;
   color: #fff;
   min-height: 100vh;
 }
