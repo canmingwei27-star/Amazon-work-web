@@ -15,4 +15,5 @@ export class Accounts{
  logout(req){const token=this.cookieToken(req);if(token)this.sessions.delete(this.digest(token));}
  cookie(token,clear=false){return `sf_session=${clear?'':token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${clear?0:ttl/1000}${process.env.COOKIE_SECURE==='true'?'; Secure':''}`;}
  async disable(id,disabled,actor){return this.serialize(async()=>{if(id===actor.id)throw new Error('不能停用当前登录账号');const u=this.users.find(u=>u.id===id);if(!u)throw new Error('账号不存在');const old=u.disabled;u.disabled=disabled;try{await this.persist();}catch(e){u.disabled=old;throw e;}if(disabled)for(const [key,s]of this.sessions)if(s.userId===id)this.sessions.delete(key);return this.safe(u);});}
+ async remove(id,actor){return this.serialize(async()=>{if(id===actor.id)throw new Error('不能删除当前登录账号');const index=this.users.findIndex(u=>u.id===id);if(index<0)throw new Error('账号不存在');const [u]=this.users.splice(index,1);try{await this.persist();}catch(e){this.users.splice(index,0,u);throw e;}for(const [key,s]of this.sessions)if(s.userId===id)this.sessions.delete(key);return this.safe(u);});}
 }

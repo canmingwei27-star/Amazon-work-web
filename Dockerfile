@@ -6,7 +6,7 @@ COPY --chown=node:node updater ./updater
 RUN mkdir /app/data /updates /backups
 RUN chown node:root /updates && chmod 0770 /updates && chmod 0700 /backups
 RUN chown node:node /app/data
-LABEL org.opencontainers.image.version="1.3.5" io.amazon-work.data-schema="1" io.amazon-work.release-notes="更新工作台首页与工具导航"
+LABEL org.opencontainers.image.version="1.3.6" io.amazon-work.data-schema="1" io.amazon-work.release-notes="账号管理新增删除账号，删除后立即失效并退出登录"
 USER node
 LABEL org.opencontainers.image.source="https://github.com/canmingwei27-star/Amazon-work-web"
 ENV NODE_ENV=production PORT=3000

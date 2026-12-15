@@ -78,7 +78,7 @@ async function handle(req,res){
  if(url.pathname==='/api/auth/logout'&&req.method==='POST'){accounts.logout(req);res.setHeader('Set-Cookie',accounts.cookie('',true));return send(res,200,{ok:true});}
  if(url.pathname==='/api/accounts'){
   if(user.role!=='admin')return send(res,403,{error:'仅管理员可管理账号'});
-  try{if(req.method==='GET')return send(res,200,{users:accounts.users.map(u=>accounts.safe(u)),currentUser:user});const input=await body(req);if(req.method==='POST')return send(res,201,await accounts.add(input.username,input.password,input.role||'member'));if(req.method==='PATCH'){if(typeof input.disabled!=='boolean')return send(res,400,{error:'状态无效'});return send(res,200,await accounts.disable(input.id,input.disabled,user));}return send(res,405,{error:'不支持的方法'});}catch(e){return send(res,400,{error:e.message});}
+  try{if(req.method==='GET')return send(res,200,{users:accounts.users.map(u=>accounts.safe(u)),currentUser:user});const input=await body(req);if(req.method==='POST')return send(res,201,await accounts.add(input.username,input.password,input.role||'member'));if(req.method==='PATCH'){if(typeof input.disabled!=='boolean')return send(res,400,{error:'状态无效'});return send(res,200,await accounts.disable(input.id,input.disabled,user));}if(req.method==='DELETE')return send(res,200,await accounts.remove(input.id,user));return send(res,405,{error:'不支持的方法'});}catch(e){return send(res,400,{error:e.message});}
  }
  if(url.pathname==='/api/settings'&&req.method!=='GET'&&user.role!=='admin')return send(res,403,{error:'仅管理员可更改或测试密钥'});
  if(url.pathname==='/api/settings'){
