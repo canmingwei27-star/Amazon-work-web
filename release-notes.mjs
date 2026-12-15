@@ -1,6 +1,7 @@
-export const APP_VERSION='1.3.14';
+export const APP_VERSION='1.3.15';
 
 export const RELEASES=Object.freeze({
+ '1.3.15':'修复车型配对保存时 If-Match 校验始终冲突的问题',
  '1.3.14':'清理已隐藏的集成分析、广告、销售、工作台与接口设置等旧模块及接口',
  '1.3.13':'系统更新页移除更新记录列表',
  '1.3.12':'车型配对改为页内加载过渡，修复切换时跳回首页和背景图被纯色遮挡',
