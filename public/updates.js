@@ -16,8 +16,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
    const dlBtn=$('update-download');if(dlBtn){const canDownload=s.configured&&!busy(s)&&s.phase==='idle'&&s.available===true;dlBtn.disabled=!canDownload;dlBtn.hidden=s.phase!=='idle'||!s.available||!s.configured;}
    if(s.phase==='downloaded'){$('update-install').disabled=false;$('update-install').hidden=false;}
    $('update-meta').textContent='当前镜像版本：'+(s.currentVersion||'—')+' · 当前特性：'+(s.currentRelease||'—')+' · 提交：'+(s.currentRevision?.slice(0,7)||'—')+' · 上次检查：'+date(s.lastCheckAt)+' · 上次更新：'+date(s.lastUpdateAt)+(s.backupFile?' · 最近备份：'+s.backupFile:'');
-   $('update-events').replaceChildren();
-   for(const event of [...(s.events||[])].filter(event=>event.phase!=='idle').reverse()){const tr=document.createElement('tr');for(const value of [date(event.time),version(event.version),phases[event.phase]||event.phase,event.feature||'—',event.message]){const td=document.createElement('td');td.textContent=value;tr.append(td);}$('update-events').append(tr);}
+   
   }catch(e){$('update-message').textContent=e.message+'；连接恢复后会继续显示状态。';reconnecting=true;}
  }
  async function command(action,extra={}){if(pending)return;pending=true;$('update-check').disabled=$('update-install').disabled=$('update-auto').disabled=true;if($('update-retry'))$('update-retry').disabled=true;if($('update-download'))$('update-download').disabled=true;try{await request({method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...extra})});$('update-message').textContent='请求已提交，等待更新助手处理…';setTimeout(refresh,2500);}catch(e){$('update-message').textContent=e.message;pending=false;$('update-check').disabled=$('update-install').disabled=$('update-auto').disabled=false;}}

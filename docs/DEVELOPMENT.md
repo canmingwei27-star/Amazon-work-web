@@ -1,6 +1,6 @@
 # 开发与 AI 迭代手册
 
-维护基线：2026-12-15，网站 v1.3.12。本文是定位索引，不代替实时源码、远端分支和接口契约。
+维护基线：2026-12-15，网站 v1.3.13。本文是定位索引，不代替实时源码、远端分支和接口契约。
 
 ## 快速接手
 
@@ -257,3 +257,8 @@ style.css 末尾以 `--d-*` 变量追加暗色主题层（深蓝夜色渐变背�
 - 车型配对不再整页跳转：`index.html` 增加 `#fitment-panel` 内嵌 iframe，侧栏「车型配对」和首页卡片点击后在页内加载 `/fitment?embed=1` 并淡入（`.panel-fade`）；fitment 页在 embed 模式下隐藏自身侧栏和页头。`server.mjs` 的 CSP `frame-ancestors` 由 'none' 放宽为 'self' 以允许同源 iframe。
 - 首页背景图修复：`launcher.css` 的 `body.launcher-mode` 背景由不透明纯色改为 transparent，山路 `::before` 背景重新可见。
 - 面板切换复位滚动到顶部（`accounts.js`、`updates.js`、`launcher.js`），`html` 平滑滚动关闭并禁用 `overflow-anchor`，避免切换时页面乱跳和惯性滚动导致的“跳回首页”。新增导航协调监听，非首页入口统一隐藏首页与残留面板。
+
+
+## v1.3.13 移除更新记录
+
+系统更新面板中的「更新记录」表格（`#update-events`）连同 `updates.js` 中填充该表格的逻辑一并删除；后端 `status.json` 仍保留事件数据，仅界面不再展示。
