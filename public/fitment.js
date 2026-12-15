@@ -277,3 +277,12 @@ try {
   status('无法读取工作区资料：'+error.message);
 }
 renderLibrary();
+
+// 侧栏与主页保持一致：仅管理员显示账号管理与系统更新入口。
+try {
+  const session = await (await fetch('/api/auth/status', {cache: 'no-store'})).json();
+  if (session.user?.role === 'admin') {
+    $('side-accounts').hidden = false;
+    $('side-updates').hidden = false;
+  }
+} catch {}

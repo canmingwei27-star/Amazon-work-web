@@ -1,16 +1,128 @@
 <!doctype html>
-<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>亚马逊运营中心 · 车型配对</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>亚马逊运营中心 · 车型配对</title>
+<link rel="stylesheet" href="/workbench-theme.css">
 <style>
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top right,#25294a,#141923 65%);color:#f2f3fa;font:15px 'Segoe UI','Microsoft YaHei',sans-serif;min-height:100vh}main{max-width:1200px;margin:auto;padding:36px 24px}header,nav,.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}header{justify-content:space-between}h1{margin:12px 0}h2{margin:0 0 16px}small,p,summary{color:#c2c8db;line-height:1.65}nav{margin:25px 0;border-bottom:1px solid #ffffff24;padding-bottom:16px}button,input,textarea{font:inherit;color:inherit;background:#ffffff0d;border:1px solid #ffffff29;border-radius:10px;padding:10px 13px}button{cursor:pointer}button:hover{background:#ffffff26}button.active,.primary{background:#5651a1;border-color:#8983dd}section{background:#ffffff09;border:1px solid #ffffff20;border-radius:18px;padding:22px;min-width:0}label{display:block;margin:12px 0}input[type=text],input[type=search],textarea{display:block;width:100%;margin-top:6px}textarea{min-height:150px;resize:vertical}pre{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;font:inherit}article{display:grid;grid-template-columns:1fr 1fr;gap:16px}details{margin:13px 0}summary{cursor:pointer}output{display:block;min-height:28px;color:#d1caff;margin:12px 0;white-space:pre-wrap}.record{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid #ffffff20;padding:8px 0}.record b{overflow-wrap:anywhere}button:disabled{opacity:.5;cursor:default}[hidden]{display:none!important}@media(max-width:800px){article{grid-template-columns:1fr}}
-nav a{color:#e3ddff;text-underline-offset:4px}button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #c6baff;outline-offset:2px}
-</style>
-<main><header><div><small>亚马逊运营中心　/　商品资料</small><h1>车型配对</h1></div><small id="storageMode">规则匹配 · 工作区资料库</small></header>
-<nav><a href="/">返回运营工作台</a><button data-tab="library" class="active">资料库</button><button data-tab="single">录入单品</button><button data-tab="kit">录入套装</button><button id="backup">导出备份</button><button id="restore">导入备份</button><input type="file" id="file" accept=".json" hidden></nav>
-<output id="notice" role="status"></output>
-<article id="library"><section><h2>已保存资料</h2><input type="search" id="query" aria-label="查询资料" placeholder="搜索 OE、SKU、品牌或车型"><h3>OE 适配资料</h3><div id="oeList"></div><h3>套装 SKU</h3><div id="kitList"></div></section><section><h2 id="detailTitle">查询结果</h2><div id="directory" class="row"></div><div id="intersectionControls"></div><pre id="detail">在左侧选择 OE 或套装。</pre><button id="download" hidden>导出当前明细</button></section></article>
-<article id="single" hidden><section><h2>录入 OE 适配</h2><form id="oeForm"><label>OE 号<input id="oe" type="text" required placeholder="保留前导零"></label><label>车型清单<textarea id="vehicles" required placeholder="品牌 | 车系 | 车身 | 底盘及改款 | 车型及版本 | 车型行年份"></textarea></label><div class="row"><button type="button" id="batch">加入暂存</button><button class="primary">输入完成并确认归属</button></div></form><p id="draft"></p></section><section><h2>录入格式</h2><p>每行一个车型，可粘贴六列制表符分隔的表格，或用竖线分隔。字段缺失时保留分隔符。市场、款型差异写在车型及版本列。</p><pre>BMW | 5 Series | Sedan | E60 | 545i | 2002–2005
+/* 车型配对页：沿用 workbench-theme.css 的侧栏/页头/卡片样式，仅保留本页的结构规则。 */
+.f-main{max-width:1480px}
+.sf-head h1{margin-top:5px}
+.fit-nav{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 20px;padding:12px 14px;border-radius:18px;background:#ffffffb8;border:1px solid #ffffffd9;box-shadow:0 8px 28px #294b7510}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.fit-nav{background:#ffffffc9;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}}
+.fit-nav .fit-sep{width:1px;height:22px;background:var(--sf-line);margin:0 2px}
+.fit-nav .sf-btn{min-width:72px}
+.fit-nav button.active{font-weight:600}
+article{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+article>section{min-width:0}
+.sf-card h3{margin:20px 0 8px;color:var(--sf-label);font-size:12px;font-weight:600;letter-spacing:.04em}
+#query{width:100%;margin-bottom:6px;display:block}
+.record{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 2px;border-bottom:1px solid #e9eef6}
+.record:last-child{border-bottom:0}
+.record b{font-size:14px;overflow-wrap:anywhere;color:var(--sf-ink)}
+.record .row{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.record .row button{padding:6px 11px;font-size:12px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#detailTitle{margin-bottom:12px}
+#directory:empty,#intersectionControls:empty{display:none}
+#directory,#intersectionControls{margin-bottom:12px}
+#detail{display:block;padding:16px 18px;border-radius:16px;background:var(--sf-accent-soft);border:1px solid var(--sf-accent-line);color:#253650;font-size:13px}
+#download{margin-top:16px}
+#oeForm,#kitForm{display:flex;flex-direction:column;gap:14px;margin:0}
+#oeForm>label>input,#oeForm>label>textarea,#kitForm>label>input,#kitForm>label>textarea{width:100%;display:block}
+#vehicles,#parts{min-height:170px}
+#draft,#progress{display:block;margin-top:14px;color:var(--sf-muted);white-space:pre-wrap;font-size:13px}
+#draft:empty,#progress:empty{display:none}
+.sf-card pre:not(#detail){padding:14px 16px;border-radius:14px;background:#f4f7fb;border:1px solid #e8eef7;font-size:13px;color:#3a4a63;margin:12px 0}
+.sf-card p{margin:0 0 10px}
+.fit-layout{display:flex;flex-direction:column;gap:18px}
+@media(max-width:900px){article{grid-template-columns:1fr}}
+@media(max-width:1000px){
+  .fit-nav{border-radius:14px;padding:10px 12px}
+}
+</style></head>
+<body>
+<aside class="sf-side">
+  <a class="sf-brand" href="/">◈ 运营中心<small>亚马逊运营中心</small></a>
+  <nav aria-label="主导航">
+    <a href="/">工作台</a>
+    <a href="/#integration">集成分析</a>
+    <a href="/fitment" class="active" aria-current="page">车型配对</a>
+    <a href="/#settings">接口设置</a>
+    <a href="/#accounts" id="side-accounts" hidden>账号管理</a>
+    <a href="/#updates" id="side-updates" hidden>系统更新</a>
+  </nav>
+  <footer>销售 · 利润 · 费用<br>Docker / fnOS</footer>
+</aside>
+<main class="sf-main f-main">
+  <header class="sf-head">
+    <div><small>WORKSPACE / AMAZON · 车型配对</small><h1>车型配对</h1><p class="muted" style="margin:6px 0 0">OE 适配资料、套装 SKU 与共同适配年份，规则在浏览器本地匹配。</p></div>
+    <span class="sf-tag" id="storageMode">规则匹配 · 工作区资料库</span>
+  </header>
+  <div class="fit-nav">
+    <a class="sf-btn" href="/">← 返回工作台</a>
+    <span class="fit-sep" aria-hidden="true"></span>
+    <button type="button" data-tab="library" class="active">资料库</button>
+    <button type="button" data-tab="single">录入单品</button>
+    <button type="button" data-tab="kit">录入套装</button>
+    <span class="fit-sep" aria-hidden="true"></span>
+    <button type="button" id="backup">导出备份</button>
+    <button type="button" id="restore">导入备份</button>
+    <input type="file" id="file" accept=".json" hidden>
+  </div>
+  <p class="sf-status" id="notice" role="status" aria-live="polite"></p>
+  <div class="fit-layout">
+    <article id="library">
+      <section class="sf-card">
+        <h2>已保存资料</h2>
+        <input type="search" id="query" aria-label="查询资料" placeholder="搜索 OE、SKU、品牌或车型">
+        <h3>OE 适配资料</h3><div id="oeList"></div>
+        <h3>套装 SKU</h3><div id="kitList"></div>
+      </section>
+      <section class="sf-card">
+        <h2 id="detailTitle">查询结果</h2>
+        <div id="directory" class="row"></div>
+        <div id="intersectionControls"></div>
+        <pre id="detail">在左侧选择 OE 或套装。</pre>
+        <button type="button" id="download" class="primary" hidden>导出当前明细</button>
+      </section>
+    </article>
+    <article id="single" hidden>
+      <section class="sf-card">
+        <h2>录入 OE 适配</h2>
+        <form id="oeForm">
+          <label>OE 号<input id="oe" type="text" required placeholder="保留前导零"></label>
+          <label>车型清单<textarea id="vehicles" required placeholder="品牌 | 车系 | 车身 | 底盘及改款 | 车型及版本 | 车型行年份"></textarea></label>
+          <div class="row"><button type="button" id="batch">加入暂存</button><button type="submit" class="primary">输入完成并确认归属</button></div>
+        </form>
+        <p id="draft"></p>
+      </section>
+      <section class="sf-card">
+        <h2>录入格式</h2>
+        <div class="sf-note">每行一个车型，可粘贴六列制表符分隔的表格，或用竖线分隔。字段缺失时保留分隔符。市场、款型差异写在车型及版本列。</div>
+        <pre>BMW | 5 Series | Sedan | E60 | 545i | 2002–2005
 BMW | 5 Series | Sedan | E60 | 545i | 2005–2006
 BMW | 5 Series | Sedan | E60 LCI | 550i US | 2007–
-</pre><p>仅使用车型行年份。重复行去重，同组相邻或重叠年份合并。车型或版本不同分别保留。编辑已保存资料时提交整份清单即可更正。</p></section></article>
-<article id="kit" hidden><section><h2>录入套装</h2><form id="kitForm"><label>SKU<input id="sku" type="text" required></label><label>套装明细<textarea id="parts" required placeholder="00123*2&#10;主配件&#10;00456&#10;仅用于后台搜索词：00987"></textarea></label><button class="primary">检查套装并保存</button></form><div id="progress"></div></section><section><h2>套装规则</h2><p>每行一个 OE，数量默认 1。可在连续几行 OE 后另起一行写「主配件」，用空行分隔不同组。搜索词 OE 可用「仅用于后台搜索词：OE」单行录入，或在该标记下逐行填写。</p><p>搜索词 OE 保留在目录，默认不计入实物数量或共同适配。可在套装目录勾选参与计算的号码。完整的车型及年份清单一致时，需要二次确认。</p></section></article></main>
-<script src="/api.js"></script><script type="module" src="/fitment.js"></script></html>
+</pre>
+        <p>仅使用车型行年份。重复行去重，同组相邻或重叠年份合并。车型或版本不同分别保留。编辑已保存资料时提交整份清单即可更正。</p>
+      </section>
+    </article>
+    <article id="kit" hidden>
+      <section class="sf-card">
+        <h2>录入套装</h2>
+        <form id="kitForm">
+          <label>SKU<input id="sku" type="text" required></label>
+          <label>套装明细<textarea id="parts" required placeholder="00123*2&#10;主配件&#10;00456&#10;仅用于后台搜索词：00987"></textarea></label>
+          <button type="submit" class="primary">检查套装并保存</button>
+        </form>
+        <div id="progress"></div>
+      </section>
+      <section class="sf-card">
+        <h2>套装规则</h2>
+        <p>每行一个 OE，数量默认 1。可在连续几行 OE 后另起一行写「主配件」，用空行分隔不同组。搜索词 OE 可用「仅用于后台搜索词：OE」单行录入，或在该标记下逐行填写。</p>
+        <p>搜索词 OE 保留在目录，默认不计入实物数量或共同适配。可在套装目录勾选参与计算的号码。完整的车型及年份清单一致时，需要二次确认。</p>
+      </section>
+    </article>
+  </div>
+</main>
+<script src="/api.js"></script>
+
+<script type="module" src="/fitment.js"></script>
+</body></html>

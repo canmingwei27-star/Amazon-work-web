@@ -8,6 +8,9 @@ const panelIds = [
 
 function showHome() {
   for (const id of panelIds) document.getElementById(id).hidden = true;
+  launcher.hidden = false;
+  document.body.classList.add('launcher-mode');
+  document.querySelectorAll('nav a').forEach(link => link.classList.remove('nav-current'));
   nav.querySelectorAll('button').forEach(button => button.classList.toggle('active', button === home));
 }
 
@@ -17,6 +20,7 @@ nav.addEventListener('click', event => {
   const isHome = button === home;
   launcher.hidden = !isHome;
   document.body.classList.toggle('launcher-mode', isHome);
+  document.querySelectorAll('nav a').forEach(link => link.classList.remove('nav-current'));
   if (isHome) showHome();
 });
 
@@ -46,3 +50,12 @@ searchInput.addEventListener('input', () => {
   document.getElementById('launcher-empty').hidden = matches > 0;
 });
 showHome();
+
+/* 支持从其他页面以 /#section 直达对应面板（工作台、集成分析、接口设置、账号管理、系统更新）。 */
+const hashPanels = {integration: 'integration-panel', settings: 'settings-panel', accounts: 'accounts-panel', updates: 'updates-panel'};
+function openFromHash() {
+  const target = document.getElementById(hashPanels[location.hash.slice(1)] ?? '');
+  if (target) target.click();
+}
+window.addEventListener('hashchange', openFromHash);
+openFromHash();

@@ -65,3 +65,48 @@ main .tablewrap{scrollbar-width:none}main .tablewrap::-webkit-scrollbar{height:0
 .column-spacing{display:flex;gap:16px;margin:12px 0}.column-spacing input{width:100px}.column-dialog{width:min(1250px,96vw)}.column-selected{flex-wrap:wrap}.column-selected span{min-width:100px}#integration-panel th button{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 #integration-head th{position:relative}#integration-head .column-resizer{position:absolute;right:0;top:0;width:9px;height:100%;cursor:col-resize;touch-action:none;z-index:8;border-right:2px solid transparent}#integration-head .column-resizer:hover,#integration-head .column-resizer:focus{border-right-color:#3979ef;background:#3979ef22;outline:none}.column-resizing,.column-resizing *{cursor:col-resize!important;user-select:none!important}
+
+/* 集成分析工具区统一：紧凑工具栏 + 汇率行，替代原先松散不齐的 wb-tools 排列。 */
+.integration-tools>.int-toolbar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 12px;margin:0 0 12px}
+.integration-tools>.int-toolbar>label{margin:0;min-width:0}
+.integration-tools>.int-toolbar>label:not(.int-check) select,.integration-tools>.int-toolbar>label:not(.int-check) textarea{min-width:112px}
+.integration-tools>.int-toolbar>.int-search{flex:1 1 260px;min-width:200px}
+.integration-tools>.int-toolbar>.int-search textarea{width:100%;display:block;min-height:42px;height:42px;padding:9px 12px;line-height:1.5;resize:vertical}
+.integration-tools>.int-toolbar>.int-check{flex-direction:row;align-items:center;gap:7px;padding:10px 4px;color:#253650;font-size:13px;white-space:nowrap;cursor:pointer}
+.integration-tools>.int-toolbar>.int-check input{width:15px;height:15px;min-width:15px;margin:0;padding:0;accent-color:#4368db;border-radius:4px}
+.integration-tools>.int-toolbar>.int-actions{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
+.integration-tools>.int-toolbar .int-actions button{padding:10px 14px;font-size:13px;white-space:nowrap}
+.integration-tools>.int-rate{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 16px;margin:0 0 4px;padding:14px 16px;border-radius:16px;background:#f6f9fe;border:1px solid #e3ebf7}
+.integration-tools>.int-rate>label{margin:0;min-width:170px}
+.integration-tools>.int-rate>label select,.integration-tools>.int-rate>label input{min-width:170px;width:100%}
+.integration-tools>.int-rate>#integration-rate-note{align-self:center;color:#8893a5;font-size:12px;line-height:1.6}
+.integration-tools>.int-sort{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:0 0 10px}
+#integration-summary{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 12px;color:#5a6a83;font-size:13px}
+#integration-panel>.sf-card h3{font-size:14px;margin:0 0 14px;color:#253650}
+@media(max-width:1000px){
+ .integration-tools>.int-toolbar>.int-actions{margin-left:0}
+ .integration-tools>.int-rate>label{flex:1 1 170px}
+}
+@media(max-width:700px){
+ .integration-tools>.int-toolbar>.int-check{padding:6px 2px}
+ .integration-tools>.int-toolbar>label:not(.int-check):not(.int-search),.integration-tools>.int-toolbar>label:not(.int-check) select{flex:1 1 140px;width:100%}
+ .integration-tools>.int-toolbar>.int-search{flex:1 1 100%}
+ .integration-tools>.int-rate{padding:12px}
+ .integration-tools>.int-rate>label{flex:1 1 100%}
+}
+
+/* 页面头部统一：数据页去掉重复的 WORKSPACE 小字，标题与登录页玻璃语言一致。 */
+main>header>div>small{display:none}
+.launcher-mode main>header>div>h1{color:#fff}
+main>header>div>p.muted{margin:4px 0 0;font-size:13px}
+/* 主页卡片：与玻璃侧栏统一圆角与描边 */
+.launcher-grid .launcher-tile{border-radius:22px;border:1px solid #ffffff22;background:#263139c2}
+.launcher-grid .launcher-tile:not(:disabled):hover{border-color:#b4a8e47d;background:#3c375fe0}
+.launcher-grid .launcher-tile:disabled{opacity:.62}
+
+/* 车型配对与导航按钮同为一级入口：统一尺寸、圆角与激活态。 */
+nav a.nav-link,nav a.nav-current{display:block;width:100%;margin:2px 0;padding:9px 12px;border-radius:13px;color:#b9cae1;text-decoration:none;font-size:14px;line-height:1.35}
+nav a.nav-link:hover,nav a.nav-current:hover{background:#e9f2fa;color:#122d49}
+.launcher-mode nav a.nav-link,.launcher-mode nav a.nav-current{color:#fff;text-shadow:0 1px 8px #000}
+.launcher-mode nav a.nav-link:hover,.launcher-mode nav a.nav-current:hover{background:#5850a8d9;color:#fff}
+@media(max-width:700px){nav a.nav-link,nav a.nav-current{display:inline-block;width:auto;margin:0;padding:9px 12px;border-radius:10px}}
