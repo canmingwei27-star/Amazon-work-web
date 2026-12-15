@@ -369,3 +369,11 @@ dialog h3{color:#fff}
 .calendar-day{background:#101b2ecc;color:#fff}
 .calendar>b{background:#16243ccc;color:#e2eaf8}
 .notice,.sf-note{background:#f0a93a26;border-color:#f0a93a66;color:#ffe2b0}
+
+/* v1.3.10 修复：透明背景页面不再出现底部空白色块（html 背景与 body 背景图片保持一致）。 */
+html{background:#0c1626 url("/mountain-road.jpg") center / cover no-repeat fixed}
+body{min-height:100vh}
+
+/* v1.3.10 修复：内容区高度铺满视口，滚动与背景一致。 */
+main{min-height:100vh}
+#updated{padding-bottom:40px}
