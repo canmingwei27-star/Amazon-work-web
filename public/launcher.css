@@ -1,0 +1,60 @@
+body.launcher-mode {
+  background: #111c28 linear-gradient(#07122035,#07122020);
+  color: #fff;
+  min-height: 100vh;
+}
+.launcher-mode::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(#08122040,#08122015),url("/mountain-road.jpg") center / cover no-repeat;
+}
+.launcher-mode aside {background: transparent;color:#fff;text-shadow:0 2px 8px #000}
+.launcher-mode aside h2 {font-size:24px;letter-spacing:.03em}
+.launcher-mode aside small,.launcher-mode aside p,.launcher-mode main>header p,.launcher-mode main>header small,.launcher-mode #updated,.launcher-mode #connection {display:none}
+.launcher-mode nav :is(button,a) {color:#fff;text-shadow:0 1px 8px #000}
+.launcher-mode nav :is(button,a):hover,.launcher-mode nav button.active {background:#5850a8d9;color:white}
+.launcher-mode main {max-width:none;padding:28px clamp(22px,4vw,64px) 32px 18px}
+.launcher-mode main>header {text-shadow:0 2px 9px #000}
+.launcher-mode main>header h1 {font-size:clamp(24px,3vw,36px)}
+.launcher-mode #logout,.launcher-search {
+  background: transparent;
+  color: #fff;
+  border-color: transparent;
+}
+.launcher-mode #logout:hover,.launcher-search:hover {background:#ffffff20}
+#launcher {margin:15px 0 0 clamp(0px,6vw,100px)}
+.launcher-controls {display:flex;justify-content:flex-end;align-items:center;gap:12px;margin-bottom:12px}
+.launcher-search svg {display:block;width:20px;height:20px}
+.launcher-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px}
+.launcher-grid .launcher-tile {
+  display:grid;
+  align-content:center;
+  justify-items:center;
+  gap:12px;
+  min-height:132px;
+  padding:16px;
+  color:#fff;
+  font-size:clamp(15px,1.5vw,20px);
+  font-weight:600;
+  background:#263139ab;
+  border:1px solid #ffffff15;
+  border-radius:21px;
+  backdrop-filter:blur(23px);
+  -webkit-backdrop-filter:blur(23px);
+  text-decoration:none;
+}
+.launcher-grid .launcher-tile:not(:disabled):hover {background:#3c375fe6;border-color:#b4a8e47d}
+.launcher-tile svg {width:34px;height:34px;color:#c2b4ff}
+.launcher-tile:disabled {opacity:.68;cursor:default}
+.launcher-tile small {font-size:11px;color:#ebe7ff}
+.launcher-mode :focus-visible {outline:2px solid #c9b9ff;outline-offset:3px}
+@media(max-width:1000px) {
+  #launcher {margin-left:0}
+  .launcher-mode main {margin-left:0;padding:18px}
+}
+@media(max-width:650px) {
+  .launcher-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .launcher-grid .launcher-tile {min-height:105px}
+}
