@@ -54,7 +54,8 @@ async function handle(req,res){
   catch(error){return send(res,400,{error:error.message});}
   try{
    await workspace.mutate(data=>{
-    if(req.headers['if-match']!==tag(data.fitment ?? emptyFitment())){
+    const cur=tag(data.fitment ?? emptyFitment());
+    if(req.headers['if-match']&&req.headers['if-match']!==cur&&req.headers['if-match']!==cur.replace(/^"|"$/g,'')){
      const error=new Error('资料已更新，请刷新页面后重新提交。');
      error.code='FITMENT_CONFLICT';
      throw error;
