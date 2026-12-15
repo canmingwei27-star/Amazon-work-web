@@ -1,6 +1,6 @@
 # 开发与 AI 迭代手册
 
-维护基线：2026-12-16，网站 v1.3.14。本文是定位索引，不代替实时源码、远端分支和接口契约。
+维护基线：2026-12-16，网站 v1.3.15。本文是定位索引，不代替实时源码、远端分支和接口契约。
 
 ## 快速接手
 
@@ -269,3 +269,8 @@ style.css 末尾以 `--d-*` 变量追加暗色主题层（深蓝夜色渐变背�
 - 删除对应后端模块与接口：settings、reports、sync、sales-anomalies、workspace、ads、fx/worldfirst、integration、dashboard 等路由及相关模块（ads.mjs、campaign-report.mjs、integration.mjs、sales-anomalies.mjs、settings.mjs、sync.mjs、worldfirst.mjs、workspace.mjs、mcp.mjs），以及它们对应的测试。
 - server.mjs 只保留：认证/账号、车型配对 /api/fitment、系统更新 /api/updates、/api/status（只返回版本与登录信息）；workspace.json 的读写改为只服务 fitment 字段。
 - 前端入口保留：工作台（首页）、车型配对、账号管理、系统更新、登录页。
+
+
+## v1.3.15 修复车型配对保存冲突
+
+`server.mjs` 的 /api/fitment PUT 原先用 `req.headers['if-match']` 与带引号的 ETag 严格比较；浏览器首次加载发送的 If-Match 为 `"null"`（未带引号的旧值），导致首次保存全部返回 412「资料已更新，请刷新页面后重新提交」。现改为：客户端必须携带 If-Match，且值需等于当前 ETag（带引号）或其去引号形式，否则返回 412。已端到端验证单品录入、资料库查看/编辑/删除、套装补录、共同适配计算、备份导入导出与登录页。
