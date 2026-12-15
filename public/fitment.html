@@ -1,10 +1,11 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>亚马逊运营中心 · 车型配对</title>
+<link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/workbench-theme.css">
 <style>
 /* 车型配对页：沿用 workbench-theme.css 的侧栏/页头/卡片样式，仅保留本页的结构规则。 */
-.f-main{max-width:1480px}
-.sf-head h1{margin-top:5px}
+.f-main{max-width:1700px}
+.app-main>header h1{margin-top:5px}
 .fit-nav{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 20px;padding:12px 14px;border-radius:18px;background:var(--d-panel);border:1px solid var(--d-border);box-shadow:var(--d-shadow);color:var(--d-ink)}
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.fit-nav{background:#ffffff0a;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}}
 .fit-nav .fit-sep{width:1px;height:22px;background:var(--sf-line);margin:0 2px}
@@ -39,24 +40,7 @@ article>section{min-width:0}
 }
 </style></head>
 <body>
-<aside class="sf-side">
-  <a class="sf-brand" href="/">◈ 运营中心<small>亚马逊运营中心</small></a>
-  <nav aria-label="主导航">
-    <a href="/">工作台</a>
-    <a href="/#integration">集成分析</a>
-    <a href="/fitment" class="active" aria-current="page">车型配对</a>
-    <a href="/#settings">接口设置</a>
-    <a href="/#accounts" id="side-accounts" hidden>账号管理</a>
-    <a href="/#updates" id="side-updates" hidden>系统更新</a>
-  </nav>
-  <footer>销售 · 利润 · 费用<br>Docker / fnOS</footer>
-</aside>
-<main class="sf-main f-main">
-  <header class="sf-head">
-    <div><small>WORKSPACE / AMAZON · 车型配对</small><h1>车型配对</h1><p class="muted" style="margin:6px 0 0">OE 适配资料、套装 SKU 与共同适配年份，规则在浏览器本地匹配。</p></div>
-    <span class="sf-tag" id="storageMode">规则匹配 · 工作区资料库</span>
-  </header>
-  <div class="fit-nav">
+<aside class="app-side"><a class="brand" href="/">◈ 运营中心<small>亚马逊运营中心</small></a><nav><a href="/">工作台</a><a href="/fitment" class="active">车型配对</a><a href="/#settings">接口设置</a><a href="/#accounts" id="side-accounts" hidden>账号管理</a><a href="/#updates" id="side-updates" hidden>系统更新</a></nav><p class="side-foot">销售 · 利润 · 费用<br>Docker / fnOS</p></aside><main class="app-main f-main"><header><div><small>WORKSPACE / AMAZON · 车型配对</small><h1>车型配对</h1><p class="muted">OE 适配资料、套装 SKU 与共同适配年份，规则在浏览器本地匹配。</p></div><span class="tag" id="storageMode">规则匹配 · 工作区资料库</span></header>  <div class="fit-nav">
     <a class="sf-btn" href="/">← 返回工作台</a>
     <span class="fit-sep" aria-hidden="true"></span>
     <button type="button" data-tab="library" class="active">资料库</button>

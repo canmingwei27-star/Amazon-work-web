@@ -1,6 +1,6 @@
 # 开发与 AI 迭代手册
 
-维护基线：2026-12-15，网站 v1.3.8。本文是定位索引，不代替实时源码、远端分支和接口契约。
+维护基线：2026-12-15，网站 v1.3.9。本文是定位索引，不代替实时源码、远端分支和接口契约。
 
 ## 快速接手
 
@@ -231,3 +231,11 @@ public/workbench-theme.css 为独立页面提供与主工作台一致的侧栏�
 ## v1.3.8 全站暗色界面
 
 style.css 末尾以 `--d-*` 变量追加暗色主题层（深蓝夜色渐变背景、`#ffffff0a` 磨砂卡片、蓝色主按钮、暗色输入框/表格/日历/弹窗/浮动表头），不修改原浅色规则与任何结构；workbench-theme.css 同步一套暗色变量供 /fitment 使用，fitment.html 内联颜色改为引用变量；login.css 登录页配色与主站一致。首页启动器保留山路背景与深色卡片。如后续新增浅色全局样式，需在末尾暗色层补对应规则。
+
+
+## v1.3.9 界面统一与入口精简
+
+- 首页启动器保留山路背景、透明导航与磨砂卡片（launcher.css / launcher-mode），其余面板（账号管理、系统更新）在离开首页时自动恢复工作台暗色主题，不再残留首页样式。
+- 集成分析功能从界面移除：index.html 删除 `#integration-panel`、导航 `tab-integration`、首页「集成分析」卡片及 integration.js、integration-sort.js、column-settings.js、cost-conversion.js 四个脚本引用；public/launcher.js、accounts.js、settings.js、updates.js 中相关面板 ID 一并清理；/fitment 侧栏移除「集成分析」链接。server.mjs 的 /api/integration 接口及 integration.mjs 后端模块暂时保留以兼容旧链接，后续版本可再删。
+- 车型配对页 `/fitment` 改为复用主工作台外壳：`app-side` 侧栏、`app-main` 主区域、页头与卡片样式与 index.html 同源（style.css + workbench-theme.css），仅保留自身内容区的少量局部样式。
+- 「接口设置 / MCP 密钥」前端入口移除：index.html 删除 `tab-settings` 按钮与 `#settings-panel` 面板及 settings.js 引用；服务端 /api/settings 与 settings.mjs 暂保留（其他模块仍读取已保存密钥），如需彻底停用 MCP 请另行确认。
