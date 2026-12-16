@@ -1,6 +1,6 @@
 # 开发与 AI 迭代手册
 
-维护基线：2026-12-16，网站 v1.3.18。本文是定位索引，不代替实时源码、远端分支和接口契约。
+维护基线：2026-12-16，网站 v1.3.19。本文是定位索引，不代替实时源码、远端分支和接口契约。
 
 ## 快速接手
 
@@ -293,3 +293,8 @@ style.css 末尾以 `--d-*` 变量追加暗色主题层（深蓝夜色渐变背�
 - `launcher.js` 新增 `fitment-mode`：切到车型配对时隐藏外层侧栏、页头与首页卡片，`#fitment-panel` 以 fixed 全屏 iframe 覆盖视口，iframe 内直接显示车型配对页自己的侧栏、页头和内容（不再使用 `embed-mode` 隐藏自身侧栏），因此不再出现「运营工作台」大标题、首页卡片与内嵌页叠加的重复界面。切回工作台/账号管理/系统更新时自动退出 `fitment-mode`。
 - 两个页面的侧栏都删掉了「亚马逊运营中心」副标题（`<small>`）。
 - `style.css` 末尾追加 `.app-side{background:transparent!important;backdrop-filter:none!important}`，去掉车型配对页侧栏的半透明渐变/模糊层，整张山路背景从最底层无接缝铺满（之前侧栏底部与背景之间有一道可见接缝）。
+
+## v1.3.19 内嵌车型配对页侧栏导航修复
+
+- 车型配对作为整页 iframe 内嵌后，iframe 内的侧栏链接（工作台/账号管理/系统更新/车型配对/返回工作台）原先只能在 iframe 内部跳转，外层主页面无变化，表现为「点击没有反应」。
+- `fitment.js` 在 `window !== window.top` 时监听 `aside a[href]` 与 `.fit-nav a.sf-btn[href]` 的点击，通过 `postMessage({type:'wb-navigate', hash})` 通知外层；`launcher.js` 监听 message 后切换外层对应面板（空 hash → 工作台，accounts → 账号管理，updates → 系统更新）。独立打开 /fitment 时仍走普通链接。

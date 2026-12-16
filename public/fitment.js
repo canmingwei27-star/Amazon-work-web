@@ -287,3 +287,28 @@ try {
   }
 } catch {}
 
+// 内嵌在运营工作台 iframe 中时（window !== top），侧栏导航不能只在本 iframe 里跳转，要通知外层切换面板。
+if (window !== window.top) {
+  const targetOf = link => {
+    const href = link.getAttribute('href') || '';
+    if (href === '/fitment') return null;
+    if (href.startsWith('/#')) return {hash: href.slice(2)};
+    return {hash: ''};
+  };
+  document.addEventListener('click', event => {
+    const link = event.target.closest('aside a[href], .fit-nav a.sf-btn[href]');
+    if (!link) return;
+    const target = targetOf(link);
+    if (!target) return;
+    if (target.hash) {
+      // 账号管理 / 系统更新：直接通知外层（外层有这些面板）
+      event.preventDefault();
+      window.top.postMessage({type: 'wb-navigate', hash: target.hash}, location.origin);
+      return;
+    }
+    // 工作台 / 品牌 / 返回工作台：通知外层回到首页；独立打开时走正常链接。
+    event.preventDefault();
+    window.top.postMessage({type: 'wb-navigate', hash: ''}, location.origin);
+  });
+}
+

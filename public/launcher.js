@@ -72,6 +72,15 @@
   }
   document.addEventListener('click', openFitment);
 
+  // 内嵌车型配对页（iframe）无法直接操作外层面板：通过 postMessage 通知外层导航。
+  window.addEventListener('message', event => {
+    if (event.origin !== location.origin || event.data?.type !== 'wb-navigate') return;
+    const hash = event.data.hash || '';
+    if (!hash) { home ? home.click() : show('launcher'); return; }
+    const button = document.getElementById({accounts: 'tab-accounts', updates: 'tab-updates'}[hash] ?? '');
+    if (button) button.click();
+  });
+
   // /#accounts、/#updates 等深链
   const hashPanels = {accounts: 'tab-accounts', updates: 'tab-updates'};
   function openFromHash() {
