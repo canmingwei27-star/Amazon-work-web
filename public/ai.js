@@ -1,6 +1,23 @@
 document.addEventListener('DOMContentLoaded', async () => {
   const $ = id => document.getElementById(id);
   const status = message => { $('ai-status').textContent = message; };
+  const PROVIDERS = {
+    deepseek: {endpoint: 'https://api.deepseek.com', model: 'deepseek-chat'},
+    openai: {endpoint: 'https://api.openai.com/v1', model: 'gpt-4o-mini'},
+  };
+  const detectProvider = endpoint => {
+    const e = String(endpoint || '');
+    if (e.includes('deepseek')) return 'deepseek';
+    if (e.includes('openai')) return 'openai';
+    return e ? 'custom' : 'deepseek';
+  };
+  const applyProvider = (key, force = false) => {
+    const preset = PROVIDERS[key];
+    if (!preset) return;
+    if (force || !$('ai-endpoint').value.trim()) $('ai-endpoint').value = preset.endpoint;
+    if (force || !$('ai-model').value.trim()) $('ai-model').value = preset.model;
+  };
+  $('ai-provider').addEventListener('change', event => applyProvider(event.target.value, true));
   const request = async (path, options) => {
     const r = await apiFetch(path, options);
     const data = await r.json();
@@ -14,8 +31,11 @@ document.addEventListener('DOMContentLoaded', async () => {
       const info = await request('/api/ai');
       $('ai-endpoint').value = info.endpoint || '';
       $('ai-model').value = info.model || '';
+      const provider = detectProvider(info.endpoint);
+      $('ai-provider').value = provider;
+      if (!info.endpoint) applyProvider('deepseek');
       $('ai-key').value = '';
-      $('ai-key').placeholder = info.configured ? '已配置：' + info.hint + '（留空保持不变）' : 'sk-...';
+      $('ai-key').placeholder = info.configured ? '已配置：' + info.hint + '（留空保持不变）' : (provider === 'deepseek' ? 'sk-...（DeepSeek 密钥）' : 'sk-...');
       const state = info.configured ? '已配置密钥 ' + info.hint + ' · ' + (info.model || '默认模型') : '尚未配置 AI 密钥';
       status(state);
     } catch (e) { status(e.message); }
