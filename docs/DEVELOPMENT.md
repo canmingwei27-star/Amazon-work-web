@@ -1,6 +1,6 @@
 # 开发与 AI 迭代手册
 
-维护基线：2026-12-16，网站 v1.3.17。本文是定位索引，不代替实时源码、远端分支和接口契约。
+维护基线：2026-12-16，网站 v1.3.18。本文是定位索引，不代替实时源码、远端分支和接口契约。
 
 ## 快速接手
 
@@ -287,3 +287,9 @@ style.css 末尾以 `--d-*` 变量追加暗色主题层（深蓝夜色渐变背�
 - 前端导航冲突修复：`public/launcher.js` 成为唯一的面板切换与页内车型配对加载协调器（`window.__wbShowPanel`）；`accounts.js`、`updates.js` 不再各自操作其他面板，只负责本页数据刷新与轮询。
 - `updates.js` 重写为清晰的小函数（渲染/进度环/按钮状态分离），保留原有圆环进度、检查/下载/安装/重试四按钮和 5 秒轮询。
 - 构建修复：`Dockerfile` 的 COPY 列表更新为现存模块并复制 `lib/`；CI 的非 root 数据卷检查改为验证 `FitmentStore`（此前引用的 `settings.mjs` 已在 v1.3.14 删除）；新增 `test/fitment-store.test.mjs` 与全部前端脚本语法检查。
+
+## v1.3.18 车型配对整页内嵌 / 侧栏清理
+
+- `launcher.js` 新增 `fitment-mode`：切到车型配对时隐藏外层侧栏、页头与首页卡片，`#fitment-panel` 以 fixed 全屏 iframe 覆盖视口，iframe 内直接显示车型配对页自己的侧栏、页头和内容（不再使用 `embed-mode` 隐藏自身侧栏），因此不再出现「运营工作台」大标题、首页卡片与内嵌页叠加的重复界面。切回工作台/账号管理/系统更新时自动退出 `fitment-mode`。
+- 两个页面的侧栏都删掉了「亚马逊运营中心」副标题（`<small>`）。
+- `style.css` 末尾追加 `.app-side{background:transparent!important;backdrop-filter:none!important}`，去掉车型配对页侧栏的半透明渐变/模糊层，整张山路背景从最底层无接缝铺满（之前侧栏底部与背景之间有一道可见接缝）。

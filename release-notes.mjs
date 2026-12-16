@@ -1,6 +1,7 @@
-export const APP_VERSION='1.3.17';
+export const APP_VERSION='1.3.18';
 
 export const RELEASES=Object.freeze({
+ '1.3.18':'车型配对整页内嵌显示，移除侧栏副标题，修复 fitment 页侧栏背景接缝',
  '1.3.17':'重构服务端与前端导航脚本，拆分 lib 模块并补齐车型配对单元测试',
  '1.3.16':'统一整张山路背景贴底显示，修复车型配对初始读取的备份格式校验错误',
  '1.3.15':'修复车型配对保存时 If-Match 校验始终冲突的问题',

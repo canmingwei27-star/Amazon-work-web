@@ -414,3 +414,25 @@ body.launcher-mode{background:transparent!important}
 body.launcher-mode::before{content:none!important}
 body::before{content:none!important}
 main,aside,nav,#launcher,#fitment-panel,section,.card,.task-card{background-color:transparent}
+
+/* v1.3.18 车型配对内嵌：切到车型配对时隐藏工作台页头与卡片，iframe 铺满内容区，避免与内嵌页内容重复。 */
+body.fitment-mode #page-header{display:none!important}
+body.fitment-mode main{padding:0!important;margin-left:0!important;max-width:none!important;width:100%!important}
+body.fitment-mode #fitment-panel{width:100%;min-height:100vh;padding:0}
+body.fitment-mode #fitment-frame{display:block;width:100%;height:100vh;border:0;border-radius:0;background:transparent}
+@media(max-width:700px){body.fitment-mode #fitment-frame{height:100vh}}
+
+/* 车型配对内嵌整页显示：覆盖掉工作台主区域的左偏移和最大宽度 */
+body.fitment-mode{overflow:hidden}
+body.fitment-mode #fitment-panel{position:fixed;inset:0;z-index:1;width:100%;height:100vh;padding:0;margin:0;background:transparent}
+body.fitment-mode #fitment-frame{width:100%;height:100%;border:0;border-radius:0;background:transparent}
+
+body.fitment-mode > aside{display:none!important}
+body.fitment-mode > main{margin-left:0!important}
+
+/* 车型配对独立页/内嵌页：侧栏透明，整张山路背景统一在最底层显示，避免侧栏底部出现接缝。 */
+.app-side{background:transparent!important;border-right:0!important;box-shadow:none!important}
+
+/* 车型配对页与主工作台一致：移除 app-side 的半透明渐变背景，改为透明 */
+.app-side{background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.app-side .side-foot,.app-side footer{display:none!important}

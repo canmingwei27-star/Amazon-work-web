@@ -287,5 +287,3 @@ try {
   }
 } catch {}
 
-// 供主工作台内嵌：?embed=1 时隐藏本页自带侧栏与页头，只显示车型配对内容。
-if (new URLSearchParams(location.search).get('embed') === '1') document.body.classList.add('embed-mode');

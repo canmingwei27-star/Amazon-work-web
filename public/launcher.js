@@ -9,6 +9,7 @@
   function show(panelId) {
     panels.forEach(id => { const el = document.getElementById(id); if (el) el.hidden = id !== panelId; });
     document.body.classList.toggle('launcher-mode', panelId === 'launcher');
+    document.body.classList.toggle('fitment-mode', panelId === 'fitment-panel');
     window.scrollTo(0, 0);
   }
   window.__wbShowPanel = show;
