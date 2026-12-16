@@ -9,3 +9,22 @@ test('unhealthy candidate restores original container and blocks automatic retry
 test('backup failure restarts original; manual install refuses unresolved transaction',()=>withAgent(async({agent,engine,old})=>{engine.archive=async()=>{throw new Error('backup failure');};await agent.install();assert.equal(agent.state.phase,'rolled_back');assert((await engine.inspect(old.Id)).State.Running);await atomicJson(join(agent.stateDir,'transaction.json'),{id:'pending'});await assert.rejects(agent.install(),/未完成/);}));
 test('interrupted request not replayed; transaction recovery restores old container',()=>withAgent(async({agent,engine,old})=>{await atomicJson(join(agent.stateDir,'status.json'),{activeRequestId:'already-started'});await engine.stop(old.Id);await atomicJson(join(agent.stateDir,'transaction.json'),{id:'interrupted',oldId:old.Id,candidateId:'new'});await agent.init();assert.equal(agent.state.lastRequestId,'already-started');assert((await engine.inspect(old.Id)).State.Running);assert.equal(agent.state.blockedImage,'new');}));
 test('bridge rejects disconnected helper, arbitrary Docker actions and duplicate requests',()=>withAgent(async({agent})=>{const bridge=new UpdateBridge(agent.stateDir);await assert.rejects(bridge.request({action:'delete'}, {id:'admin'}));await bridge.request({action:'configure',autoEnabled:false},{id:'admin'});await assert.rejects(bridge.request({action:'install'},{id:'admin'}),/等待处理/);await atomicJson(join(agent.stateDir,'status.json'),{heartbeatAt:'2000-01-01'});await assert.rejects(bridge.request({action:'check'},{id:'admin'}),/未连接/);}));
+test('stop: 下载中被停止时中止安装且网站未受影响',()=>withAgent(async({agent,engine,calls})=>{
+ let release;const started=new Promise(r=>{release=r;});
+ engine.pull=async(image,onProgress,signal)=>{calls.push('pull');release();await new Promise((res,rej)=>{signal?.addEventListener('abort',()=>rej(new Error('已停止下载')));setTimeout(res,5000);});};
+ const running=agent.process({id:'req-install',action:'install'});
+ await started;await agent.process({id:'req-stop',action:'stop'});await running;
+ assert.equal(agent.state.phase,'idle');
+ assert.match(agent.state.message,/已停止下载/);
+ assert(!calls.includes('stop'));
+}));
+test('stop: bridge 允许在更新执行中提交 stop，普通 install 仍被拦截',()=>withAgent(async({agent})=>{
+ const bridge=new UpdateBridge(agent.stateDir);
+ await bridge.request({action:'check'},{id:'admin'});
+ // 模拟正在执行
+ const st=JSON.parse(await (await import('node:fs/promises')).readFile(join(agent.stateDir,'status.json'),'utf8'));
+ await atomicJson(join(agent.stateDir,'status.json'),{...st,phase:'downloading',heartbeatAt:new Date().toISOString()});
+ await assert.rejects(bridge.request({action:'install'},{id:'admin'}),/等待完成/);
+ const ok=await bridge.request({action:'stop'},{id:'admin'});
+ assert.equal(ok.accepted,true);
+}));

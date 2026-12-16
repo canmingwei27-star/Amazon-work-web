@@ -422,3 +422,7 @@ body::before{content:none!important}
 
 /* 圆环中央显示百分比数字：隐藏原来的箭头图标，避免重叠 */
 .upd-ring .ring-icon{display:none}
+
+/* v1.3.23 停止安装按钮：危险操作弱红描边 */
+#update-stop{border-color:#ef6a6855;color:#ffd9d8;background:#ef6a6814}
+#update-stop:hover:not(:disabled){background:#ef6a6826}

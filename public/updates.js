@@ -59,6 +59,10 @@ document.addEventListener('DOMContentLoaded', () => {
     $('update-retry').hidden = !retry;
     $('update-download').disabled = !canDownload;
     $('update-download').hidden = state.phase !== 'idle' || !state.available || !state.configured;
+    // v1.3.23 停止安装：下载/备份阶段允许取消，防止 NAS 卡机
+    const canStop = running && ['downloading', 'backing_up'].includes(state.phase);
+    $('update-stop').hidden = !canStop;
+    $('update-stop').disabled = !canStop;
   }
 
   async function refresh() {
@@ -91,7 +95,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function setControlsDisabled(disabled) {
-    for (const id of ['update-check', 'update-install', 'update-retry', 'update-download', 'update-auto']) $(id).disabled = disabled;
+    for (const id of ['update-check', 'update-install', 'update-retry', 'update-download', 'update-stop', 'update-auto']) $(id).disabled = disabled;
   }
 
   async function command(action, extra = {}) {
@@ -129,6 +133,7 @@ document.addEventListener('DOMContentLoaded', () => {
     $('update-install').onclick = confirmThen('安装最新已发布镜像？下载期间可继续使用，切换时会短暂停机。失败将恢复旧版容器。', 'install');
     $('update-retry').onclick = confirmThen('重新尝试安装最新已发布镜像？下载期间可继续使用，切换时会短暂停机。失败将恢复旧版容器。', 'install');
     $('update-download').onclick = confirmThen('下载最新镜像？下载期间网站继续运行，不会停机。', 'install');
+    $('update-stop').onclick = confirmThen('停止安装？正在进行的下载/备份将立即取消，网站保持运行。', 'stop');
     $('update-auto').onchange = e => command('configure', {autoEnabled: e.target.checked});
     setInterval(() => { if (active && !document.hidden) refresh(); }, 5000);
   })();
