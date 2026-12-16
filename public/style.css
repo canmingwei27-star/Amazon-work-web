@@ -104,7 +104,7 @@ main>header>div>p.muted{margin:4px 0 0;font-size:13px}
 .launcher-grid .launcher-tile:not(:disabled):hover{border-color:#b4a8e47d;background:#3c375fe0}
 .launcher-grid .launcher-tile:disabled{opacity:.62}
 
-/* 车型配对与导航按钮同为一级入口：统一尺寸、圆角与激活态。 */
+
 nav a.nav-link,nav a.nav-current{display:block;width:100%;margin:2px 0;padding:9px 12px;border-radius:13px;color:#b9cae1;text-decoration:none;font-size:14px;line-height:1.35}
 nav a.nav-link:hover,nav a.nav-current:hover{background:#e9f2fa;color:#122d49}
 .launcher-mode nav a.nav-link,.launcher-mode nav a.nav-current{color:#fff;text-shadow:0 1px 8px #000}
@@ -268,7 +268,7 @@ body:not(.launcher-mode){color-scheme:dark}
 .task-card{background:#ffffff0d;border:1px solid var(--d-border)}
 .kanban>section{border-radius:18px}
 
-/* v1.3.9 统一页面外壳：车型配对页使用与主工作台完全相同的固定侧栏 + 页头 + 内容区结构。 */
+
 .app-side{position:fixed;inset:0 auto 0 0;z-index:60;display:flex;flex-direction:column;width:235px;padding:32px 22px 22px;background:var(--sf-side-bg);border-right:1px solid var(--d-border);color:var(--d-ink-2);overflow:auto;box-shadow:6px 0 30px #03081233;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
 .app-side .brand{display:block;color:#fff;font-size:21px;font-weight:600;letter-spacing:.03em;text-decoration:none}
 .app-side .brand small{display:block;margin-top:14px;color:var(--d-muted);font-size:12px;font-weight:400;letter-spacing:0}
@@ -317,7 +317,7 @@ body:not(.launcher-mode){color-scheme:dark}
 #launcher-empty{color:var(--d-muted);text-align:center;padding:24px 0}
 @media(max-width:700px){.launcher-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.launcher-grid .launcher-tile{min-height:104px;font-size:14px;border-radius:16px}}
 
-/* v1.3.10 全站统一使用山路背景皮肤：所有页面（含账号管理、系统更新、车型配对、登录）都与首页同一视觉语言。 */
+
 html{background:#0a1424}
 body,#launcher-panel,main,section,.card,.task-card{background-color:transparent}
 body{background:linear-gradient(#08122040,#08122015),url("/mountain-road.jpg") center / cover no-repeat fixed,#0c1626;color:#fff}
@@ -411,6 +411,4 @@ body.launcher-mode::before{content:none!important}
 body::before{content:none!important}
 
 
-/* 车型配对独立页/内嵌页：侧栏透明，整张山路背景统一在最底层显示，避免侧栏底部出现接缝。 */
 
-/* 车型配对页与主工作台一致：移除 app-side 的半透明渐变背景，改为透明 */

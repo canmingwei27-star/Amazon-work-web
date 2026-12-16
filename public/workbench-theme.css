@@ -131,7 +131,7 @@ label{color:var(--d-label)}
 pre{color:var(--d-ink-2)}
 @media(max-width:1000px){.sf-side{background:#0e1a2ef5;box-shadow:0 4px 18px #0007}}
 
-/* v1.3.10 统一山路背景皮肤：独立页面（车型配对、登录）与首页同一视觉语言。 */
+
 html{background:#0a1424;color-scheme:dark}
 body{background:linear-gradient(#08122040,#08122015),url("/mountain-road.jpg") center / cover no-repeat fixed,#0c1626;color:#fff}
 .sf-side,.app-side{background:transparent;border-right:0;box-shadow:none;text-shadow:0 1px 8px #000;color:#fff}
