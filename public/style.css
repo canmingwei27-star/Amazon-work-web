@@ -412,3 +412,13 @@ body::before{content:none!important}
 
 
 
+
+/* v1.3.22 系统更新进度：百分比移到圆环正中央，不再放在右侧行尾。 */
+#update-progress-wrap{position:relative}
+#update-progress-wrap>.upd-ring{margin:14px 0}
+#update-progress-value{position:absolute;left:0;top:50%;width:56px;height:56px;transform:translateY(-50%);display:grid;place-items:center;font-size:12px;font-weight:700;color:#e9eefb;letter-spacing:0;pointer-events:none;margin:0}
+#update-progress-wrap>.progress-head{grid-column:2;display:flex;align-items:center}
+#update-progress-wrap>#update-progress-note{grid-column:2}
+
+/* 圆环中央显示百分比数字：隐藏原来的箭头图标，避免重叠 */
+.upd-ring .ring-icon{display:none}
