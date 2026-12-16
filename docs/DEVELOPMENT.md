@@ -1,6 +1,6 @@
 # 开发与 AI 迭代手册
 
-维护基线：2026-12-16，网站 v1.3.19。本文是定位索引，不代替实时源码、远端分支和接口契约。
+维护基线：2026-12-16，网站 v1.3.20。本文是定位索引，不代替实时源码、远端分支和接口契约。
 
 ## 快速接手
 
@@ -298,3 +298,8 @@ style.css 末尾以 `--d-*` 变量追加暗色主题层（深蓝夜色渐变背�
 
 - 车型配对作为整页 iframe 内嵌后，iframe 内的侧栏链接（工作台/账号管理/系统更新/车型配对/返回工作台）原先只能在 iframe 内部跳转，外层主页面无变化，表现为「点击没有反应」。
 - `fitment.js` 在 `window !== window.top` 时监听 `aside a[href]` 与 `.fit-nav a.sf-btn[href]` 的点击，通过 `postMessage({type:'wb-navigate', hash})` 通知外层；`launcher.js` 监听 message 后切换外层对应面板（空 hash → 工作台，accounts → 账号管理，updates → 系统更新）。独立打开 /fitment 时仍走普通链接。
+
+## v1.3.20 车型配对内嵌保留外层侧栏
+
+- 问题：v1.3.18 打开车型配对后隐藏外层 <aside>，用户看到的是 iframe 里的侧栏；点击其「账号管理/系统更新」依赖 iframe→外层 postMessage，在缓存/时序下失效（点了没反应）。
+- 方案：`body.fitment-mode` 不再隐藏外层侧栏，外层侧栏固定 235px 竖直显示并置于最上层（`z-index:5`，强制小屏断点也不变横排）；`#fitment-panel` 以 fixed 定位在侧栏右侧（left:235px）。`launcher.js` 在 iframe load 后向同源 iframe 注入 `<style id="wb-embed-style">` 隐藏 iframe 内部的 `.app-side`、`header` 与「返回工作台」，使页面只有一套侧栏与一份内容。外层侧栏按钮（工作台/车型配对/账号管理/系统更新）始终可用，不再依赖消息桥。原 `wb-navigate` 消息桥保留作为兜底。

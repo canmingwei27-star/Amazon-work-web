@@ -65,7 +65,19 @@
     nav.querySelectorAll('a').forEach(a => a.classList.remove('nav-current'));
     link.classList.add('nav-current');
     const src = '/fitment?embed=1';
-    if (frame.getAttribute('src') !== src) frame.src = src;
+    if (frame.getAttribute('src') !== src) {
+      frame.addEventListener('load', () => {
+        try {
+          const doc = frame.contentDocument;
+          if (!doc || doc.getElementById('wb-embed-style')) return;
+          const style = doc.createElement('style');
+          style.id = 'wb-embed-style';
+          style.textContent = '.app-side{display:none!important}.app-main{margin-left:0!important;max-width:none!important;padding:14px 22px 22px;min-height:100vh}.app-main>header{display:none!important}.fit-nav>a.sf-btn:first-child{display:none!important}';
+          doc.head.append(style);
+        } catch {}
+      }, {once: true});
+      frame.src = src;
+    }
     fitmentPanel.classList.remove('panel-enter');
     void fitmentPanel.offsetWidth;
     fitmentPanel.classList.add('panel-enter');
