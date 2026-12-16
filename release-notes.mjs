@@ -1,6 +1,7 @@
-export const APP_VERSION='1.3.23';
+export const APP_VERSION='1.4.1';
 
 export const RELEASES=Object.freeze({
+ '1.4.1':'新增 AI 接入模块，管理员可加密配置 AI 接口地址、模型与密钥',
  '1.3.23':'系统更新新增停止安装按钮，下载/备份阶段可取消防止卡机',
  '1.3.22':'系统更新进度百分比显示到圆环中央',
  '1.3.21':'删除车型配对模块及其接口与底层数据层',

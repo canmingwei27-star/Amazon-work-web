@@ -7,12 +7,14 @@ import {join} from 'node:path';
 import {UpdateBridge} from './update-bridge.mjs';
 import {APP_VERSION, enrichUpdateStatus} from './release-notes.mjs';
 import {Accounts} from './auth.mjs';
+import {AiSettings} from './lib/ai-settings.mjs';
 import {sendJson, sendText, redirect, readBody, sameSecret, contentTypeFor} from './lib/http-util.mjs';
 
 const csrfToken = randomBytes(32).toString('hex');
 const dataDir = process.env.DATA_DIR || fileURLToPath(new URL('./data/', import.meta.url));
 const updates = new UpdateBridge(process.env.UPDATE_STATE_DIR || '/updates');
 const accounts = new Accounts(dataDir);
+const aiSettings = new AiSettings(dataDir);
 const authReady = accounts.init();
 const loginAttempts = new Map();
 const port = Number(process.env.PORT || 3000);
@@ -27,6 +29,7 @@ const PRIVATE_FILES = {
   '/accounts.js': 'accounts.js', '/updates.js': 'updates.js',
   '/motion.js': 'motion.js', '/table-scroll.js': 'table-scroll.js',
   '/workbench-theme.css': 'workbench-theme.css',
+  '/ai.js': 'ai.js',
 };
 
 const CSP = "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'self'; base-uri 'none'; img-src 'self' data: https:";
@@ -67,6 +70,20 @@ async function handleAuth(req, res, url, isBootstrap) {
     return sendJson(res, 200, {user: session.user});
   } catch (e) {
     return sendJson(res, 400, {error: isBootstrap ? e.message : '登录失败，请稍后重试'});
+  }
+}
+
+async function handleAi(req, res, user) {
+  try {
+    if (req.method === 'GET') return sendJson(res, 200, await aiSettings.publicInfo());
+    if (req.method === 'POST') {
+      const input = await readBody(req);
+      return sendJson(res, 200, await aiSettings.save(input));
+    }
+    if (req.method === 'DELETE') return sendJson(res, 200, await aiSettings.clear());
+    return sendJson(res, 405, {error: '不支持的方法'});
+  } catch (e) {
+    return sendJson(res, 400, {error: e.message});
   }
 }
 
@@ -131,6 +148,7 @@ async function handle(req, res) {
     return sendJson(res, 200, {ok: true});
   }
   if (url.pathname === '/api/accounts') return handleAccounts(req, res, user);
+  if (url.pathname === '/api/ai') return handleAi(req, res, user);
   if (req.method !== 'GET') return sendJson(res, 405, {error: '仅支持读取'});
   if (url.pathname === '/api/status') return sendJson(res, 200, {version: APP_VERSION, authentication: true, user, csrfToken});
 
