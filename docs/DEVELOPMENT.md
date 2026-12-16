@@ -1,6 +1,6 @@
 # 开发与 AI 迭代手册
 
-维护基线：2026-12-16，网站 v1.4.1。本文是定位索引，不代替实时源码、远端分支和接口契约。
+维护基线：2026-12-16，网站 v1.4.2。本文是定位索引，不代替实时源码、远端分支和接口契约。
 
 ## 快速接手
 
@@ -29,7 +29,7 @@ node --env-file-if-exists=.env server.mjs
 | 工作台首页（卡片、搜索） | public/index.html、public/launcher.js、launcher.css | ui-contract.test.mjs |
 | 登录、账号、退出、权限 | auth.mjs、public/login.*、public/accounts.js、server.mjs | auth.test.mjs、server.test.mjs |
 | CSRF、统一网页请求 | public/api.js、server.mjs | server.test.mjs；检查所有写入入口 |
-| AI 接入配置 | lib/ai-settings.mjs、public/ai.js、/api/ai | test/ai-settings.test.mjs、server.test.mjs |
+| AI 接入配置与对话测试 | lib/ai-settings.mjs、lib/ai-chat.mjs、public/ai.js、/api/ai、/api/ai/chat | test/ai-settings.test.mjs、test/ai-chat.test.mjs、server.test.mjs |
 | 系统更新页面 | public/updates.js、index.html、update-bridge.mjs | server.test.mjs、updater.test.mjs |
 | Docker 替换/备份/回滚 | updater/core.mjs、engine.mjs、agent.mjs | updater.test.mjs及 CI Docker 集成测试 |
 | 部署、构建、安装 | Dockerfile、compose.yaml、install.sh、deploy.sh、install-autoupdate.sh、updater.compose.yaml、.github/workflows/docker.yml | CI；适用部署检查 |
@@ -79,6 +79,7 @@ node --test test/updater.test.mjs
 | /api/accounts | 管理员账号管理（GET 列表 / POST 新增 / PATCH 停用启用 / DELETE 删除） |
 | /api/updates | 管理员读取状态、检查、安装、自动更新设置 |
 | /api/ai | 管理员读取 AI 配置（仅掩码）、保存密钥（AES-256-GCM 加密落盘）、清除 |
+| /api/ai/chat | POST {message}：用已保存密钥调用 OpenAI 兼容 /chat/completions 做对话测试（密钥不出服务器） |
 | /api/status | 当前版本、登录状态与 CSRF 令牌 |
 | / | 登录后返回工作台首页（index.html） |
 

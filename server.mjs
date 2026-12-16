@@ -8,6 +8,7 @@ import {UpdateBridge} from './update-bridge.mjs';
 import {APP_VERSION, enrichUpdateStatus} from './release-notes.mjs';
 import {Accounts} from './auth.mjs';
 import {AiSettings} from './lib/ai-settings.mjs';
+import {AiChat} from './lib/ai-chat.mjs';
 import {sendJson, sendText, redirect, readBody, sameSecret, contentTypeFor} from './lib/http-util.mjs';
 
 const csrfToken = randomBytes(32).toString('hex');
@@ -15,6 +16,7 @@ const dataDir = process.env.DATA_DIR || fileURLToPath(new URL('./data/', import.
 const updates = new UpdateBridge(process.env.UPDATE_STATE_DIR || '/updates');
 const accounts = new Accounts(dataDir);
 const aiSettings = new AiSettings(dataDir);
+const aiChat = new AiChat(aiSettings);
 const authReady = accounts.init();
 const loginAttempts = new Map();
 const port = Number(process.env.PORT || 3000);
@@ -87,6 +89,17 @@ async function handleAi(req, res, user) {
   }
 }
 
+async function handleAiChat(req, res) {
+  if (req.method !== 'POST') return sendJson(res, 405, {error: '不支持的方法'});
+  try {
+    const input = await readBody(req);
+    const result = await aiChat.send(input?.message);
+    return sendJson(res, 200, result);
+  } catch (e) {
+    return sendJson(res, 502, {error: e.message});
+  }
+}
+
 async function handleUpdates(req, res, user) {
   if (user.role !== 'admin') return sendJson(res, 403, {error: '仅管理员可管理系统更新'});
   try {
@@ -149,6 +162,7 @@ async function handle(req, res) {
   }
   if (url.pathname === '/api/accounts') return handleAccounts(req, res, user);
   if (url.pathname === '/api/ai') return handleAi(req, res, user);
+  if (url.pathname === '/api/ai/chat') return handleAiChat(req, res);
   if (req.method !== 'GET') return sendJson(res, 405, {error: '仅支持读取'});
   if (url.pathname === '/api/status') return sendJson(res, 200, {version: APP_VERSION, authentication: true, user, csrfToken});
 

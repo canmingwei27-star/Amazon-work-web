@@ -1,0 +1,44 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtemp, rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {AiSettings} from '../lib/ai-settings.mjs';
+import {AiChat} from '../lib/ai-chat.mjs';
+
+async function withAi(fn) {
+  const dir = await mkdtemp(join(tmpdir(), 'ai-chat-'));
+  try { await fn(new AiSettings(dir)); } finally { await rm(dir, {recursive: true, force: true}); }
+}
+
+test('对话测试：用已保存密钥调用 /chat/completions 并返回回复', () => withAi(async settings => {
+  let called = null;
+  const chat = new AiChat(settings, {fetchImpl: async (url, init) => {
+    called = {url, init, body: JSON.parse(init.body)};
+    return {ok: true, status: 200, json: async () => ({model: 'gpt-4o-mini', choices: [{message: {content: '你好，我是测试回复'}}], usage: {total_tokens: 12}})};
+  }});
+  await settings.save({endpoint: 'https://api.openai.com/v1/', model: 'gpt-4o-mini', apiKey: 'sk-abcdef123456'});
+  const result = await chat.send('你好');
+  assert.equal(result.reply, '你好，我是测试回复');
+  assert.equal(result.model, 'gpt-4o-mini');
+  assert.equal(called.url, 'https://api.openai.com/v1/chat/completions');
+  assert.equal(called.init.headers.Authorization, 'Bearer sk-abcdef123456');
+  assert.equal(called.body.model, 'gpt-4o-mini');
+  assert.deepEqual(called.body.messages, [{role: 'user', content: '你好'}]);
+}));
+
+test('对话测试：未配置密钥、空消息、接口报错都有明确错误', () => withAi(async settings => {
+  const chat = new AiChat(settings, {fetchImpl: async () => ({ok: false, status: 401, json: async () => ({error: {message: 'Incorrect API key'}})})});
+  await assert.rejects(chat.send('hi'), /尚未配置 AI 接口密钥/);
+  await settings.save({endpoint: 'https://api.example.com/v1', model: '', apiKey: 'sk-x'});
+  await assert.rejects(chat.send('   '), /请输入要发送的内容/);
+  await assert.rejects(chat.send('hi'), /AI 接口返回错误 401/);
+}));
+
+test('对话测试：endpoint 已带 /chat/completions 时不重复拼接', () => withAi(async settings => {
+  let url = '';
+  const chat = new AiChat(settings, {fetchImpl: async u => { url = u; return {ok: true, status: 200, json: async () => ({choices: [{message: {content: 'ok'}}]})}; }});
+  await settings.save({endpoint: 'https://x.example/v1/chat/completions', model: '', apiKey: 'sk-y'});
+  await chat.send('hi');
+  assert.equal(url, 'https://x.example/v1/chat/completions');
+}));

@@ -50,4 +50,24 @@ document.addEventListener('DOMContentLoaded', async () => {
     try { await request('/api/ai', {method: 'DELETE'}); status('已清除 AI 密钥'); await refresh(); }
     catch (e) { status(e.message); }
   };
+
+  $('ai-chat-form').onsubmit = async event => {
+    event.preventDefault();
+    const input = $('ai-chat-input');
+    const replyBox = $('ai-chat-reply');
+    const message = input.value.trim();
+    $('ai-chat-send').disabled = true;
+    status('');
+    $('ai-chat-status').textContent = 'AI 正在回复…';
+    replyBox.hidden = true;
+    try {
+      const r = await apiFetch('/api/ai/chat', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({message})});
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.error || '对话测试失败');
+      replyBox.textContent = data.reply;
+      replyBox.hidden = false;
+      $('ai-chat-status').textContent = '回复成功' + (data.model ? ' · ' + data.model : '');
+    } catch (e) { $('ai-chat-status').textContent = e.message; }
+    finally { $('ai-chat-send').disabled = false; }
+  };
 });
