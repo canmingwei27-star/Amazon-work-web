@@ -2,8 +2,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   const $ = id => document.getElementById(id);
   const status = message => { $('ai-status').textContent = message; };
   const PROVIDERS = {
-    deepseek: {endpoint: 'https://api.deepseek.com', model: 'deepseek-chat'},
-    openai: {endpoint: 'https://api.openai.com/v1', model: 'gpt-4o-mini'},
+    deepseek: {endpoint: 'https://api.deepseek.com', models: ['deepseek-v3.2-flash', 'deepseek-v3.2-pro'], model: 'deepseek-v3.2-flash'},
+    openai: {endpoint: 'https://api.openai.com/v1', models: ['gpt-4o-mini', 'gpt-4o'], model: 'gpt-4o-mini'},
   };
   const detectProvider = endpoint => {
     const e = String(endpoint || '');
@@ -13,6 +13,16 @@ document.addEventListener('DOMContentLoaded', async () => {
   };
   const applyProvider = (key, force = false) => {
     const preset = PROVIDERS[key];
+    const datalist = $('ai-model-options');
+    if (datalist) {
+      datalist.replaceChildren();
+      for (const m of (preset?.models || [])) {
+        const opt = document.createElement('option');
+        opt.value = m;
+        opt.label = key === 'deepseek' ? (m.includes('pro') ? 'DeepSeek Pro（更强）' : 'DeepSeek Flash（快速）') : m;
+        datalist.append(opt);
+      }
+    }
     if (!preset) return;
     if (force || !$('ai-endpoint').value.trim()) $('ai-endpoint').value = preset.endpoint;
     if (force || !$('ai-model').value.trim()) $('ai-model').value = preset.model;
@@ -33,7 +43,9 @@ document.addEventListener('DOMContentLoaded', async () => {
       $('ai-model').value = info.model || '';
       const provider = detectProvider(info.endpoint);
       $('ai-provider').value = provider;
+      applyProvider(provider, false);
       if (!info.endpoint) applyProvider('deepseek');
+      if (provider === 'deepseek' && info.model === 'deepseek-chat') { $('ai-model').value = 'deepseek-v3.2-flash'; }
       $('ai-key').value = '';
       $('ai-key').placeholder = info.configured ? '已配置：' + info.hint + '（留空保持不变）' : (provider === 'deepseek' ? 'sk-...（DeepSeek 密钥）' : 'sk-...');
       const state = info.configured ? '已配置密钥 ' + info.hint + ' · ' + (info.model || '默认模型') : '尚未配置 AI 密钥';

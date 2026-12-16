@@ -43,16 +43,16 @@ test('对话测试：endpoint 已带 /chat/completions 时不重复拼接', () =
   assert.equal(url, 'https://x.example/v1/chat/completions');
 }));
 
-test('DeepSeek：地址 https://api.deepseek.com 与默认模型 deepseek-chat', () => withAi(async settings => {
+test('DeepSeek：地址 https://api.deepseek.com 与默认模型 deepseek-v3.2-flash', () => withAi(async settings => {
   let called = null;
   const chat = new AiChat(settings, {fetchImpl: async (url, init) => {
     called = {url, init, body: JSON.parse(init.body)};
-    return {ok: true, status: 200, json: async () => ({model: 'deepseek-chat', choices: [{message: {content: 'DeepSeek 回复'}}]})};
+    return {ok: true, status: 200, json: async () => ({model: 'deepseek-v3.2-flash', choices: [{message: {content: 'DeepSeek 回复'}}]})};
   }});
   await settings.save({endpoint: 'https://api.deepseek.com', model: '', apiKey: 'sk-deepseek-test'});
   const result = await chat.send('你好');
   assert.equal(result.reply, 'DeepSeek 回复');
   assert.equal(called.url, 'https://api.deepseek.com/chat/completions');
-  assert.equal(called.body.model, 'deepseek-chat');
+  assert.equal(called.body.model, 'deepseek-v3.2-flash');
   assert.equal(called.init.headers.Authorization, 'Bearer sk-deepseek-test');
 }));
