@@ -1,6 +1,6 @@
 # 开发与 AI 迭代手册
 
-维护基线：2026-12-16，网站 v1.4.5。本文是定位索引，不代替实时源码、远端分支和接口契约。
+维护基线：2026-12-16，网站 v1.4.6。本文是定位索引，不代替实时源码、远端分支和接口契约。
 
 ## 快速接手
 
@@ -79,7 +79,7 @@ node --test test/updater.test.mjs
 | /api/accounts | 管理员账号管理（GET 列表 / POST 新增 / PATCH 停用启用 / DELETE 删除） |
 | /api/updates | 管理员读取状态、检查、安装、自动更新设置 |
 | /api/ai | 管理员读取 AI 配置（仅掩码）、保存密钥（AES-256-GCM 加密落盘）、清除 |
-| /api/ai/chat | POST {message}：用已保存密钥调用 OpenAI 兼容 /chat/completions 做对话测试（DeepSeek 地址 `https://api.deepseek.com`，模型可选 `deepseek-v3.2-flash`（默认）/`deepseek-v3.2-pro`；模型缺省按地址推断；密钥不出服务器） |
+| /api/ai/chat | POST {message}：用已保存密钥调用 OpenAI 兼容 /chat/completions 做对话测试（DeepSeek 地址 `https://api.deepseek.com`，模型可选 `deepseek-flash`（V4.1 Flash，默认）/`deepseek-v4-pro`（V4 Pro）；模型缺省按地址推断；密钥不出服务器） |
 | /api/status | 当前版本、登录状态与 CSRF 令牌 |
 | / | 登录后返回工作台首页（index.html） |
 

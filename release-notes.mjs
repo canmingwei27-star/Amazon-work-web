@@ -1,6 +1,7 @@
-export const APP_VERSION='1.4.5';
+export const APP_VERSION='1.4.6';
 
 export const RELEASES=Object.freeze({
+ '1.4.6':'DeepSeek 模型名更新为官方 deepseek-flash（V4.1 Flash）与 deepseek-v4-pro（V4 Pro）',
  '1.4.5':'DeepSeek 模型支持 Flash / Pro 选择',
  '1.4.4':'AI 接入支持 DeepSeek：服务商预设自动填入接口地址与模型',
  '1.4.3':'AI 接入与对话测试并入账号管理页面',

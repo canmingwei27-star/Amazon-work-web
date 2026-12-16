@@ -2,7 +2,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const $ = id => document.getElementById(id);
   const status = message => { $('ai-status').textContent = message; };
   const PROVIDERS = {
-    deepseek: {endpoint: 'https://api.deepseek.com', models: ['deepseek-v3.2-flash', 'deepseek-v3.2-pro'], model: 'deepseek-v3.2-flash'},
+    deepseek: {endpoint: 'https://api.deepseek.com', models: ['deepseek-flash', 'deepseek-v4-pro'], model: 'deepseek-flash'},
     openai: {endpoint: 'https://api.openai.com/v1', models: ['gpt-4o-mini', 'gpt-4o'], model: 'gpt-4o-mini'},
   };
   const detectProvider = endpoint => {
@@ -19,7 +19,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       for (const m of (preset?.models || [])) {
         const opt = document.createElement('option');
         opt.value = m;
-        opt.label = key === 'deepseek' ? (m.includes('pro') ? 'DeepSeek Pro（更强）' : 'DeepSeek Flash（快速）') : m;
+        opt.label = key === 'deepseek' ? (m.includes('pro') ? 'DeepSeek V4 Pro（更强）' : 'DeepSeek V4.1 Flash（快速）') : m;
         datalist.append(opt);
       }
     }
@@ -45,7 +45,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       $('ai-provider').value = provider;
       applyProvider(provider, false);
       if (!info.endpoint) applyProvider('deepseek');
-      if (provider === 'deepseek' && info.model === 'deepseek-chat') { $('ai-model').value = 'deepseek-v3.2-flash'; }
+      if (provider === 'deepseek' && ['deepseek-chat', 'deepseek-v3.2-flash', 'deepseek-v3.2-pro', 'deepseek-v4-flash'].includes(info.model)) { $('ai-model').value = info.model === 'deepseek-v3.2-pro' ? 'deepseek-v4-pro' : 'deepseek-flash'; }
       $('ai-key').value = '';
       $('ai-key').placeholder = info.configured ? '已配置：' + info.hint + '（留空保持不变）' : (provider === 'deepseek' ? 'sk-...（DeepSeek 密钥）' : 'sk-...');
       const state = info.configured ? '已配置密钥 ' + info.hint + ' · ' + (info.model || '默认模型') : '尚未配置 AI 密钥';
