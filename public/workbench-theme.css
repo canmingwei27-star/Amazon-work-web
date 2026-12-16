@@ -1,4 +1,4 @@
-/* 运营中心统一主题：侧栏、页面头部与卡片语言，供 /fitment 等独立页面复用，与主工作台 style.css 的深蓝玻璃风格一致。 */
+/* 运营中心统一主题：侧栏、页面头部与卡片语言，与主工作台 style.css 的深蓝玻璃风格一致。 */
 :root{
   --sf-bg:#edf2fa;--sf-ink:#18233a;--sf-muted:#8893a5;--sf-label:#748198;--sf-line:#dbe3ee;
   --sf-card:#ffffffb8;--sf-card-line:#ffffffd9;--sf-card-shadow:0 8px 28px #294b7510;
