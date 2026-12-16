@@ -1,28 +1,135 @@
-document.addEventListener('DOMContentLoaded',async()=>{
- const $=id=>document.getElementById(id),panel=$('updates-panel'),tab=$('tab-updates');let pending=false,reconnecting=false,active=false;
- const progress={starting:8,downloading:24,backing_up:48,restarting:68,health_check:88,updated:100,rolling_back:76,recovering:35};
- const phases={idle:'检查完成',starting:'正在连接',downloading:'正在下载',backing_up:'正在备份',restarting:'正在安装',health_check:'正在验证',updated:'更新成功',rolling_back:'正在恢复',rolled_back:'已恢复旧版',error:'需要处理',failed:'需要人工处理',blocked:'已暂停重试',recovering:'正在恢复',not_installed:'未安装助手',cleanup_warning:'清理提醒'};
- const busy=s=>['starting','downloading','backing_up','restarting','health_check','rolling_back','recovering'].includes(s.phase);
- async function request(options){const response=await apiFetch('/api/updates',options);const data=await response.json();if(!response.ok)throw new Error(data.error||'更新服务暂不可用');return data;}
- const date=v=>v?new Date(v).toLocaleString():'—',version=v=>v&&v!=='旧版本'?'v'+String(v).replace(/^v/,''):'—';
- async function refresh(){
-  if(!active)return;
-  try{
-   const s=await request();if(reconnecting){reconnecting=false;location.reload();return;}pending=false;
-   $('update-version').textContent='v'+s.websiteVersion;$('update-phase').textContent=!s.configured?'助手未连接':s.available&&s.phase==='idle'?'发现新版本':phases[s.phase]||s.phase;
-   const candidate=s.available&&s.candidateVersion?`发现新版本 v${String(s.candidateVersion).replace(/^v/,'')}${s.candidateFeature?' · '+s.candidateFeature:''}`:'';
-   $('update-message').textContent=candidate||s.message||'等待检查';const running=busy(s);const percent=s.phase==='updated'?100:(progress[s.phase]??0);(()=>{const w=$('update-progress-wrap');if(w&&!w.querySelector('.upd-ring')){const ring=document.createElement('span');ring.className='upd-ring';ring.setAttribute('aria-hidden','true');ring.innerHTML='<svg viewBox="0 0 56 56"><circle class="ring-track" cx="28" cy="28" r="23"/><circle class="ring-fill" cx="28" cy="28" r="23" stroke-dasharray="144.51" stroke-dashoffset="144.51"/></svg><span class="ring-icon"><svg viewBox="0 0 24 24"><path d="M12 19V6m0 0-6 6m6-6 6 6"/></svg></span>';w.insertBefore(ring,w.firstChild);}})();$('update-progress-wrap').hidden=false;$('update-progress').value=percent;(()=>{const ring=document.querySelector('.upd-ring');if(ring){const C=144.51;ring.querySelector('.ring-fill').style.strokeDashoffset=String(C*(1-Math.max(0,Math.min(100,percent))/100));ring.dataset.state=s.phase==='updated'?'done':['error','failed','blocked'].includes(s.phase)?'error':'busy';}})();$('update-progress-value').textContent=percent+'%';$('update-progress-note').textContent=s.phase==='updated'?'安装完成':running?'按安装阶段估算；下载阶段不代表实际字节进度':s.phase==='idle'?'等待安装':s.message||'等待安装';$('update-setup').hidden=s.configured;
-   $('update-check').disabled=!s.configured||busy(s);$('update-auto').disabled=!s.configured||busy(s);const _retry=s.configured&&!busy(s)&&['error','failed','rolled_back','blocked','recovery_failed','cleanup_warning'].includes(s.phase);const _install=s.configured&&!busy(s)&&s.available===true&&s.phase==='idle';$('update-install').disabled=!_install;$('update-install').hidden=_retry;if($('update-retry')){$('update-retry').disabled=!_retry;$('update-retry').hidden=!_retry;}$('update-auto').checked=s.autoEnabled===true;
-   const dlBtn=$('update-download');if(dlBtn){const canDownload=s.configured&&!busy(s)&&s.phase==='idle'&&s.available===true;dlBtn.disabled=!canDownload;dlBtn.hidden=s.phase!=='idle'||!s.available||!s.configured;}
-   if(s.phase==='downloaded'){$('update-install').disabled=false;$('update-install').hidden=false;}
-   $('update-meta').textContent='当前镜像版本：'+(s.currentVersion||'—')+' · 当前特性：'+(s.currentRelease||'—')+' · 提交：'+(s.currentRevision?.slice(0,7)||'—')+' · 上次检查：'+date(s.lastCheckAt)+' · 上次更新：'+date(s.lastUpdateAt)+(s.backupFile?' · 最近备份：'+s.backupFile:'');
-   
-  }catch(e){$('update-message').textContent=e.message+'；连接恢复后会继续显示状态。';reconnecting=true;}
- }
- async function command(action,extra={}){if(pending)return;pending=true;$('update-check').disabled=$('update-install').disabled=$('update-auto').disabled=true;if($('update-retry'))$('update-retry').disabled=true;if($('update-download'))$('update-download').disabled=true;try{await request({method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...extra})});$('update-message').textContent='请求已提交，等待更新助手处理…';setTimeout(refresh,2500);}catch(e){$('update-message').textContent=e.message;pending=false;$('update-check').disabled=$('update-install').disabled=$('update-auto').disabled=false;}}
- try{const r=await apiFetch('/api/auth/status'),s=await r.json();tab.hidden=s.user?.role!=='admin';}catch{return;}
- document.querySelector('nav').addEventListener('click',e=>{const button=e.target.closest('button');if(!button)return;active=button===tab;panel.hidden=!active;if(active){for(const id of ['overview','ads-panel','wb-panel','accounts-panel','sales-panel']){const el=document.getElementById(id);if(el)el.hidden=true;}document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b===tab));window.scrollTo(0,0);refresh();}});
- $('update-check').onclick=()=>command('check');$('update-install').onclick=()=>{if(confirm('安装最新已发布镜像？下载期间可继续使用，切换时会短暂停机。失败将恢复旧版容器。'))command('install');};if($('update-retry'))$('update-retry').onclick=()=>{if(confirm('重新尝试安装最新已发布镜像？下载期间可继续使用，切换时会短暂停机。失败将恢复旧版容器。'))command('install');};if($('update-download'))$('update-download').onclick=()=>{if(confirm('下载最新镜像？下载期间网站继续运行，不会停机。'))command('install');};$('update-auto').onchange=e=>command('configure',{autoEnabled:e.target.checked});
- setInterval(()=>{if(active&&!document.hidden)refresh();},5000);
-});
+document.addEventListener('DOMContentLoaded', () => {
+  const $ = id => document.getElementById(id);
+  const tab = $('tab-updates');
+  let pending = false, reconnecting = false, active = false;
 
+  const PROGRESS = {starting: 8, downloading: 24, backing_up: 48, restarting: 68, health_check: 88, updated: 100, rolling_back: 76, recovering: 35};
+  const PHASES = {idle: '检查完成', starting: '正在连接', downloading: '正在下载', backing_up: '正在备份', restarting: '正在安装', health_check: '正在验证', updated: '更新成功', rolling_back: '正在恢复', rolled_back: '已恢复旧版', error: '需要处理', failed: '需要人工处理', blocked: '已暂停重试', recovering: '正在恢复', not_installed: '未安装助手', cleanup_warning: '清理提醒'};
+  const RETRY_PHASES = ['error', 'failed', 'rolled_back', 'blocked', 'recovery_failed', 'cleanup_warning'];
+  const BUSY_PHASES = ['starting', 'downloading', 'backing_up', 'restarting', 'health_check', 'rolling_back', 'recovering'];
+  const RING_CIRCUMFERENCE = 2 * Math.PI * 23;
+
+  const busy = s => BUSY_PHASES.includes(s.phase);
+  const dateText = v => (v ? new Date(v).toLocaleString() : '—');
+
+  async function request(options) {
+    const response = await apiFetch('/api/updates', options);
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || '更新服务暂不可用');
+    return data;
+  }
+
+  function ensureRing() {
+    const wrap = $('update-progress-wrap');
+    if (!wrap || wrap.querySelector('.upd-ring')) return wrap?.querySelector('.upd-ring') ?? null;
+    const ring = document.createElement('span');
+    ring.className = 'upd-ring';
+    ring.setAttribute('aria-hidden', 'true');
+    ring.innerHTML = '<svg viewBox="0 0 56 56"><circle class="ring-track" cx="28" cy="28" r="23"/><circle class="ring-fill" cx="28" cy="28" r="23" stroke-dasharray="' + RING_CIRCUMFERENCE.toFixed(2) + '" stroke-dashoffset="' + RING_CIRCUMFERENCE.toFixed(2) + '"/></svg><span class="ring-icon"><svg viewBox="0 0 24 24"><path d="M12 19V6m0 0-6 6m6-6 6 6"/></svg></span>';
+    wrap.insertBefore(ring, wrap.firstChild);
+    return ring;
+  }
+
+  function renderProgress(state, percent, running) {
+    const ring = ensureRing();
+    $('update-progress-wrap').hidden = false;
+    $('update-progress').value = percent;
+    $('update-progress-value').textContent = percent + '%';
+    $('update-progress-note').textContent = state.phase === 'updated' ? '安装完成'
+      : running ? '按安装阶段估算；下载阶段不代表实际字节进度'
+      : state.phase === 'idle' ? '等待安装' : state.message || '等待安装';
+    if (ring) {
+      const clamped = Math.max(0, Math.min(100, percent));
+      ring.querySelector('.ring-fill').style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - clamped / 100));
+      ring.dataset.state = state.phase === 'updated' ? 'done' : ['error', 'failed', 'blocked'].includes(state.phase) ? 'error' : 'busy';
+    }
+  }
+
+  function renderControls(state) {
+    const running = busy(state);
+    const retry = state.configured && !running && RETRY_PHASES.includes(state.phase);
+    const canInstall = state.configured && !running && state.available === true && state.phase === 'idle';
+    const canDownload = canInstall;
+    $('update-check').disabled = !state.configured || running;
+    $('update-auto').disabled = !state.configured || running;
+    $('update-auto').checked = state.autoEnabled === true;
+    $('update-install').disabled = !canInstall && state.phase !== 'downloaded';
+    $('update-install').hidden = retry;
+    $('update-retry').disabled = !retry;
+    $('update-retry').hidden = !retry;
+    $('update-download').disabled = !canDownload;
+    $('update-download').hidden = state.phase !== 'idle' || !state.available || !state.configured;
+  }
+
+  async function refresh() {
+    if (!active) return;
+    try {
+      const state = await request();
+      if (reconnecting) { reconnecting = false; location.reload(); return; }
+      pending = false;
+      const phaseText = !state.configured ? '助手未连接' : state.available && state.phase === 'idle' ? '发现新版本' : PHASES[state.phase] || state.phase;
+      $('update-version').textContent = 'v' + state.websiteVersion;
+      $('update-phase').textContent = phaseText;
+      const candidate = state.available && state.candidateVersion
+        ? '发现新版本 v' + String(state.candidateVersion).replace(/^v/, '') + (state.candidateFeature ? ' · ' + state.candidateFeature : '')
+        : '';
+      $('update-message').textContent = candidate || state.message || '等待检查';
+      const percent = state.phase === 'updated' ? 100 : (PROGRESS[state.phase] ?? 0);
+      renderProgress(state, percent, busy(state));
+      renderControls(state);
+      $('update-setup').hidden = state.configured;
+      $('update-meta').textContent = '当前镜像版本：' + (state.currentVersion || '—')
+        + ' · 当前特性：' + (state.currentRelease || '—')
+        + ' · 提交：' + (state.currentRevision?.slice(0, 7) || '—')
+        + ' · 上次检查：' + dateText(state.lastCheckAt)
+        + ' · 上次更新：' + dateText(state.lastUpdateAt)
+        + (state.backupFile ? ' · 最近备份：' + state.backupFile : '');
+    } catch (e) {
+      $('update-message').textContent = e.message + '；连接恢复后会继续显示状态。';
+      reconnecting = true;
+    }
+  }
+
+  function setControlsDisabled(disabled) {
+    for (const id of ['update-check', 'update-install', 'update-retry', 'update-download', 'update-auto']) $(id).disabled = disabled;
+  }
+
+  async function command(action, extra = {}) {
+    if (pending) return;
+    pending = true;
+    setControlsDisabled(true);
+    try {
+      await request({method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({action, ...extra})});
+      $('update-message').textContent = '请求已提交，等待更新助手处理…';
+      setTimeout(refresh, 2500);
+    } catch (e) {
+      $('update-message').textContent = e.message;
+      pending = false;
+      setControlsDisabled(false);
+    }
+  }
+
+  function confirmThen(message, action) {
+    return () => { if (confirm(message)) command(action); };
+  }
+
+  (async () => {
+    try {
+      const response = await apiFetch('/api/auth/status');
+      const session = await response.json();
+      tab.hidden = session.user?.role !== 'admin';
+    } catch { return; }
+    // 面板显隐由 launcher.js 统一处理；这里只负责刷新数据与轮询。
+    tab.addEventListener('click', () => { active = true; refresh(); });
+    document.querySelector('nav').addEventListener('click', e => {
+      const button = e.target.closest('button');
+      if (button && button !== tab) active = false;
+    });
+    $('update-check').onclick = () => command('check');
+    $('update-install').onclick = confirmThen('安装最新已发布镜像？下载期间可继续使用，切换时会短暂停机。失败将恢复旧版容器。', 'install');
+    $('update-retry').onclick = confirmThen('重新尝试安装最新已发布镜像？下载期间可继续使用，切换时会短暂停机。失败将恢复旧版容器。', 'install');
+    $('update-download').onclick = confirmThen('下载最新镜像？下载期间网站继续运行，不会停机。', 'install');
+    $('update-auto').onchange = e => command('configure', {autoEnabled: e.target.checked});
+    setInterval(() => { if (active && !document.hidden) refresh(); }, 5000);
+  })();
+});

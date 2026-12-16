@@ -31,7 +31,7 @@ jobs:
       - name: Verify non-root data volume writes
         run: >-
           docker run --rm --read-only -v workbench-smoke:/app/data --entrypoint node workbench:test
-          -e "import('./settings.mjs').then(async({Settings})=>{const s=new Settings('/app/data');await s.save('fake-ci-key');if(await s.key()!=='fake-ci-key')process.exit(1)})"
+          -e "import('./lib/fitment-store.mjs').then(async({FitmentStore})=>{const s=new FitmentStore('/app/data');const r=await s.putFitment({oe:{},kits:{}},'');const g=await s.getFitment();if(!r.ok||g.version!==1)process.exit(1)})"
       - name: Verify Docker update and rollback
         run: DOCKER_INTEGRATION=1 node --test test/updater-docker.test.mjs
       - uses: docker/build-push-action@v6

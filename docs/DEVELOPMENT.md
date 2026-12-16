@@ -1,6 +1,6 @@
 # 开发与 AI 迭代手册
 
-维护基线：2026-12-16，网站 v1.3.16。本文是定位索引，不代替实时源码、远端分支和接口契约。
+维护基线：2026-12-16，网站 v1.3.17。本文是定位索引，不代替实时源码、远端分支和接口契约。
 
 ## 快速接手
 
@@ -280,3 +280,10 @@ style.css 末尾以 `--d-*` 变量追加暗色主题层（深蓝夜色渐变背�
 
 - 背景：所有页面（含首页、账号管理、系统更新、车型配对、登录页）统一为 `<html>` 一层 `background: url(/mountain-road.jpg) center/cover no-repeat fixed`，`body` 与内容层全部透明叠加，不再使用 `body::before` 或分页面背景；修复返回首页时背景消失。
 - `/api/fitment` GET 空库时返回 `{version:1,oe:{},kits:{}}`（validateBackup 需要 version），修复页面出现「无法读取工作区资料：备份格式无效」。
+
+## v1.3.17 重构
+
+- 服务端拆分：`server.mjs` 只保留路由与装配；车型配对持久化与 ETag 条件写逻辑拆到 `lib/fitment-store.mjs`，校验/归一化纯函数拆到 `lib/fitment-service.mjs`，HTTP/CSRF/静态文件工具拆到 `lib/http-util.mjs`。
+- 前端导航冲突修复：`public/launcher.js` 成为唯一的面板切换与页内车型配对加载协调器（`window.__wbShowPanel`）；`accounts.js`、`updates.js` 不再各自操作其他面板，只负责本页数据刷新与轮询。
+- `updates.js` 重写为清晰的小函数（渲染/进度环/按钮状态分离），保留原有圆环进度、检查/下载/安装/重试四按钮和 5 秒轮询。
+- 构建修复：`Dockerfile` 的 COPY 列表更新为现存模块并复制 `lib/`；CI 的非 root 数据卷检查改为验证 `FitmentStore`（此前引用的 `settings.mjs` 已在 v1.3.14 删除）；新增 `test/fitment-store.test.mjs` 与全部前端脚本语法检查。
