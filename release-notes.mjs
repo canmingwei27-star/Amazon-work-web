@@ -1,6 +1,7 @@
-export const APP_VERSION='1.3.15';
+export const APP_VERSION='1.3.16';
 
 export const RELEASES=Object.freeze({
+ '1.3.16':'统一整张山路背景贴底显示，修复车型配对初始读取的备份格式校验错误',
  '1.3.15':'修复车型配对保存时 If-Match 校验始终冲突的问题',
  '1.3.14':'清理已隐藏的集成分析、广告、销售、工作台与接口设置等旧模块及接口',
  '1.3.13':'系统更新页移除更新记录列表',

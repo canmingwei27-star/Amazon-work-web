@@ -44,9 +44,10 @@ async function handle(req,res){
  if(url.pathname==='/api/fitment'){
   const tag = data => '"' + createHash('sha256').update(JSON.stringify(data)).digest('hex') + '"';
   if(req.method==='GET'){
-   const data=(await workspace.read()).fitment ?? emptyFitment();
-   res.setHeader('ETag',tag(data));
-   return send(res,200,data);
+   const data=(await workspace.read()).fitment;
+   const payload=data?{version:1,oe:data.oe||{},kits:data.kits||{}}:{version:1,oe:{},kits:{}};
+   res.setHeader('ETag',tag(payload));
+   return send(res,200,payload);
   }
   if(req.method!=='PUT')return send(res,405,{error:'不支持的方法'});
   let next;

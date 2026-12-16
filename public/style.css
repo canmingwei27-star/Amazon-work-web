@@ -406,3 +406,11 @@ body{overflow-anchor:none}
 #fitment-panel{animation:panel-fade .18s ease-out}
 @keyframes panel-fade{from{opacity:.35;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){#fitment-panel{animation:none}}
+
+/* v1.3.16 背景统一：整张山路图贴在 <html> 最底层，随视口铺满且不重复；所有内容层透明叠在上面。 */
+html{background:#0c1626 url("/mountain-road.jpg") center center / cover no-repeat fixed!important;min-height:100%}
+body{background:transparent!important}
+body.launcher-mode{background:transparent!important}
+body.launcher-mode::before{content:none!important}
+body::before{content:none!important}
+main,aside,nav,#launcher,#fitment-panel,section,.card,.task-card{background-color:transparent}
