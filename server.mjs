@@ -7,14 +7,11 @@ import {join} from 'node:path';
 import {UpdateBridge} from './update-bridge.mjs';
 import {APP_VERSION, enrichUpdateStatus} from './release-notes.mjs';
 import {Accounts} from './auth.mjs';
-import {FitmentStore, etagOf} from './lib/fitment-store.mjs';
-import {parseFitmentPayload} from './lib/fitment-service.mjs';
 import {sendJson, sendText, redirect, readBody, sameSecret, contentTypeFor} from './lib/http-util.mjs';
 
 const csrfToken = randomBytes(32).toString('hex');
 const dataDir = process.env.DATA_DIR || fileURLToPath(new URL('./data/', import.meta.url));
 const updates = new UpdateBridge(process.env.UPDATE_STATE_DIR || '/updates');
-const fitment = new FitmentStore(dataDir);
 const accounts = new Accounts(dataDir);
 const authReady = accounts.init();
 const loginAttempts = new Map();
@@ -29,8 +26,6 @@ const PRIVATE_FILES = {
   '/launcher.css': 'launcher.css', '/launcher.js': 'launcher.js',
   '/accounts.js': 'accounts.js', '/updates.js': 'updates.js',
   '/motion.js': 'motion.js', '/table-scroll.js': 'table-scroll.js',
-  '/fitment': 'fitment.html', '/fitment.html': 'fitment.html',
-  '/fitment.js': 'fitment.js', '/fitment-data.js': 'fitment-data.js',
   '/workbench-theme.css': 'workbench-theme.css',
 };
 
@@ -73,23 +68,6 @@ async function handleAuth(req, res, url, isBootstrap) {
   } catch (e) {
     return sendJson(res, 400, {error: isBootstrap ? e.message : '登录失败，请稍后重试'});
   }
-}
-
-async function handleFitment(req, res) {
-  if (req.method === 'GET') {
-    const data = await fitment.getFitment();
-    res.setHeader('ETag', etagOf(data));
-    return sendJson(res, 200, data);
-  }
-  if (req.method !== 'PUT') return sendJson(res, 405, {error: '不支持的方法'});
-  let parsed;
-  try { parsed = parseFitmentPayload(await readBody(req)); }
-  catch (error) { return sendJson(res, 400, {error: error.message}); }
-  if (!parsed.ok) return sendJson(res, 400, {error: parsed.error});
-  const result = await fitment.putFitment(parsed.data, req.headers['if-match']);
-  if (!result.ok) return sendJson(res, result.status, {error: result.error});
-  res.setHeader('ETag', result.etag);
-  return sendJson(res, 200, {ok: true});
 }
 
 async function handleUpdates(req, res, user) {
@@ -142,11 +120,10 @@ async function handle(req, res) {
   if (url.pathname === '/api/auth/bootstrap') return handleAuth(req, res, url, true);
 
   if (!user) {
-    if (['/', '/fitment'].includes(url.pathname)) return redirect(res, '/login');
+    if (url.pathname === '/') return redirect(res, '/login');
     return sendJson(res, 401, {error: '请先登录', loginRequired: true});
   }
 
-  if (url.pathname === '/api/fitment') return handleFitment(req, res);
   if (url.pathname === '/api/updates') return handleUpdates(req, res, user);
   if (url.pathname === '/api/auth/logout' && req.method === 'POST') {
     accounts.logout(req);

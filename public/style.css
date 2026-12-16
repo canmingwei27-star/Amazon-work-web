@@ -401,11 +401,7 @@ main{min-height:100vh}
 /* v1.3.12 面板切换稳定：禁用全局平滑滚动，避免切换时页面被惯性带跑/跳回顶部。 */
 html{scroll-behavior:auto!important}
 body{overflow-anchor:none}
-
-/* v1.3.12 页内切换的淡入过渡：车型配对等面板不再整页跳转。 */
-#fitment-panel{animation:panel-fade .18s ease-out}
 @keyframes panel-fade{from{opacity:.35;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
-@media(prefers-reduced-motion:reduce){#fitment-panel{animation:none}}
 
 /* v1.3.16 背景统一：整张山路图贴在 <html> 最底层，随视口铺满且不重复；所有内容层透明叠在上面。 */
 html{background:#0c1626 url("/mountain-road.jpg") center center / cover no-repeat fixed!important;min-height:100%}
@@ -413,30 +409,8 @@ body{background:transparent!important}
 body.launcher-mode{background:transparent!important}
 body.launcher-mode::before{content:none!important}
 body::before{content:none!important}
-main,aside,nav,#launcher,#fitment-panel,section,.card,.task-card{background-color:transparent}
-
-/* v1.3.18 车型配对内嵌：切到车型配对时隐藏工作台页头与卡片，iframe 铺满内容区，避免与内嵌页内容重复。 */
-body.fitment-mode #page-header{display:none!important}
-body.fitment-mode main{padding:0!important;margin-left:0!important;max-width:none!important;width:100%!important}
-body.fitment-mode #fitment-panel{width:100%;min-height:100vh;padding:0}
-body.fitment-mode #fitment-frame{display:block;width:100%;height:100vh;border:0;border-radius:0;background:transparent}
-@media(max-width:700px){body.fitment-mode #fitment-frame{height:100vh}}
-
-/* 车型配对内嵌整页显示：覆盖掉工作台主区域的左偏移和最大宽度 */
-body.fitment-mode{overflow:hidden}
-body.fitment-mode #fitment-panel{position:fixed;inset:0;z-index:1;width:100%;height:100vh;padding:0;margin:0;background:transparent}
-body.fitment-mode #fitment-frame{width:100%;height:100%;border:0;border-radius:0;background:transparent}
 
 
 /* 车型配对独立页/内嵌页：侧栏透明，整张山路背景统一在最底层显示，避免侧栏底部出现接缝。 */
-.app-side{background:transparent!important;border-right:0!important;box-shadow:none!important}
 
 /* 车型配对页与主工作台一致：移除 app-side 的半透明渐变背景，改为透明 */
-.app-side{background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-.app-side .side-foot,.app-side footer{display:none!important}
-
-/* v1.3.20 车型配对整页内嵌：保留外层侧栏（唯一可点击导航），iframe 区域避开侧栏宽度并由外层统一处理点击。 */
-body.fitment-mode > aside{display:flex!important;flex-direction:column!important;position:fixed!important;inset:0 auto 0 0!important;width:235px!important;height:100vh!important;z-index:5!important;padding:32px 22px 22px!important;background:transparent!important;box-shadow:none!important;overflow:auto!important}
-body.fitment-mode #fitment-panel{position:fixed;top:0;right:0;bottom:0;left:235px;z-index:1;width:auto;height:100vh;padding:0;margin:0}
-@media(max-width:700px){body.fitment-mode #fitment-panel{left:0;top:56px}}
-body.fitment-mode iframe.no-inner-aside{--dummy:1}

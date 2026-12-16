@@ -1,6 +1,7 @@
-export const APP_VERSION='1.3.20';
+export const APP_VERSION='1.3.21';
 
 export const RELEASES=Object.freeze({
+ '1.3.21':'删除车型配对模块及其接口与底层数据层',
  '1.3.20':'保留外层侧栏统一导航，修复车型配对后账号管理/系统更新失效',
  '1.3.19':'修复内嵌车型配对页侧栏与返回按钮点击无反应',
  '1.3.18':'车型配对整页内嵌显示，移除侧栏副标题，修复 fitment 页侧栏背景接缝',

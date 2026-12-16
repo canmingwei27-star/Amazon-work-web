@@ -1,6 +1,6 @@
 # 开发与 AI 迭代手册
 
-维护基线：2026-12-16，网站 v1.3.20。本文是定位索引，不代替实时源码、远端分支和接口契约。
+维护基线：2026-12-16，网站 v1.3.21。本文是定位索引，不代替实时源码、远端分支和接口契约。
 
 ## 快速接手
 
@@ -303,3 +303,10 @@ style.css 末尾以 `--d-*` 变量追加暗色主题层（深蓝夜色渐变背�
 
 - 问题：v1.3.18 打开车型配对后隐藏外层 <aside>，用户看到的是 iframe 里的侧栏；点击其「账号管理/系统更新」依赖 iframe→外层 postMessage，在缓存/时序下失效（点了没反应）。
 - 方案：`body.fitment-mode` 不再隐藏外层侧栏，外层侧栏固定 235px 竖直显示并置于最上层（`z-index:5`，强制小屏断点也不变横排）；`#fitment-panel` 以 fixed 定位在侧栏右侧（left:235px）。`launcher.js` 在 iframe load 后向同源 iframe 注入 `<style id="wb-embed-style">` 隐藏 iframe 内部的 `.app-side`、`header` 与「返回工作台」，使页面只有一套侧栏与一份内容。外层侧栏按钮（工作台/车型配对/账号管理/系统更新）始终可用，不再依赖消息桥。原 `wb-navigate` 消息桥保留作为兜底。
+
+## v1.3.21 删除车型配对模块
+
+- 删除 `public/fitment.html`、`public/fitment.js`、`public/fitment-data.js`、`lib/fitment-store.mjs`、`lib/fitment-service.mjs` 及 `test/fitment-store.test.mjs`。
+- `server.mjs` 移除 `/api/fitment`（GET/PUT+ETag）、`/fitment` 静态路由、`FitmentStore` 初始化与登录重定向中的 `/fitment`。
+- `index.html` 移除侧栏「车型配对」链接、首页「车型配对」卡片、`#fitment-panel` iframe；`launcher.js` 移除 iframe 加载协调与 `wb-navigate` 消息桥；`style.css` 移除全部 `fitment-mode/#fitment-*` 规则。
+- 侧栏现在只有「工作台 / 账号管理 / 系统更新」，首页卡片仅剩四个未开放入口。
