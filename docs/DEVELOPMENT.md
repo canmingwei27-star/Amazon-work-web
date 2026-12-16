@@ -1,6 +1,6 @@
 # 开发与 AI 迭代手册
 
-维护基线：2026-12-16，网站 v1.4.2。本文是定位索引，不代替实时源码、远端分支和接口契约。
+维护基线：2026-12-16，网站 v1.4.3。本文是定位索引，不代替实时源码、远端分支和接口契约。
 
 ## 快速接手
 
@@ -29,7 +29,7 @@ node --env-file-if-exists=.env server.mjs
 | 工作台首页（卡片、搜索） | public/index.html、public/launcher.js、launcher.css | ui-contract.test.mjs |
 | 登录、账号、退出、权限 | auth.mjs、public/login.*、public/accounts.js、server.mjs | auth.test.mjs、server.test.mjs |
 | CSRF、统一网页请求 | public/api.js、server.mjs | server.test.mjs；检查所有写入入口 |
-| AI 接入配置与对话测试 | lib/ai-settings.mjs、lib/ai-chat.mjs、public/ai.js、/api/ai、/api/ai/chat | test/ai-settings.test.mjs、test/ai-chat.test.mjs、server.test.mjs |
+| 账号管理（含 AI 接入/对话测试） | lib/ai-settings.mjs、lib/ai-chat.mjs、public/ai.js、/api/ai、/api/ai/chat | test/ai-settings.test.mjs、test/ai-chat.test.mjs、server.test.mjs |
 | 系统更新页面 | public/updates.js、index.html、update-bridge.mjs | server.test.mjs、updater.test.mjs |
 | Docker 替换/备份/回滚 | updater/core.mjs、engine.mjs、agent.mjs | updater.test.mjs及 CI Docker 集成测试 |
 | 部署、构建、安装 | Dockerfile、compose.yaml、install.sh、deploy.sh、install-autoupdate.sh、updater.compose.yaml、.github/workflows/docker.yml | CI；适用部署检查 |

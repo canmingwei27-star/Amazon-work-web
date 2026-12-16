@@ -3,7 +3,7 @@
   const nav = document.querySelector('nav');
   const home = document.getElementById('tab-launcher');
   const launcher = document.getElementById('launcher');
-  const panels = ['launcher', 'ai-panel', 'accounts-panel', 'updates-panel'];
+  const panels = ['launcher', 'accounts-panel', 'updates-panel'];
 
   /** Show exactly one top-level panel; anything else is hidden. */
   function show(panelId) {
@@ -20,7 +20,7 @@
   nav.addEventListener('click', event => {
     const button = event.target.closest('button');
     if (!button) return;
-    const target = { 'tab-launcher': 'launcher', 'tab-ai': 'ai-panel', 'tab-accounts': 'accounts-panel', 'tab-updates': 'updates-panel' }[button.id];
+    const target = { 'tab-launcher': 'launcher', 'tab-accounts': 'accounts-panel', 'tab-updates': 'updates-panel' }[button.id];
     if (!target) return;
     show(target);
     setNavActive(button);

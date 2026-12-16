@@ -8,12 +8,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     return data;
   };
 
-  try {
-    const session = await request('/api/auth/status');
-    if (!session.user) return;
-    const admin = session.user.role === 'admin';
-    $('tab-ai').hidden = !admin;
-  } catch { return; }
 
   async function refresh() {
     try {
@@ -27,7 +21,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     } catch (e) { status(e.message); }
   }
 
-  $('tab-ai').addEventListener('click', refresh);
+  const accountsTab = document.getElementById('tab-accounts');
+  if (accountsTab) accountsTab.addEventListener('click', refresh);
+  if (location.hash === '#accounts') refresh();
 
   $('ai-form').onsubmit = async event => {
     event.preventDefault();
@@ -39,8 +35,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({endpoint: $('ai-endpoint').value, model: $('ai-model').value, apiKey: apiKeyInput}),
       });
-      status('已保存 AI 密钥 ' + info.hint);
       await refresh();
+      status('已保存 AI 密钥 ' + info.hint);
     } catch (e) { status(e.message); }
     finally { $('ai-save').disabled = false; }
   };

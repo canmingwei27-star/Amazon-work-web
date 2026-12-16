@@ -1,6 +1,7 @@
-export const APP_VERSION='1.4.2';
+export const APP_VERSION='1.4.3';
 
 export const RELEASES=Object.freeze({
+ '1.4.3':'AI 接入与对话测试并入账号管理页面',
  '1.4.2':'AI 接入新增对话测试，可用已保存密钥验证接口连通',
  '1.4.1':'新增 AI 接入模块，管理员可加密配置 AI 接口地址、模型与密钥',
  '1.3.23':'系统更新新增停止安装按钮，下载/备份阶段可取消防止卡机',
