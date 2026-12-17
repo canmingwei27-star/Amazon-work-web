@@ -2,7 +2,7 @@
 
 深蓝玻璃风格、山路背景的亚马逊运营中心网页，账号与系统更新由网页管理。Node.js 24，无第三方运行依赖，无前端构建步骤。
 
-开发与 AI 接手：先读 [AGENTS.md](AGENTS.md)，再按 [开发手册](docs/DEVELOPMENT.md) 的定位表进行模块化增量修改。
+开发与 AI 接手：先读 [AGENTS.md](AGENTS.md)，再按 [开发手册](docs/DEVELOPMENT.md) 的定位表进行模块化增量修改。需要在一台全新设备上复刻整套平台时，按 [复刻搭建手册](docs/REBUILD.md) 操作（平时不需要读）。
 
 ## 一条命令部署
 
