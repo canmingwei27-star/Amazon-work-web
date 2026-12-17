@@ -23,7 +23,7 @@ const mysql = new MysqlKv({
   database: process.env.DB_NAME || 'amazon_work',
   prefix: process.env.DB_PREFIX || 'app',
 });
-const mysqlReady = mysql.init().then(enabled => { console.log(enabled ? 'MySQL 存储已启用' : 'MySQL 未配置，使用本地 JSON 存储'); return enabled; }).catch(error => { console.error('MySQL 连接失败，回退本地 JSON 存储：' + error.message); mysql.pool = null; return false; });
+const mysqlReady = mysql.init().then(enabled => { console.log(enabled ? 'MySQL 存储已启用' : 'MySQL 未配置，使用本地 JSON 存储'); return enabled; }).catch(error => { console.error('MySQL 连接失败，回退本地 JSON 存储：' + (error?.message || error)); mysql.pool = null; return false; });
 const store = new JsonStore(dataDir, mysql);
 const accounts = new Accounts(dataDir, {store});
 const aiSettings = new AiSettings(dataDir, {store});
