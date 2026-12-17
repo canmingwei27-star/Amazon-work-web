@@ -8,14 +8,25 @@ import {UpdateBridge} from './update-bridge.mjs';
 import {APP_VERSION, enrichUpdateStatus} from './release-notes.mjs';
 import {Accounts} from './auth.mjs';
 import {AiSettings} from './lib/ai-settings.mjs';
+import {MysqlKv, JsonStore} from './lib/kv-mysql.mjs';
 import {AiChat} from './lib/ai-chat.mjs';
 import {sendJson, sendText, redirect, readBody, sameSecret, contentTypeFor} from './lib/http-util.mjs';
 
 const csrfToken = randomBytes(32).toString('hex');
 const dataDir = process.env.DATA_DIR || fileURLToPath(new URL('./data/', import.meta.url));
 const updates = new UpdateBridge(process.env.UPDATE_STATE_DIR || '/updates');
-const accounts = new Accounts(dataDir);
-const aiSettings = new AiSettings(dataDir);
+const mysql = new MysqlKv({
+  host: process.env.DB_HOST || '',
+  port: Number(process.env.DB_PORT || 3306),
+  user: process.env.DB_USER || 'root',
+  password: process.env.DB_PASSWORD || '',
+  database: process.env.DB_NAME || 'amazon_work',
+  prefix: process.env.DB_PREFIX || 'app',
+});
+const mysqlReady = mysql.init().then(enabled => { console.log(enabled ? 'MySQL 存储已启用' : 'MySQL 未配置，使用本地 JSON 存储'); return enabled; }).catch(error => { console.error('MySQL 连接失败，回退本地 JSON 存储：' + error.message); mysql.pool = null; return false; });
+const store = new JsonStore(dataDir, mysql);
+const accounts = new Accounts(dataDir, {store});
+const aiSettings = new AiSettings(dataDir, {store});
 const aiChat = new AiChat(aiSettings);
 const authReady = accounts.init();
 const loginAttempts = new Map();
@@ -177,6 +188,7 @@ const server = http.createServer((req, res) => {
     else res.end();
   });
 });
-authReady
+mysqlReady
+  .then(() => authReady)
   .then(() => server.listen(port, '0.0.0.0', () => console.log(`Sellfox dashboard listening on ${server.address().port}`)))
   .catch(() => { console.error('账号数据初始化失败，请检查数据卷权限'); process.exitCode = 1; });

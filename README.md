@@ -18,6 +18,20 @@ curl -fsSL https://raw.githubusercontent.com/canmingwei27-star/Amazon-work-web/m
 
 也可以下载仓库后在飞牛 Docker 项目管理中选择 `compose.yaml`：先复制 `.env.example` 为 `.env` 并填写网站登录账号。
 
+## 数据存储（可选 MySQL）
+
+默认账号（`users.json`）与 AI 配置（`ai-settings.json`）写入数据卷 `/app/data`；如已在 Docker 部署 MySQL，可在网站容器环境变量中启用数据库存储：
+
+| 变量 | 说明 | 示例 |
+|---|---|---|
+| `DB_HOST` | MySQL 主机（不设置则回退 JSON 文件） | `amazon-work-mysql` |
+| `DB_PORT` | 端口，默认 3306 | `3306` |
+| `DB_USER` / `DB_PASSWORD` | 数据库账号密码 | `root` / `****` |
+| `DB_NAME` | 数据库名（缺失会报错，需预先 `CREATE DATABASE`） | `amazon_work` |
+| `DB_PREFIX` | 表名前缀，默认 `app` → 表 `app_kv` | `app` |
+
+启用后首次启动自动建表 `app_kv(name,value,updated_at)`；升级前已有的 `users.json` / `ai-settings.json` 在数据库无记录时仍会被读取（不丢数据），第一次写入后即以数据库为准，本地文件同时保留一份备份。
+
 ## 页面与功能
 
 | 页面 | 功能 |

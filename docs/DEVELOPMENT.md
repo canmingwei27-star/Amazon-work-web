@@ -1,6 +1,6 @@
 # 开发与 AI 迭代手册
 
-维护基线：2026-12-16，网站 v1.4.6。本文是定位索引，不代替实时源码、远端分支和接口契约。
+维护基线：2026-12-17，网站 v1.4.7。本文是定位索引，不代替实时源码、远端分支和接口契约。
 
 ## 快速接手
 
@@ -87,6 +87,7 @@ node --test test/updater.test.mjs
 
 ## 持久化与安全边界
 
+- 可选 MySQL 存储：`lib/kv-mysql.mjs`（`MysqlKv` + `JsonStore`），由 `DB_HOST/DB_PORT/DB_USER/DB_PASSWORD/DB_NAME/DB_PREFIX` 启用，表 `<prefix>_kv(name,value,updated_at)`；未配置或连接失败自动回退本地 JSON。`auth.mjs`、`lib/ai-settings.mjs` 通过 `JsonStore` 读写，旧文件在库无记录时仍被读取（迁移兜底）。
 - `/app/data` 是核心持久化目录；`users.json` 保存账号（用户名、角色、密码哈希、停用状态）；`workspace.json` 为串行原子写入的工作区数据（当前仅保留历史结构，不再被当前界面读写）。
 - 账号及密码哈希由 `auth.mjs` 管理（scrypt）；会话在内存，网站重启后需重新登录。环境变量账号仅首次导入，不用于覆盖已有账号。
 - 写请求需要 CSRF token；代理下不要重新引入简单的 Origin/Host 相等判断。账号管理与系统更新仅管理员可用。
