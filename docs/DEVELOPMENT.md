@@ -106,3 +106,69 @@ node --test test/updater.test.mjs
 - 系统更新：网页查看版本/状态/圆环进度（百分比数字在圆环正中央；下载/备份阶段可点「停止安装」取消，`stop` 请求在 `update-bridge` 中不受「更新正在执行」拦截，助手进程立即置停止标志并中止镜像拉取），检查更新、下载更新、立即安装、重试、停止安装（下载/备份阶段取消），自动安装开关（每 5 分钟检查），首次连接飞牛更新助手命令提示；更新记录列表不展示。
 - Docker 更新助手：独立容器访问 Docker socket，仅操作目标网站容器；下载不断站、切换前备份 `/app/data`、健康检查失败自动恢复旧容器且不倒退数据；备份卷保留最近 5 份。
 - 页面入口、静态资源白名单、接口、数据口径的改动须同步更新上述「修改定位表」「架构、接口与扩展方式」「持久化与安全边界」。
+
+## UI 与前端实现注意事项（避坑清单）
+
+以下问题都是实际调试中踩过并已修复的，改动界面/前端时先对照，避免回退。
+
+### 1. 面板切换与角色可见性
+- 面板互斥切换统一走 `public/launcher.js` 的 `show(panelId)`（`panels = ['launcher','accounts-panel','updates-panel']`），仅改 `hidden` 与 `body.launcher-mode`；新增面板必须同时改 `panels`、`index.html` 的按钮与 `server.test.mjs`/`ui-contract.test.mjs`。
+- 账号管理/系统更新按钮初始带 `hidden`，登录后由各自脚本按 `role==='admin'` 取消隐藏；非管理员永远不显示。隐藏按钮不能作为权限保护，接口必须服务端校验角色。
+- 「AI 接入」没有独立面板/侧栏按钮/首页卡片：它并入 `#accounts-panel` 底部（`.acct-ai` 分隔区），由 `ai.js` 在 `tab-accounts` 点击或 `#accounts` 深链时刷新。`ui-contract.test.mjs` 断言 `ai-panel`、`tab-ai`、`tile-ai` 不存在。
+- 深链 `/#accounts`、`/#updates` 由 `launcher.js` 的 `openFromHash()` 触发对应按钮 click；只在页面加载/hashchange 时执行。
+
+### 2. 静态资源与缓存
+- 所有静态 JS/CSS 必须在 `server.mjs` 的 `PUBLIC_FILES`（免登录：仅 `/login.*`、`/api.js`、`/mountain-road.jpg`）或 `PRIVATE_FILES` 白名单中，且 `index.html`/`login.html` 里引用；漏加即 404，且 CSP 限制只能加载同源。
+- 改前端后浏览器可能读缓存：测试或验收时用强刷/无缓存，或用本地 `PORT=3111 DASHBOARD_USER=... DASHBOARD_PASSWORD=... DATA_DIR=/tmp/... node server.mjs` 起实例验证（别指向生产数据目录）。不要提交真实数据卷。
+
+### 3. 样式与布局
+- 全局样式在 `public/style.css`（单文件很长，含各版本追加的覆盖段），主题变量在 `public/workbench-theme.css`（`--d-*`、`.sf-card` 等）；磨砂玻璃卡片是 `.sf-card`，三个面板共用侧栏 `aside.app-side` + 主区 `main.app-main` + `header#page-header`。
+- 不要恢复旧版 `body.fitment-mode`、`#fitment-panel`、`.launcher-*` 等已删除规则（曾有遗留规则导致滚动条/布局错乱）。
+- `#update-progress-wrap` 是两列网格：圆环 `.upd-ring` 在左，`.progress-head` 与 `#update-progress-note` 在右列；百分比 `#update-progress-value` 绝对定位叠在圆环正中（56×56），原箭头图标 `.ring-icon` 已隐藏。改进度 UI 时三处一起看。
+- 系统更新按钮显示条件由 `updates.js` 按 `state.phase` 计算（`idle` 时下载按钮看 `available`，`downloading/backing_up` 时出现「停止安装」）；`setControlsDisabled` 里维护了按钮 id 列表，新增按钮需加入。
+- 工作台首页卡片搜索：`.launcher-tile` 的 `textContent` 包含「尚未开放」等字样，搜索时按整块文本匹配；禁用卡片 `disabled`。
+
+### 4. 表单与事件绑定（常见静默失败）
+- 面板脚本都在 `DOMContentLoaded` 后初始化，但**脚本自身出错会静默中断后续绑定**：改动后打开浏览器控制台确认无 JS 异常（曾出现 `$('tab-ai').addEventListener` 因元素被合并/删除而抛错，导致 AI 表单不工作的风险——现状已无该引用）。
+- `ai.js` 与 `accounts.js` 各自维护独立 `request()`（都基于 `api.js` 的 `apiFetch`，自动带 CSRF）；写请求要 `${...}` 返回 JSON 并用 `r.ok` 判断。不要直接 `fetch` 绕过 CSRF。
+- 表单提交用 `onsubmit = async e => { e.preventDefault(); ... }` 并先禁用按钮、`finally` 恢复，防止重复提交。
+- `ai.js` 保存密钥后先 `refresh()` 再设状态提示，否则成功提示会被刷新覆盖。
+- 模型名用 `input list="ai-model-options"` + `<datalist>`；服务商切换时 `applyProvider(key, force=true)` 同时重建 datalist 选项，并在刷新时对旧模型名做兼容映射（`deepseek-chat` 等 → `deepseek-flash`）。
+- `input type="password"` 的 `autocomplete="off"`、已配置时不清空输入框、占位符显示 `已配置：••••abcd`。
+
+### 5. 系统更新相关的前端细节
+- 圆环百分比文本由 `updates.js` 写入 `#update-progress-value`（`percent + '%'`），初始 0%；`data-state` 控制颜色（done 绿 / error 红 / 其他蓝）。
+- 「停止安装」仅在 `downloading`、`backing_up` 两个阶段显示（`updates.js` 的 `canStop`），点击确认后 POST `{action:'stop'}`；执行中（restarting/health_check）不显示，后端也会拒绝并提示等待。
+- 状态轮询只在页面打开时运行；刷新后以服务端 `status.json` 为准。更新事件列表只展示最近 25 条，页面上不单独展示历史列表。
+
+### 6. 登录与账号页
+- 登录页 `login.html`/`login.js`；会话 Cookie `sf_session` 为 HttpOnly，12 小时，内存会话，重启需重新登录。前端只用 `/api/auth/status` 判断 `user`（未登录 401/空）。
+- 账号表格行用 DOM API（`createElement`+`textContent`）生成，不要用 innerHTML 拼用户数据；当前登录账号的停用/删除按钮禁用。
+- 账号与 AI 配置写入走 `JsonStore`：MySQL 启用时落库并保留本地 JSON 一份；MySQL 读不到记录时回退读本地文件。前端不需要感知存储位置。
+
+### 7. 验证方式（本机无 Docker/MySQL 时）
+- 静态检查：`node --check <file>`；`node --test` 全量（Docker 集成测试在本地跳过）。
+- 前端行为：用 Chrome headless + CDP 或手工起 `PORT=3111` 实例，登录测试账号（`DASHBOARD_USER/DASHBOARD_PASSWORD` 环境变量初始化）后点面板、填表单；AI 对话测试可用本地 mock HTTP 服务模拟 `/chat/completions`，把接口地址填成 `http://127.0.0.1:9556/v1`。
+- 不要在测试中连接生产 MySQL；MySQL 相关用 `test/mysql-store.test.mjs` 的假连接池。
+
+## 后端与部署运维注意事项（避坑清单）
+
+### MySQL 存储
+- 启用：容器环境变量 `DB_HOST/DB_PORT/DB_USER/DB_PASSWORD/DB_NAME/DB_PREFIX`（见 `.env.example`）。未配置 `DB_HOST` 时 `MysqlKv.enabled=false`，所有读写自动回退 `/app/data/*.json`；**配了但连接失败/认证失败会自动打印「回退本地 JSON 存储」并继续启动**（不会挂掉）。
+- MySQL 8.4 默认 `caching_sha2_password`：mysql2 连接必须带 `allowPublicKeyRetrieval: true`（已写在 `lib/kv-mysql.mjs`），否则报 `PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED` 并导致容器重启循环。
+- 首次启用会尝试 `CREATE DATABASE IF NOT EXISTS`（需要 CREATE 权限，失败则忽略，要求库已存在），然后 `CREATE TABLE IF NOT EXISTS <prefix>_kv(name PK, value LONGTEXT, updated_at)`。
+- 数据流：`JsonStore.writeJson` 同时写本地文件与 MySQL；`readJson` 先查 MySQL，无记录（或未启用）回退本地文件。所以**升级后首读不丢旧数据，旧行要等第一次写才进库**。`users.json` 与 `ai-settings.json` 各占一行（name 为文件名）。AI 主密钥 `ai-master.key` 仍在数据卷，**不在 MySQL**，备份/迁移时两者都要保留。
+- 网络：网站容器须能解析 MySQL 容器名。当前 NAS 上 `mysql` 容器被手工 `docker network connect amazon-work-web_default mysql` 接入网站网络；**MySQL 容器重建后需重新 connect**（或把 mysql 服务写进同一 compose）。
+- 不要泄露/提交 `DB_PASSWORD`；`.env` 在 `.dockerignore` 中，不会进镜像。
+
+### 更新助手与部署
+- 更新助手不随网站自动升级，修改 `updater/*` 后需重建 updater 容器并保留 `amazon-work-web_update-state`、`amazon-work-web_update-backups` 卷。
+- 历史坑：网站容器反复重启或更新失败会留下 `transaction.json`，助手进入 `error 存在待恢复的更新` 并停止自动检查；处理方式：确认新容器已手动跑好 `healthy` 后，删除 `/updates/transaction.json` 并 `docker restart amazon-work-web-updater`（重启后助手会重新检查并可能再次安装 latest）。
+- 更新助手 `latest` 摘要比较基于镜像 RepoDigests；如果手动 `docker pull`/`compose up` 换过镜像但不一致，助手可能再次升级一次，属正常。
+- CI：普通代码提交会自动跑测试构建并发布 latest；纯文档/注释提交用 `[skip ci]`，但**如果同一次推送包含带 `[skip ci]` 的提交，整批可能都不触发构建**——发布新代码时不要与 `[skip ci]` 提交一起推。
+- CI 的「Verify non-root data volume writes」步骤曾引用已删除的 `lib/fitment-store.mjs` 导致构建失败，现改为用 `auth.mjs` 在 `/app/data` 写读校验；改动后端模块时同步看 `.github/workflows/docker.yml`。
+
+### 安全与已知待办
+- 管理员密码、MySQL root 密码为初始弱密码，建议更换；`docker-compose.yml` 中环境变量为明文（含 `DASHBOARD_PASSWORD`、`DB_PASSWORD`），文件权限 700，注意不要同步到公共位置。
+- 临时 SSH 公钥 `workbuddy-nas-check` 可能残留在 NAS `~/.ssh/authorized_keys`，可 `sed -i '/workbuddy-nas-check/d' ~/.ssh/authorized_keys` 清理。
+- 测试数据/临时脚本不要提交；不要在仓库或日志中写入真实账号、密钥或数据卷内容。
