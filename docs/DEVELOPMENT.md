@@ -4,6 +4,7 @@
 
 ## 快速接手
 
+- 当前生产状态（2026-12-17）：网站 v1.4.8，NAS 容器 `amazon-work-web-dashboard-1`（host 3080→3000），已启用 MySQL 存储（库 `qipei`，表 `app_kv`），AI 接入为 DeepSeek（`deepseek-flash` / `deepseek-v4-pro`），更新助手 `amazon-work-web-updater` 正常。
 - 仓库：[canmingwei27-star/Amazon-work-web](https://github.com/canmingwei27-star/Amazon-work-web)，发布分支 main。
 - Node.js 24，ES Modules；原生 HTTP、原生浏览器 JS/CSS，无第三方运行依赖，无前端编译步骤。
 - 仓库根目录直接包含 server.mjs、lib、public、test、Dockerfile。历史 Codex 交付副本位于 outputs/sellfox-dashboard；新机器应以检出的仓库根目录为准。
@@ -64,7 +65,9 @@ node --test test/updater.test.mjs
 
 ```text
 浏览器 public/* → server.mjs（会话/CSRF/权限）
-                    ├─ auth.mjs → users.json
+                    ├─ auth.mjs / ai-settings / ai-chat → JsonStore
+                    │      ├─ MySQL（DB_HOST 启用，表 `<prefix>_kv`）
+                    │      └─ 回退 /app/data JSON 文件
                     └─ update-bridge → /updates 请求与状态
 独立 updater/agent → Docker socket → 仅目标网站容器
 ```
@@ -88,7 +91,7 @@ node --test test/updater.test.mjs
 ## 持久化与安全边界
 
 - 可选 MySQL 存储：`lib/kv-mysql.mjs`（`MysqlKv` + `JsonStore`），由 `DB_HOST/DB_PORT/DB_USER/DB_PASSWORD/DB_NAME/DB_PREFIX` 启用，表 `<prefix>_kv(name,value,updated_at)`；未配置或连接失败自动回退本地 JSON。`auth.mjs`、`lib/ai-settings.mjs` 通过 `JsonStore` 读写，旧文件在库无记录时仍被读取（迁移兜底）。
-- `/app/data` 是核心持久化目录；`users.json` 保存账号（用户名、角色、密码哈希、停用状态）；`workspace.json` 为串行原子写入的工作区数据（当前仅保留历史结构，不再被当前界面读写）。
+- `/app/data` 是核心持久化目录；`users.json` 保存账号（用户名、角色、密码哈希、停用状态）；`ai-settings.json` + `ai-master.key` 保存加密后的 AI 配置；两者在启用 MySQL 时写入 `qipei.app_kv`（json 行 `users.json` / `ai-settings.json`）。`workspace.json` 为串行原子写入的工作区数据（当前仅保留历史结构，不再被当前界面读写）。
 - 账号及密码哈希由 `auth.mjs` 管理（scrypt）；会话在内存，网站重启后需重新登录。环境变量账号仅首次导入，不用于覆盖已有账号。
 - 写请求需要 CSRF token；代理下不要重新引入简单的 Origin/Host 相等判断。账号管理与系统更新仅管理员可用。
 - 新增展示使用 `textContent` 等安全方式，外部数据不直接拼接为 HTML；不把真实业务数据放入日志或提交。
