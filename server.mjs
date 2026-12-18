@@ -1,6 +1,7 @@
 import {updateRoutes} from './server/system/updates/routes.mjs';
 import {skillsRoutes} from './server/system/skills/routes.mjs';
 import {listingRoutes} from './server/features/listing/routes.mjs';
+import {automotiveRoutes} from './server/features/automotive/routes.mjs';
 import {aiRoutes} from './server/system/ai/routes.mjs';
 import {accountRoutes} from './server/system/accounts/routes.mjs';
 import {PUBLIC_FILES, PRIVATE_FILES} from './server/core/assets.mjs';
@@ -42,6 +43,7 @@ const authReady = accounts.init();
 const {handleAuth, handleAccounts} = accountRoutes(accounts);
 const {handleAi, handleAiChat} = aiRoutes(aiSettings, aiChat);
 const {handleListing, handleListingLibrary} = listingRoutes(aiChat, skillCatalog, listingLibrary);
+const handleAutomotive = automotiveRoutes(store);
 const handleSkills = skillsRoutes(skillCatalog);
 const handleUpdates = updateRoutes(updates);
 const port = Number(process.env.PORT || 3000);
@@ -104,6 +106,7 @@ async function handle(req, res) {
   if (url.pathname === '/api/listing/revise') return handleListing(req, res, user, true);
   if (url.pathname === '/api/listing/library') return handleListingLibrary(req, res, url);
   if (url.pathname === '/api/skills') return handleSkills(req, res, url, user);
+  if (url.pathname === '/api/automotive/oe' || url.pathname === '/api/automotive/sku') return handleAutomotive(req,res,url);
   if (req.method !== 'GET') return sendJson(res, 405, {error: '仅支持读取'});
   if (url.pathname === '/api/status') return sendJson(res, 200, {version: APP_VERSION, authentication: true, user, csrfToken});
 

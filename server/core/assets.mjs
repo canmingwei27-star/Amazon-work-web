@@ -40,5 +40,7 @@ export const PRIVATE_FILES = Object.freeze({
   "/system/accounts/accounts.css": "system/accounts/accounts.css",
   "/system/ai/ai.css": "system/ai/ai.css",
   "/system/updates/updates.css": "system/updates/updates.css",
-  "/system/skills/skills.css": "system/skills/skills.css"
+  "/system/skills/skills.css": "system/skills/skills.css",
+  "/features/automotive/automotive.js": "features/automotive/automotive.js",
+  "/features/automotive/automotive.css": "features/automotive/automotive.css"
 });

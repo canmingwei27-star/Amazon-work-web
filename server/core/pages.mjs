@@ -11,6 +11,11 @@ const views = {
   'listing-attachment': 'features/listing/attachment/view.html',
   'listing-manual': 'features/listing/manual/view.html',
   'listing-library': 'features/listing/library/view.html',
+  automotive: 'features/automotive/view.html',
+  'automotive-menu': 'features/automotive/menu.html',
+  'automotive-oe-entry': 'features/automotive/oe-entry/view.html',
+  'automotive-oe-search': 'features/automotive/oe-search/view.html',
+  'automotive-sku-entry': 'features/automotive/sku-entry/view.html',
   skills: 'system/skills/view.html',
   updates: 'system/updates/view.html',
 };

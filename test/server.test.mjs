@@ -7,6 +7,15 @@ test('HTTP：登录、账号权限、退出与代理下 CSRF',async()=>{
  const state=await(await fetch(base+'/api/auth/status')).json();assert.equal(state.bootstrapRequired,false);const tokenHeaders={'Content-Type':'application/json','X-CSRF-Token':state.csrfToken};
  const login=await fetch(base+'/api/auth/login',{method:'POST',headers:tokenHeaders,body:JSON.stringify({username:'tester',password:'test-password'})});assert.equal(login.status,200);const cookie=login.headers.get('set-cookie').split(';')[0];assert(login.headers.get('set-cookie').includes('HttpOnly'));
  const headers={...tokenHeaders,Cookie:cookie};
+ const sendAuto = (endpoint,data) => fetch(base+'/api/automotive/'+endpoint,{method:'POST',headers,body:JSON.stringify(data)});
+ assert.equal((await sendAuto('oe',{oe:'ABC-001',name:'示例阀',fitment:'示例车型'})).status,200);
+ const oeResult=await (await fetch(base+'/api/automotive/oe?q=abc-001',{headers})).json();
+ assert.equal(oeResult.items[0].oe,'ABC-001');
+ assert.equal((await sendAuto('sku',{sku:'KIT-1',oeList:'MISSING'})).status,400);
+ assert.equal((await sendAuto('sku',{sku:'KIT-1',oeList:'abc-001'})).status,200);
+ const skuResult=await (await fetch(base+'/api/automotive/sku?sku=KIT-1',{headers})).json();
+ assert.deepEqual(skuResult.oeList,['ABC-001']);
+ assert.equal((await fetch(base+'/api/automotive/oe?q=ABC-001')).status,401);
  for(const p of ['/','/api.js','/style.css','/launcher.css','/launcher.js','/accounts.js','/updates.js','/motion.js','/table-scroll.js'])assert.equal((await fetch(base+p,{headers})).status,200,p);
  for(const p of ['/fitment','/fitment.js','/fitment-data.js']){const r=await fetch(base+p,{headers});assert.equal(r.status,404,p);}
  for(const p of ['/ads.js','/sales.js','/settings.js','/integration.js','/app.js','/workbench.js']){const r=await fetch(base+p,{headers});assert.equal(r.status,404,p);}

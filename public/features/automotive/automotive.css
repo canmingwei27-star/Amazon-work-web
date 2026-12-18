@@ -1,0 +1,12 @@
+#automotive-panel [hidden]{display:none!important}
+.automotive-page>a{display:inline-block;margin:4px 0 12px;color:#d5c6ff}
+.automotive-page section{margin:0;max-width:1050px}
+.automotive-page form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:14px;align-items:end;margin:18px 0 0}
+.automotive-page input,.automotive-page textarea{width:100%;min-width:0}
+.automotive-page textarea{min-height:80px;resize:vertical}
+.automotive-wide{grid-column:1/-1}
+.automotive-actions{display:flex;flex-wrap:wrap;gap:8px}
+.automotive-page [role="status"]{margin:0;overflow-wrap:anywhere}
+.automotive-page [role="status"]:empty{display:none}
+#automotive-oe-results article{margin-top:12px;border:1px solid #ffffff28;border-radius:12px;padding:14px}
+#automotive-oe-results p{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0}
