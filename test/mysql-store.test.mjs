@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {mkdtemp, rm, readFile, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {MysqlKv, JsonStore} from '../lib/kv-mysql.mjs';
-import {Accounts} from '../auth.mjs';
+import {MysqlKv, JsonStore} from '../server/system/storage/json-store.mjs';
+import {Accounts} from '../server/system/accounts/auth.mjs';
 
 function fakePool() {
   const rows = new Map();

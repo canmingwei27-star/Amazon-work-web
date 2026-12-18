@@ -90,6 +90,8 @@ sh deploy.sh
 
 ## 开发与验证
 
+基础 UI 放在 `public/ui/`；存储、AI、账号、更新和技能归入 `server/system/`，对应页面资源位于 `public/system/`；Listing 前后端分别位于 `public/features/listing/` 和 `server/features/listing/`。完整目录树和修改入口见[开发手册](docs/DEVELOPMENT.md)。
+
 ```sh
 node --test
 node --env-file-if-exists=.env server.mjs

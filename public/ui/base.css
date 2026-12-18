@@ -7,7 +7,7 @@ aside{overflow:auto;width:235px}aside h2{margin-bottom:22px}main{margin-left:235
 .asset-preview{max-width:100%;max-height:400px}#detail-content pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f4f7fa;padding:16px;border-radius:8px}#detail-content button{margin:5px}#period-chart div{padding:10px;border-bottom:1px solid #e7ebf0}.period-bar{height:12px;background:#288e89;margin:8px 0;border-radius:4px}#wb-content td{max-width:360px;overflow:hidden;text-overflow:ellipsis}
 nav button{margin:2px 0;padding:9px 12px}#settings-form label:first-child{min-width:310px}#settings-form input{min-width:220px}
 
-.user-actions{display:flex;align-items:center;gap:12px;margin-left:auto;padding:0 15px;color:#718098}header{gap:10px;flex-wrap:wrap}#account-form{align-items:end}.user-actions button{border-color:#dce3ee}#account-rows button{padding:6px 10px}
+.user-actions{display:flex;align-items:center;gap:12px;margin-left:auto;padding:0 15px;color:#718098}header{gap:10px;flex-wrap:wrap}.user-actions button{border-color:#dce3ee}
 
 .product-thumb{width:64px;height:64px;object-fit:contain;border:1px solid #e4eaf1;border-radius:8px;background:#fff;cursor:zoom-in;display:block}.image-placeholder{color:#94a0b3;font-size:12px;min-width:78px}
 
@@ -29,14 +29,11 @@ section,.card{border-radius:22px;background:#ffffffed;border:1px solid #ffffffd9
 /* Short interaction feedback; native wheel/touch scrolling is not intercepted. */
 html{scroll-behavior:auto}button{transition:background-color .16s ease,box-shadow .16s ease,transform .12s ease,color .16s ease}button:active:not(:disabled){transform:scale(.97);box-shadow:inset 0 2px 5px #132c4c18}nav button{transition:background-color .18s ease,color .18s ease,transform .12s ease}input,select{transition:border-color .16s ease,box-shadow .16s ease}input:focus,select:focus{box-shadow:0 0 0 3px #537bd714}tbody tr{transition:background-color .14s ease}tbody tr:hover{background-color:#edf3fb99}.tablewrap,#table-scroll-dock{scroll-behavior:auto}dialog[open]{animation:dialog-enter .18s ease-out}@keyframes dialog-enter{from{opacity:.4;transform:translateY(8px) scale(.99)}to{opacity:1;transform:none}}@media(hover:hover){nav button:hover:not(:disabled){transform:translateX(2px)}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}button,nav button,input,select,tbody tr{transition:none}button:active:not(:disabled),nav button:hover:not(:disabled){transform:none}dialog[open]{animation:none}}
-
-#update-events td:nth-child(4){white-space:normal;min-width:260px;line-height:1.6}
 .date-range{position:relative;display:flex;flex-direction:column;gap:6px;color:#748198;font-size:12px}.date-range>input{display:none}.date-range-caption{padding-left:2px}#date-range-button{min-width:310px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:11px 14px;border-color:#b9c9ee;background:#ffffffcc;box-shadow:0 8px 24px #44618c10}#date-range-button strong{font-size:14px;font-weight:550;color:#18233a}.date-range-popup{position:absolute;z-index:120;top:68px;left:0;width:min(860px,calc(100vw - 290px));display:grid;grid-template-columns:180px 1fr;background:#fffffff7;border:1px solid #d7e0ee;border-radius:18px;box-shadow:0 24px 70px #172d5440;overflow:hidden;backdrop-filter:blur(22px)}.date-range-popup[hidden]{display:none}.date-range-popup>aside{position:static;inset:auto;width:auto;background:#f7f9fc;color:#445169;padding:14px 10px;max-height:500px;overflow:auto}.date-range-popup>aside button{display:block;width:100%;border:0;background:transparent;text-align:left;padding:9px 12px;border-radius:9px}.date-range-popup>aside button:hover{background:#e8efff;color:#285edb}.date-range-main{padding:15px 20px 22px}.date-range-nav{display:flex;align-items:center;justify-content:space-between;font-size:14px;color:#536177}.date-range-nav button{border:0;background:transparent;font-size:26px;padding:2px 14px}.date-range-calendars,#date-range-calendars{display:grid;grid-template-columns:1fr 1fr;gap:20px}.range-month{margin:0;padding:5px 0 0;border:0;border-radius:0;box-shadow:none;background:transparent}.range-month-title{text-align:center;font-size:17px;font-weight:650;color:#18233a;padding:8px}.range-days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.range-days>b{text-align:center;padding:9px 2px;color:#47556d;font-size:12px}.range-day{border:0;border-radius:9px;padding:9px 2px;background:transparent;color:#18233a}.range-day:hover:not(:disabled){background:#e7efff;color:#245ad7}.range-day.outside{color:#aab2c0}.range-day.inside{border-radius:3px;background:#eef3ff}.range-day.edge{background:#356cf3;color:#fff;box-shadow:0 0 0 4px #dbe7ff}.range-day.today:not(.edge){color:#2863ed;font-weight:700}.range-day:disabled{color:#d1d6df;background:transparent;cursor:not-allowed}@media(max-width:1000px){#date-range-button{min-width:260px}.date-range-popup{position:fixed;inset:90px 12px auto;width:auto;grid-template-columns:135px 1fr}.date-range-calendars,#date-range-calendars{grid-template-columns:1fr}.range-month:nth-child(2){display:none}}
 
 
 /* Use the floating dock as the only visible horizontal scrollbar for wide tables. */
 main .tablewrap{scrollbar-width:none}main .tablewrap::-webkit-scrollbar{height:0;width:0}
-#update-progress{display:block;width:100%;height:10px;margin:16px 0;accent-color:#4368db;direction:ltr}
 
 
 /* Mobile layout: keep navigation reachable and stack dense desktop controls. */
@@ -238,13 +235,10 @@ dialog h3{color:var(--d-ink)}
 
 /* 系统更新 */
 progress{accent-color:#5a86ff}
-#update-progress-wrap{color:var(--d-ink-2)}
-#update-events td{color:var(--d-ink-2)}
-#update-events td:nth-child(4){color:var(--d-ink)}
 
 /* 首页启动器：暗色 + 山路背景保持 */
 body.launcher-mode{background:#0c1626 linear-gradient(#07122035,#07122020);color:#fff}
-body.launcher-mode::before{background:linear-gradient(#08122040,#08122015),url("/mountain-road.jpg") center / cover no-repeat}
+body.launcher-mode::before{background:linear-gradient(#08122040,#08122015),url("/ui/assets/mountain-road.jpg") center / cover no-repeat}
 .launcher-mode aside{background:transparent;box-shadow:none;border-right:0}
 .launcher-mode main>header h1{color:#fff}
 .launcher-grid .launcher-tile{background:#263139c2;border:1px solid #ffffff22;color:#fff}
@@ -319,7 +313,7 @@ body:not(.launcher-mode){color-scheme:dark}
 
 html{background:#0a1424}
 body,#launcher-panel,main,section,.card,.task-card{background-color:transparent}
-body{background:linear-gradient(#08122040,#08122015),url("/mountain-road.jpg") center / cover no-repeat fixed,#0c1626;color:#fff}
+body{background:linear-gradient(#08122040,#08122015),url("/ui/assets/mountain-road.jpg") center / cover no-repeat fixed,#0c1626;color:#fff}
 aside{background:transparent;border-right:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;color:#fff;text-shadow:0 1px 8px #000}
 aside h2{color:#fff;font-size:24px;letter-spacing:.03em;text-shadow:0 2px 9px #000}
 aside small,aside p{color:#e2ecfa}
@@ -370,31 +364,12 @@ dialog h3{color:#fff}
 .notice,.sf-note{background:#f0a93a26;border-color:#f0a93a66;color:#ffe2b0}
 
 /* v1.3.10 修复：透明背景页面不再出现底部空白色块（html 背景与 body 背景图片保持一致）。 */
-html{background:#0c1626 url("/mountain-road.jpg") center / cover no-repeat fixed}
+html{background:#0c1626 url("/ui/assets/mountain-road.jpg") center / cover no-repeat fixed}
 body{min-height:100vh}
 
 /* v1.3.10 修复：内容区高度铺满视口，滚动与背景一致。 */
 main{min-height:100vh}
 #updated{padding-bottom:40px}
-#update-progress-wrap{position:relative}
-
-/* v1.3.11 系统更新进度条：用圆环进度 + 向上箭头图标替代默认进度条（不改页面结构）。 */
-#update-progress{appearance:none;-webkit-appearance:none;display:none}
-#update-progress-wrap>.upd-ring{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;margin:14px 0 4px}
-.upd-ring{position:relative;width:56px;height:56px}
-.upd-ring svg{display:block;width:56px;height:56px;transform:rotate(-90deg)}
-.upd-ring .ring-track{fill:none;stroke:#ffffff26;stroke-width:6}
-.upd-ring .ring-fill{fill:none;stroke:#5a86ff;stroke-width:6;stroke-linecap:round;transition:stroke-dashoffset .4s ease}
-.upd-ring .ring-icon{position:absolute;inset:0;display:grid;place-items:center;color:#e9eefb}
-.upd-ring .ring-icon svg{width:22px;height:22px;transform:none;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.upd-ring[data-state="done"] .ring-fill{stroke:#16b364}
-.upd-ring[data-state="done"] .ring-icon{color:#8ee8d0}
-.upd-ring[data-state="error"] .ring-fill{stroke:#ef6a68}
-.upd-ring[data-state="error"] .ring-icon{color:#ffb3b1}
-#update-progress-wrap{display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:center}
-#update-progress-wrap>.upd-ring{grid-row:1/span 2;margin:14px 0}
-#update-progress-wrap>#update-progress-note{grid-column:2;margin:0}
-#update-progress-wrap>div:first-child{grid-column:2}
 @media(max-width:700px){#update-progress-wrap{grid-template-columns:auto 1fr}}
 
 /* v1.3.12 面板切换稳定：禁用全局平滑滚动，避免切换时页面被惯性带跑/跳回顶部。 */
@@ -403,49 +378,8 @@ body{overflow-anchor:none}
 @keyframes panel-fade{from{opacity:.35;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 
 /* v1.3.16 背景统一：整张山路图贴在 <html> 最底层，随视口铺满且不重复；所有内容层透明叠在上面。 */
-html{background:#0c1626 url("/mountain-road.jpg") center center / cover no-repeat fixed!important;min-height:100%}
+html{background:#0c1626 url("/ui/assets/mountain-road.jpg") center center / cover no-repeat fixed!important;min-height:100%}
 body{background:transparent!important}
 body.launcher-mode{background:transparent!important}
 body.launcher-mode::before{content:none!important}
 body::before{content:none!important}
-
-
-
-
-/* v1.3.22 系统更新进度：百分比移到圆环正中央，不再放在右侧行尾。 */
-#update-progress-wrap{position:relative}
-#update-progress-wrap>.upd-ring{margin:14px 0}
-#update-progress-value{position:absolute;left:0;top:50%;width:56px;height:56px;transform:translateY(-50%);display:grid;place-items:center;font-size:12px;font-weight:700;color:#e9eefb;letter-spacing:0;pointer-events:none;margin:0}
-#update-progress-wrap>.progress-head{grid-column:2;display:flex;align-items:center}
-#update-progress-wrap>#update-progress-note{grid-column:2}
-
-/* 圆环中央显示百分比数字：隐藏原来的箭头图标，避免重叠 */
-.upd-ring .ring-icon{display:none}
-
-/* v1.3.23 停止安装按钮：危险操作弱红描边 */
-#update-stop{border-color:#ef6a6855;color:#ffd9d8;background:#ef6a6814}
-#update-stop:hover:not(:disabled){background:#ef6a6826}
-
-/* v1.4.1 AI 接入面板：与账号管理一致的卡片表单风格 */
-#ai-panel h3{margin:0 0 8px}
-#ai-form{align-items:end}
-#ai-form label{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--d-muted,#93a3bc);min-width:200px}
-#ai-form input{font:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--d-border,#ffffff1f);background:#ffffff0d;color:#fff}
-#ai-save{background:#4f7cff;border:0;border-radius:12px;padding:9px 16px;color:#fff;cursor:pointer}
-#ai-save:disabled{opacity:.5}
-#ai-clear{background:#ffffff0d;border:1px solid var(--d-border,#ffffff1f);color:#fff;border-radius:12px;padding:9px 14px;cursor:pointer}
-#ai-status{color:var(--d-ink-2,#c4d2ea)}
-
-/* v1.4.2 AI 对话测试 */
-.ai-chat-test{margin-top:22px;padding-top:18px;border-top:1px solid var(--d-border,#ffffff1f)}
-.ai-chat-test h3{margin:0 0 6px}
-#ai-chat-form{align-items:end;margin-top:12px}
-#ai-chat-form label{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--d-muted,#93a3bc);min-width:280px;flex:1}
-#ai-chat-form input{font:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--d-border,#ffffff1f);background:#ffffff0d;color:#fff}
-#ai-chat-send{background:#4f7cff;border:0;border-radius:12px;padding:9px 16px;color:#fff;cursor:pointer}
-#ai-chat-send:disabled{opacity:.5}
-#ai-chat-reply{margin:10px 0 0;padding:12px 14px;border-radius:12px;background:#0e1829cc;border:1px solid var(--d-border,#ffffff1f);color:#e9eefb;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
-
-/* v1.4.3 AI 接入并入账号管理页面 */
-.acct-ai{margin-top:26px;padding-top:22px;border-top:1px solid var(--d-border,#ffffff1f)}
-.acct-ai h3{margin:0 0 8px}

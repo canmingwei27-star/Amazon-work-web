@@ -7,7 +7,7 @@
 - 当前生产状态（2026-12-17）：网站 v1.4.8，NAS 容器 `amazon-work-web-dashboard-1`（host 3080→3000），已启用 MySQL 存储（库 `qipei`，表 `app_kv`），AI 接入为 DeepSeek（`deepseek-flash` / `deepseek-v4-pro`），更新助手 `amazon-work-web-updater` 正常。
 - 仓库：[canmingwei27-star/Amazon-work-web](https://github.com/canmingwei27-star/Amazon-work-web)，发布分支 main。
 - Node.js 24，ES Modules；原生 HTTP、原生浏览器 JS/CSS，无第三方运行依赖，无前端编译步骤。
-- 仓库根目录直接包含 server.mjs、lib、public、test、Dockerfile。历史 Codex 交付副本位于 outputs/sellfox-dashboard；新机器应以检出的仓库根目录为准。
+- 仓库根目录直接包含 server.mjs、server、public、test、Dockerfile。历史 Codex 交付副本位于 outputs/sellfox-dashboard；新机器应以检出的仓库根目录为准。
 - 先读根目录 AGENTS.md，再按下表定位；不必先通读全部代码或聊天记录。
 - 当前没有前后端独立发布或浏览器热更新。小修改也是发布新网站镜像，Docker 复用未变化的层。
 - 源码、CI、NAS 是三个不同状态：已提交 → CI 测试并发布成功 → NAS 助手安装并健康运行。报告完成情况必须区分。
@@ -20,24 +20,58 @@ node --env-file-if-exists=.env server.mjs
 
 默认端口 3000；PORT 可覆盖。DATA_DIR 指向本地测试目录，避免操作生产数据。首次无账号时网页初始化管理员；测试可用虚构 DASHBOARD_USER / DASHBOARD_PASSWORD。不要复制生产密钥到测试环境。
 
+## 目录架构
+
+```text
+Amazon-work-web/
+├─ server.mjs                       应用组装、鉴权、CSRF、路由分发
+├─ public/
+│  ├─ ui/                           网页壳、工作台、导航、基础样式、共用卡片及背景
+│  ├─ system/
+│  │  ├─ accounts/                  登录页与账号管理
+│  │  ├─ ai/                        AI 接入与对话测试
+│  │  ├─ updates/                   系统更新页面和样式
+│  │  └─ skills/                    skll 管理页面和样式
+│  └─ features/listing/             二级菜单、附件导入、生成预览与 listing库
+├─ server/
+│  ├─ core/                         HTTP 工具、页面组装、静态资源白名单
+│  ├─ system/
+│  │  ├─ storage/                   MySQL 与本地 JSON
+│  │  ├─ ai/                        模型调用、密钥加密及 AI 接口
+│  │  ├─ accounts/                  登录、会话及账号路由
+│  │  ├─ updates/                   更新路由、版本信息、更新桥与独立助手实现
+│  │  └─ skills/                    目录、GitHub 同步及技能接口
+│  └─ features/listing/             生成、修订、校验及 SKU 资料库存取
+├─ updater/agent.mjs                已安装更新助手使用的兼容入口
+├─ docs/                            开发与复刻说明
+├─ test/                            模块、HTTP 和 Docker 测试
+└─ Dockerfile / compose.yaml        容器与部署入口
+```
+
+页面壳只定义公共导航、页头和片段位置，`server/core/pages.mjs` 组合各模块的 HTML。各页面的脚本、片段和专属样式放在同一个功能目录；页面片段由服务端组装，不直接对外提供。共用色彩、基础表单、表格和卡片样式在 `public/ui/`；当前 `base.css` 保留历史全局兼容规则。Listing、账号、AI、更新与技能均有各自的样式文件。
+
+`server.mjs` 负责组装服务和分发接口，写入权限仍由公共鉴权及对应模块处理。系统模块提供存储、AI、账号、更新和技能服务，业务模块按需调用。旧静态资源 URL 由白名单映射到新位置；数据卷、库表和 Docker 更新助手入口沿用已有约定。
+
 ## 修改定位表
 
 | 请求类型 | 优先读取/修改 | 关联验证 |
 |---|---|---|
-| 颜色、间距、表格样式 | public/style.css、public/workbench-theme.css | 受影响页面视觉检查 |
-| 长表格横向滚动条、工作区表头吸顶 | public/table-scroll.js、style.css | 多行宽表、左右同步、切换模块、窗口缩放 |
-| 页面入口、静态资源 | public/index.html、server.mjs 静态白名单 | test/ui-contract.test.mjs、server.test.mjs |
-| Listing 生成 | public/listing.js、public/listing.css、lib/listing.mjs、/api/listing/generate | 标题上限、字段结构、登录和 CSRF |
-| 工作台首页（卡片、搜索） | public/index.html、public/launcher.js、launcher.css | ui-contract.test.mjs |
+| 颜色、间距、表格样式 | public/ui/base.css、public/ui/theme.css | 受影响页面视觉检查 |
+| 长表格横向滚动条、工作区表头吸顶 | public/ui/table-scroll.js、style.css | 多行宽表、左右同步、切换模块、窗口缩放 |
+| 页面入口、静态资源 | public/ui/shell.html、server/core/assets.mjs 静态白名单 | test/ui-contract.test.mjs、server.test.mjs |
+| Listing 生成 | public/features/listing/listing.js、public/features/listing/listing.css、server/features/listing/generate.mjs、/api/listing/generate | 标题上限、字段结构、登录和 CSRF |
+| 工作台首页（卡片、搜索） | public/ui/shell.html、public/ui/navigation.js、launcher.css | ui-contract.test.mjs |
 
 工作台和 listing 二级菜单的入口卡片统一复用 launcher.css。布局使用 `launcher-shell`、`launcher-grid` 和 `launcher-tile`；没有搜索栏的菜单附加 `launcher-shell--without-toolbar`，让卡片首行与工作台对齐。
-| 登录、账号、退出、权限 | auth.mjs、public/login.*、public/accounts.js、server.mjs | auth.test.mjs、server.test.mjs |
-| CSRF、统一网页请求 | public/api.js、server.mjs | server.test.mjs；检查所有写入入口 |
-| 账号管理（含 AI 接入/对话测试） | lib/ai-settings.mjs、lib/ai-chat.mjs、public/ai.js、/api/ai、/api/ai/chat | test/ai-settings.test.mjs、test/ai-chat.test.mjs、server.test.mjs |
-| 系统更新页面 | public/updates.js、index.html、update-bridge.mjs | server.test.mjs、updater.test.mjs |
-| Docker 替换/备份/回滚 | updater/core.mjs、engine.mjs、agent.mjs | updater.test.mjs及 CI Docker 集成测试 |
+| 登录、账号、退出、权限 | server/system/accounts/auth.mjs、public/system/accounts/login.*、public/system/accounts/accounts.js、server.mjs | auth.test.mjs、server.test.mjs |
+| skll 技能管理 | public/system/skills/、server/system/skills/ | skill-catalog.test.mjs、server.test.mjs |
+| 持久化与 MySQL | server/system/storage/json-store.mjs | mysql-store.test.mjs |
+| CSRF、统一网页请求 | public/ui/api.js、server.mjs | server.test.mjs；检查所有写入入口 |
+| 账号管理（含 AI 接入/对话测试） | server/system/ai/settings.mjs、server/system/ai/chat.mjs、public/system/ai/settings.js、/api/ai、/api/ai/chat | test/ai-settings.test.mjs、test/ai-chat.test.mjs、server.test.mjs |
+| 系统更新页面 | public/system/updates/updates.js、模块 view.html、server/system/updates/bridge.mjs | server.test.mjs、updater.test.mjs |
+| Docker 替换/备份/回滚 | server/system/updates/agent/core.mjs、engine.mjs、agent.mjs | updater.test.mjs及 CI Docker 集成测试 |
 | 部署、构建、安装 | Dockerfile、compose.yaml、install.sh、deploy.sh、install-autoupdate.sh、updater.compose.yaml、.github/workflows/docker.yml | CI；适用部署检查 |
-| 版本号与发布说明 | package.json、Dockerfile LABEL、release-notes.mjs | release-notes.test.mjs |
+| 版本号与发布说明 | package.json、Dockerfile LABEL、server/system/updates/releases.mjs | release-notes.test.mjs |
 
 ## 增量工作流程（节省 token 与时间）
 
@@ -46,8 +80,8 @@ node --env-file-if-exists=.env server.mjs
 3. 根据定位表，只搜索相关模块。例如：
 
 ```sh
-rg -n "tablewrap|scrollLeft" public/table-scroll.js public/style.css
-rg -n "api/updates" server.mjs public/updates.js
+rg -n "tablewrap|scrollLeft" public/ui/table-scroll.js public/ui/base.css
+rg -n "api/updates" server.mjs public/system/updates/updates.js
 ```
 
 4. 做最小可用修改，不顺便重排压缩文件、批量格式化、升级依赖或抽象无关模块。当前部分文件较紧凑，按定位片段编辑即可。
@@ -68,7 +102,7 @@ node --test test/updater.test.mjs
 
 ```text
 浏览器 public/* → server.mjs（会话/CSRF/权限）
-                    ├─ auth.mjs / ai-settings / ai-chat → JsonStore
+                    ├─ server/system/accounts/auth.mjs / ai-settings / ai-chat → JsonStore
                     │      ├─ MySQL（DB_HOST 启用，表 `<prefix>_kv`）
                     │      └─ 回退 /app/data JSON 文件
                     └─ update-bridge → /updates 请求与状态
@@ -91,15 +125,15 @@ node --test test/updater.test.mjs
 | /api/listing/library | GET 搜索或按 SKU 查稿，POST 将确认后的预览稿按 SKU 写入 JsonStore |
 | /api/skills | GET 查询技能或查看 SKILL.md；管理员 POST 导入/同步，DELETE 删除本地记录 |
 | /api/status | 当前版本、登录状态与 CSRF 令牌 |
-| / | 登录后返回工作台首页（index.html） |
+| / | 登录后返回组装后的工作台页面 |
 
-静态资源白名单在 `server.mjs` 的 `PUBLIC_FILES` / `PRIVATE_FILES` 中维护；新增静态 JS 须同时加入 `public/index.html` 与服务端白名单。涉及写入使用 `apiFetch`（附带 CSRF），服务端验证输入与权限。不能仅靠隐藏按钮保护接口。页面面板通过 `public/launcher.js` 的 `show(panelId)` 互斥切换，配合 `[hidden]` 显隐与 `motion.js` 淡入。新增面板须同步更新 `launcher.js` 的 `panels`、`index.html` 的按钮与 `server.test.mjs` / `ui-contract.test.mjs`。
+静态资源白名单在 `server/core/assets.mjs` 的 `PUBLIC_FILES` / `PRIVATE_FILES` 中维护；新增静态 JS 须同时加入 `public/ui/shell.html` 与服务端白名单。涉及写入使用 `apiFetch`（附带 CSRF），服务端验证输入与权限。不能仅靠隐藏按钮保护接口。页面面板通过 `public/ui/navigation.js` 的 `show(panelId)` 互斥切换，配合 `[hidden]` 显隐与 `motion.js` 淡入。新增面板须同步更新 `public/ui/navigation.js` 的 `panels`、`public/ui/shell.html` 的按钮与 `server.test.mjs` / `ui-contract.test.mjs`。
 
 ## 持久化与安全边界
 
-- 可选 MySQL 存储：`lib/kv-mysql.mjs`（`MysqlKv` + `JsonStore`），由 `DB_HOST/DB_PORT/DB_USER/DB_PASSWORD/DB_NAME/DB_PREFIX` 启用，表 `<prefix>_kv(name,value,updated_at)`；未配置或连接失败自动回退本地 JSON。`auth.mjs`、`lib/ai-settings.mjs` 通过 `JsonStore` 读写，旧文件在库无记录时仍被读取（迁移兜底）。
+- 可选 MySQL 存储：`server/system/storage/json-store.mjs`（`MysqlKv` + `JsonStore`），由 `DB_HOST/DB_PORT/DB_USER/DB_PASSWORD/DB_NAME/DB_PREFIX` 启用，表 `<prefix>_kv(name,value,updated_at)`；未配置或连接失败自动回退本地 JSON。`server/system/accounts/auth.mjs`、`server/system/ai/settings.mjs` 通过 `JsonStore` 读写，旧文件在库无记录时仍被读取（迁移兜底）。
 - `/app/data` 是核心持久化目录；`users.json` 保存账号（用户名、角色、密码哈希、停用状态）；`ai-settings.json` + `ai-master.key` 保存加密后的 AI 配置；两者在启用 MySQL 时写入 `qipei.app_kv`（json 行 `users.json` / `ai-settings.json`）。`workspace.json` 为串行原子写入的工作区数据（当前仅保留历史结构，不再被当前界面读写）。
-- 账号及密码哈希由 `auth.mjs` 管理（scrypt）；会话在内存，网站重启后需重新登录。环境变量账号仅首次导入，不用于覆盖已有账号。
+- 账号及密码哈希由 `server/system/accounts/auth.mjs` 管理（scrypt）；会话在内存，网站重启后需重新登录。环境变量账号仅首次导入，不用于覆盖已有账号。
 - 写请求需要 CSRF token；代理下不要重新引入简单的 Origin/Host 相等判断。账号管理与系统更新仅管理员可用。
 - 新增展示使用 `textContent` 等安全方式，外部数据不直接拼接为 HTML；不把真实业务数据放入日志或提交。
 - 系统更新助手独立运行并访问 Docker socket；网页容器不挂载 socket。
@@ -119,7 +153,7 @@ node --test test/updater.test.mjs
 以下问题都是实际调试中踩过并已修复的，改动界面/前端时先对照，避免回退。
 
 ### 1. 面板切换与角色可见性
-- 面板互斥切换统一走 `public/launcher.js` 的 `show(panelId)`（`panels = ['launcher','accounts-panel','updates-panel']`），仅改 `hidden` 与 `body.launcher-mode`；新增面板必须同时改 `panels`、`index.html` 的按钮与 `server.test.mjs`/`ui-contract.test.mjs`。
+- 面板互斥切换统一走 `public/ui/navigation.js` 的 `show(panelId)`（`panels = ['launcher','listing-panel','skills-panel','accounts-panel','updates-panel']`），仅改 `hidden` 与 `body.launcher-mode`；新增面板必须同时改 `panels`、`public/ui/shell.html` 的按钮与 `server.test.mjs`/`ui-contract.test.mjs`。
 - 账号管理/系统更新按钮初始带 `hidden`，登录后由各自脚本按 `role==='admin'` 取消隐藏；非管理员永远不显示。隐藏按钮不能作为权限保护，接口必须服务端校验角色。
 - 「AI 接入」没有独立面板/侧栏按钮/首页卡片：它并入 `#accounts-panel` 底部（`.acct-ai` 分隔区），由 `ai.js` 在 `tab-accounts` 点击或 `#accounts` 深链时刷新。`ui-contract.test.mjs` 断言 `ai-panel`、`tab-ai`、`tile-ai` 不存在。
 - 深链 `/#accounts`、`/#updates` 由 `launcher.js` 的 `openFromHash()` 触发对应按钮 click；只在页面加载/hashchange 时执行。
@@ -129,7 +163,7 @@ node --test test/updater.test.mjs
 - 改前端后浏览器可能读缓存：测试或验收时用强刷/无缓存，或用本地 `PORT=3111 DASHBOARD_USER=... DASHBOARD_PASSWORD=... DATA_DIR=/tmp/... node server.mjs` 起实例验证（别指向生产数据目录）。不要提交真实数据卷。
 
 ### 3. 样式与布局
-- 全局样式在 `public/style.css`（单文件很长，含各版本追加的覆盖段），主题变量在 `public/workbench-theme.css`（`--d-*`、`.sf-card` 等）；磨砂玻璃卡片是 `.sf-card`，三个面板共用侧栏 `aside.app-side` + 主区 `main.app-main` + `header#page-header`。
+- 全局样式在 `public/ui/base.css`（单文件很长，含各版本追加的覆盖段），主题变量在 `public/ui/theme.css`（`--d-*`、`.sf-card` 等）；磨砂玻璃卡片是 `.sf-card`，三个面板共用侧栏 `aside.app-side` + 主区 `main.app-main` + `header#page-header`。
 - 不要恢复旧版 `body.fitment-mode`、`#fitment-panel`、`.launcher-*` 等已删除规则（曾有遗留规则导致滚动条/布局错乱）。
 - `#update-progress-wrap` 是两列网格：圆环 `.upd-ring` 在左，`.progress-head` 与 `#update-progress-note` 在右列；百分比 `#update-progress-value` 绝对定位叠在圆环正中（56×56），原箭头图标 `.ring-icon` 已隐藏。改进度 UI 时三处一起看。
 - 系统更新按钮显示条件由 `updates.js` 按 `state.phase` 计算（`idle` 时下载按钮看 `available`，`downloading/backing_up` 时出现「停止安装」）；`setControlsDisabled` 里维护了按钮 id 列表，新增按钮需加入。
@@ -162,18 +196,18 @@ node --test test/updater.test.mjs
 
 ### MySQL 存储
 - 启用：容器环境变量 `DB_HOST/DB_PORT/DB_USER/DB_PASSWORD/DB_NAME/DB_PREFIX`（见 `.env.example`）。未配置 `DB_HOST` 时 `MysqlKv.enabled=false`，所有读写自动回退 `/app/data/*.json`；**配了但连接失败/认证失败会自动打印「回退本地 JSON 存储」并继续启动**（不会挂掉）。
-- MySQL 8.4 默认 `caching_sha2_password`：mysql2 连接必须带 `allowPublicKeyRetrieval: true`（已写在 `lib/kv-mysql.mjs`），否则报 `PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED` 并导致容器重启循环。
+- MySQL 8.4 默认 `caching_sha2_password`：mysql2 连接必须带 `allowPublicKeyRetrieval: true`（已写在 `server/system/storage/json-store.mjs`），否则报 `PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED` 并导致容器重启循环。
 - 首次启用会尝试 `CREATE DATABASE IF NOT EXISTS`（需要 CREATE 权限，失败则忽略，要求库已存在），然后 `CREATE TABLE IF NOT EXISTS <prefix>_kv(name PK, value LONGTEXT, updated_at)`。
 - 数据流：`JsonStore.writeJson` 同时写本地文件与 MySQL；`readJson` 先查 MySQL，无记录（或未启用）回退本地文件。所以**升级后首读不丢旧数据，旧行要等第一次写才进库**。`users.json` 与 `ai-settings.json` 各占一行（name 为文件名）。AI 主密钥 `ai-master.key` 仍在数据卷，**不在 MySQL**，备份/迁移时两者都要保留。
 - 网络：网站容器须能解析 MySQL 容器名。当前 NAS 上 `mysql` 容器被手工 `docker network connect amazon-work-web_default mysql` 接入网站网络；**MySQL 容器重建后需重新 connect**（或把 mysql 服务写进同一 compose）。
 - 不要泄露/提交 `DB_PASSWORD`；`.env` 在 `.dockerignore` 中，不会进镜像。
 
 ### 更新助手与部署
-- 更新助手不随网站自动升级，修改 `updater/*` 后需重建 updater 容器并保留 `amazon-work-web_update-state`、`amazon-work-web_update-backups` 卷。
+- 更新助手不随网站自动升级，修改 `server/system/updates/agent/` 后需重建 updater 容器并保留 `amazon-work-web_update-state`、`amazon-work-web_update-backups` 卷。
 - 历史坑：网站容器反复重启或更新失败会留下 `transaction.json`，助手进入 `error 存在待恢复的更新` 并停止自动检查；处理方式：确认新容器已手动跑好 `healthy` 后，删除 `/updates/transaction.json` 并 `docker restart amazon-work-web-updater`（重启后助手会重新检查并可能再次安装 latest）。
 - 更新助手 `latest` 摘要比较基于镜像 RepoDigests；如果手动 `docker pull`/`compose up` 换过镜像但不一致，助手可能再次升级一次，属正常。
 - CI：普通代码提交会自动跑测试构建并发布 latest；纯文档/注释提交用 `[skip ci]`，但**如果同一次推送包含带 `[skip ci]` 的提交，整批可能都不触发构建**——发布新代码时不要与 `[skip ci]` 提交一起推。
-- CI 的「Verify non-root data volume writes」步骤曾引用已删除的 `lib/fitment-store.mjs` 导致构建失败，现改为用 `auth.mjs` 在 `/app/data` 写读校验；改动后端模块时同步看 `.github/workflows/docker.yml`。
+- CI 的「Verify non-root data volume writes」步骤曾引用已删除的 `lib/fitment-store.mjs` 导致构建失败，现改为用 `server/system/accounts/auth.mjs` 在 `/app/data` 写读校验；改动后端模块时同步看 `.github/workflows/docker.yml`。
 
 ### 安全与已知待办
 - 管理员密码、MySQL root 密码为初始弱密码，建议更换；`docker-compose.yml` 中环境变量为明文（含 `DASHBOARD_PASSWORD`、`DB_PASSWORD`），文件权限 700，注意不要同步到公共位置。

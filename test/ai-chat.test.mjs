@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {mkdtemp, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {AiSettings} from '../lib/ai-settings.mjs';
-import {AiChat} from '../lib/ai-chat.mjs';
+import {AiSettings} from '../server/system/ai/settings.mjs';
+import {AiChat} from '../server/system/ai/chat.mjs';
 
 async function withAi(fn) {
   const dir = await mkdtemp(join(tmpdir(), 'ai-chat-'));

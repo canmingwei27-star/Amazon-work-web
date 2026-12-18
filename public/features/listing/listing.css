@@ -4,38 +4,34 @@
 .listing-wide{grid-column:1/-1}
 .listing-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .listing-heading h2{margin:0}
-.listing-work-area,.skills-grid{display:grid;grid-template-columns:minmax(235px,28%) minmax(0,1fr);gap:16px;align-items:start;margin-top:16px}
-.skills-grid{grid-template-columns:minmax(0,1fr) minmax(245px,30%)}
-#listing-panel>[hidden],#skills-panel [hidden],#listing-panel [hidden]{display:none!important}
+.listing-work-area{display:grid;grid-template-columns:minmax(235px,28%) minmax(0,1fr);gap:16px;align-items:start;margin-top:16px}
+#listing-panel>[hidden],#listing-panel [hidden]{display:none!important}
 #listing-entry .listing-heading,#listing-library>a{margin-bottom:8px}
-#listing-entry-preview,#listing-library-preview{min-width:0}
-#listing-preview{margin:0}
+#listing-entry-preview,#listing-library-preview,.listing-work-area>section{min-width:0}
+.listing-work-area>section,#listing-preview{margin:0}
 #listing-preview .listing-heading{align-items:flex-start}
 #listing-form .listing-wide{min-width:0}
 #listing-attachment-input{display:grid;gap:10px;min-width:0}
-#listing-import{max-width:100%}
+#listing-import{width:100%;min-width:0;max-width:100%;overflow:hidden}
 #listing-attachment-meta{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;margin:0}
 #listing-attachment-meta dd{margin:0;overflow-wrap:anywhere}
-#listing-settings{position:relative}
-#listing-settings summary{cursor:pointer}
-#listing-skill-form{position:absolute;right:0;top:calc(100% + 8px);z-index:4;width:min(340px,calc(100vw - 34px));padding:14px;border:1px solid #ffffff38;border-radius:12px;background:#152833}
+#listing-settings{position:relative;flex:none}
+#listing-settings summary{display:grid;place-items:center;width:40px;height:40px;list-style:none;cursor:pointer;border:1px solid #aa92eeaa;border-radius:10px;background:#171e31;color:#d6c6ff}
+#listing-settings summary::-webkit-details-marker{display:none}
+#listing-settings[open] summary,#listing-settings summary:hover{background:#44346e;color:#fff}
+#listing-panel #listing-skill-form{position:absolute;right:0;top:calc(100% + 8px);z-index:4;width:min(340px,calc(100vw - 40px));grid-template-columns:minmax(0,1fr);gap:10px;margin:0;padding:14px;border:1px solid #ffffff38;border-radius:12px;background:#152833}
+#listing-skill-select{width:100%;min-width:0}
+#listing-skill-status{margin:0;overflow-wrap:anywhere}
+#listing-skill-status:empty{display:none}
+.listing-heading>*{min-width:0}
+#listing-entry,#listing-preview,#listing-copy{min-width:0;overflow-wrap:anywhere}
 .listing-field-tabs{display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid #ffffff2a;padding-bottom:10px}
 .listing-field-tabs button[aria-pressed="true"]{background:#504489;color:#fff}
 #listing-search-results .listing-library-row{display:grid;gap:5px}
 #listing-search-results .listing-library-row button{text-align:left;overflow-wrap:anywhere}
-#skill-sync{display:grid;gap:12px}
-#skill-sync label{display:grid;gap:5px}
-#skill-search{flex:1;min-width:0}
-.skills-grid th,.skills-grid td{white-space:normal;overflow-wrap:anywhere}
-.skill-actions{min-width:115px}
-.skill-actions button{padding:4px 8px}
-.skill-actions .skill-remove{color:#ffaba8;margin-left:4px}
-#skill-details{width:min(760px,calc(100vw - 24px));color:#f1f6fa;background:#192832;border:1px solid #ffffff34;border-radius:14px}
-#skill-details::backdrop{background:#0a111ab8}
-#skill-content{max-height:65vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
-@media(max-width:850px){.listing-work-area,.skills-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:850px){.listing-work-area{grid-template-columns:minmax(0,1fr)}}
 .listing-heading [aria-pressed="true"]{background:#524790;color:white}
-.listing-manual-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin:12px 0}
+.listing-manual-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:14px;margin:12px 0}
 .listing-layout{display:grid;grid-template-columns:minmax(140px,210px) minmax(0,1fr);gap:20px;align-items:start}
 .listing-links{position:sticky;top:12px;display:flex;flex-direction:column;gap:6px}
 .listing-links a{color:inherit;padding:6px 10px;border-radius:8px}

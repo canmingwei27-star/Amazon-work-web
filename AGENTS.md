@@ -26,9 +26,9 @@
 
 ## 当前关键约束
 
-- 写请求使用 `public/api.js` 的 `apiFetch` 和 CSRF；账号管理和系统更新仅管理员可操作。
+- 写请求使用 `public/ui/api.js` 的 `apiFetch` 和 CSRF；账号管理和系统更新仅管理员可操作。
 - 网站不挂载 Docker socket。独立更新助手才访问 socket；更新必须保留原数据卷。
 - 网页「系统更新」更新网站，助手自身仍需独立升级。具体限制见开发手册。
-- 账号与 AI 配置由 `lib/kv-mysql.mjs` 的 `JsonStore` 存储：配置了 `DB_HOST` 时优先写 MySQL 表 `qipei.app_kv`（`<prefix>_kv`），同时保留 `/app/data` 下 `users.json`/`ai-settings.json` 本地副本与回退；未配置或连不上时自动回退本地 JSON。环境变量账号只在首次初始化时导入。
+- 账号与 AI 配置由 `server/system/storage/json-store.mjs` 的 `JsonStore` 存储：配置了 `DB_HOST` 时优先写 MySQL 表 `qipei.app_kv`（`<prefix>_kv`），同时保留 `/app/data` 下 `users.json`/`ai-settings.json` 本地副本与回退；未配置或连不上时自动回退本地 JSON。环境变量账号只在首次初始化时导入。
 - AI 接入在「账号管理」面板下方（`/api/ai`、`/api/ai/chat`），密钥 AES-256-GCM 加密保存、只回显尾号；DeepSeek 模型名 `deepseek-flash` / `deepseek-v4-pro`。
-- 页面面板（工作台首页 / 账号管理 / 系统更新）通过 `public/launcher.js` 互斥切换；AI 接入与对话测试并入账号管理面板，不再有独立 AI 入口；当前没有车型配对、集成分析、广告、销售等模块，勿恢复其入口。
+- 页面面板（工作台 / listing / skll / 账号管理 / 系统更新）通过 `public/ui/navigation.js` 互斥切换；AI 接入与对话测试并入账号管理面板，不再有独立 AI 入口；当前没有车型配对、集成分析、广告、销售等模块，勿恢复其入口。

@@ -1,4 +1,4 @@
-import {readdir} from 'node:fs/promises';import {join} from 'node:path';import {randomUUID} from 'node:crypto';import {atomicJson,readJson} from './updater/core.mjs';
+import {readdir} from 'node:fs/promises';import {join} from 'node:path';import {randomUUID} from 'node:crypto';import {atomicJson,readJson} from './agent/core.mjs';
 export class UpdateBridge{
  constructor(dir='/updates'){this.dir=dir;this.queue=Promise.resolve();}
  async status(){const value=await readJson(join(this.dir,'status.json'));if(!value)return {configured:false,message:'尚未连接更新助手，请先在飞牛安装一次',phase:'not_installed'};return {...value,configured:Number.isFinite(Date.parse(value.heartbeatAt))&&Date.now()-Date.parse(value.heartbeatAt)<25000};}

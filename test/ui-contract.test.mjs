@@ -1,3 +1,32 @@
-import {test} from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';
-test('关键页面入口及模块节点存在且 ID 唯一',async()=>{const html=await readFile(new URL('../public/index.html',import.meta.url),'utf8');const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);assert.equal(new Set(ids).size,ids.length);for(const id of ['tab-launcher','launcher','accounts-panel','updates-panel','tab-accounts','tab-updates','account-form','ai-form','ai-chat-form','logout'])assert(ids.includes(id),id);for(const id of ['fitment-panel','fitment-frame','ai-panel','tab-ai','tile-ai','overview','ads-panel','wb-panel','sales-panel'])assert(!ids.includes(id),id);for(const s of ['/ads.js','/sales.js','/settings.js','/integration.js','/app.js','/workbench.js','/workflows.js','/advanced.js'])assert(!html.includes(s),s);assert(html.includes('src="/launcher.js"'));assert(!html.includes('fitment'));assert(!html.includes('车型配对'));});
-test('所有本地脚本文件都存在且语法可解析',async()=>{const {readdir}=await import('node:fs/promises');const {execFileSync}=await import('node:child_process');const dir=new URL('../public/',import.meta.url);for(const f of await readdir(dir)){if(!f.endsWith('.js'))continue;execFileSync(process.execPath,['--check',decodeURIComponent(new URL(f,dir).pathname.replace(/^\/([A-Za-z]:)/,'$1'))]);}});
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile, readdir} from 'node:fs/promises';
+import {execFileSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import {renderWorkbench} from '../server/core/pages.mjs';
+import {PUBLIC_FILES, PRIVATE_FILES} from '../server/core/assets.mjs';
+
+const root = new URL('../public/',import.meta.url);
+test('页面片段合成后关键节点存在且 ID 唯一',async()=>{
+  const html = await renderWorkbench();
+  const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
+  assert.equal(new Set(ids).size,ids.length);
+  for(const id of ['tab-launcher','launcher','listing-panel','skills-panel','accounts-panel','updates-panel','account-form','ai-form','ai-chat-form','logout'])assert(ids.includes(id),id);
+  for(const id of ['fitment-panel','ai-panel','tab-ai','ads-panel','sales-panel'])assert(!ids.includes(id),id);
+  assert(!html.includes('<!-- view:'));
+  assert(html.includes('src="/ui/navigation.js"'));
+});
+test('页面资源已登记且模块脚本语法有效',async()=>{
+  const login = await readFile(new URL('system/accounts/login.html',root),'utf8');
+  for(const [html,assets] of [[await renderWorkbench(),{...PUBLIC_FILES,...PRIVATE_FILES}],[login,PUBLIC_FILES]]){
+    for(const [,path] of html.matchAll(/(?:src|href)="(\/[^"]+\.(?:css|js))"/g))assert(Object.hasOwn(assets,path),path);
+  }
+  for(const path of new Set([...Object.values(PUBLIC_FILES),...Object.values(PRIVATE_FILES)])){
+    const file = new URL(path,root);
+    await readFile(file);
+    if(path.endsWith('.js'))execFileSync(process.execPath,['--check',fileURLToPath(file)]);
+  }
+  const files = await readdir(root,{recursive:true});
+  const allowed = new Set([...Object.values(PUBLIC_FILES),...Object.values(PRIVATE_FILES)]);
+  for(const file of files)if(file.endsWith('.js'))assert(allowed.has(file.replaceAll('\\','/')),file);
+});

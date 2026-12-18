@@ -1,0 +1,41 @@
+<div id="listing-panel" hidden>
+<div id="listing-menu" class="launcher-shell launcher-shell--without-toolbar"><div class="launcher-grid"><a class="launcher-tile" href="#listing/attachment"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z M14 3v5h5 M12 17v-6m-3 3 3-3 3 3"/></svg><span>附件生成</span></a><a class="launcher-tile" href="#listing/manual"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 20H5V4h14v6 M8 8h7m-7 4h4 M13 17l5-5 2 2-5 5-3 1z"/></svg><span>填写信息生成</span></a><a class="launcher-tile" href="#listing/library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9H3z"/></svg><span>listing库</span></a></div></div>
+<div id="listing-entry" hidden>
+<div class="listing-heading"><div><a href="#listing">← 返回 listing</a><h2 id="listing-entry-title"></h2></div><details id="listing-settings"><summary aria-label="设置" title="设置"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3h4l.6 2.6 1.4.8 2.5-.8 2 3.5-1.9 1.8v1.7l1.9 1.8-2 3.5-2.5-.8-1.4.8L14 21h-4l-.6-2.6-1.4-.8-2.5.8-2-3.5 1.9-1.8v-1.7L3.5 9.6l2-3.5 2.5.8 1.4-.8z"/><circle cx="12" cy="12" r="3"/></svg></summary><form id="listing-skill-form"><label>调用的 skill<select id="listing-skill-select" required></select></label><p id="listing-skill-status" role="status"></p><button type="submit" disabled>应用</button></form></details></div>
+<div class="listing-work-area">
+<section class="sf-card"><div id="listing-attachment-input" hidden><h3>上传附件</h3><input id="listing-import" type="file" accept=".docx,.xlsx,.csv,.tsv,.txt"><button id="listing-upload-generate" type="button" disabled>上传并生成</button><dl id="listing-attachment-meta"></dl><p id="listing-upload-status" role="status"></p></div>
+<form id="listing-form" hidden><label>模式<select name="mode"><option value="automotive_oe" selected>汽配 OE</option><option value="standard">常规</option></select></label>
+<label>SKU<input name="sku" required maxlength="80"></label>
+<label>站点<input name="market" required maxlength="60" value="Amazon US"></label>
+<label>目标语言<input name="language" required maxlength="60" value="en-US"></label>
+<label><span>父体（共用文案）</span><input type="checkbox" name="parent"></label>
+<div id="listing-manual-input" class="listing-wide">
+<label>商品资料与已确认适配<textarea name="facts" required maxlength="14000" placeholder="品牌、类目、规格、套装配件、车型、年款及底盘"></textarea></label>
+<div class="listing-manual-options">
+<label>竞品资料<textarea name="competitors" maxlength="6000" placeholder="粘贴竞品标题、亮点和五点"></textarea></label>
+<label>关键词与词根<textarea name="keywords" maxlength="6000"></textarea></label>
+<label>后台专用 OE<textarea name="backendOe" maxlength="250" placeholder="空格或换行分隔"></textarea></label>
+<label>补充禁词<textarea name="forbidden" maxlength="3000" placeholder="一行一个"></textarea></label>
+</div>
+<button type="submit">生成 Listing</button>
+</div>
+
+</form>
+</section><div id="listing-entry-preview"></div></div></div>
+<div id="listing-library" hidden><a href="#listing">← 返回 listing</a><div class="listing-work-area"><section class="sf-card" aria-labelledby="listing-library-title">
+<h3 id="listing-library-title">listing库</h3>
+<form id="listing-search"><label>搜索 SKU、变体或标题<input name="query" type="search" maxlength="160"></label><div><button type="submit">搜索</button></div></form>
+<p id="listing-search-status" role="status" aria-live="polite"></p>
+<div id="listing-search-results"></div>
+<div class="listing-actions"><button id="listing-prev" type="button" hidden>上一页</button><button id="listing-next" type="button" hidden>下一页</button></div>
+</section>
+<div id="listing-library-preview"></div></div></div>
+<section id="listing-preview" class="sf-card" hidden><div class="listing-heading"><h3>Listing 预览</h3><div id="listing-files" class="listing-actions" hidden><button type="button" id="listing-save">保存当前 SKU</button><button type="button" id="listing-open-chat">AI 修改</button><button type="button" id="listing-download">下载双语 Listing</button><button type="button" id="listing-download-images">下载当前 SKU 九图策划</button></div></div><p id="listing-status" role="status"></p><div id="listing-copy" aria-label="Listing 结果"></div></section><dialog id="listing-chat" aria-labelledby="listing-chat-title">
+<div class="listing-actions"><h3 id="listing-chat-title">AI 修改对话</h3><button id="listing-close-chat" type="button">关闭</button></div>
+<div id="listing-chat-log" role="log" aria-live="polite"></div>
+<form id="listing-chat-form">
+<label>修改范围<select id="listing-chat-field" name="field"><option value="main">主标题</option><option value="subtitle">商品亮点</option><option value="bullets">五点</option><option value="description">长描述</option><option value="qa">QA</option><option value="st">后台搜索词</option><option value="images">九图策划</option><option value="variant">变体名称</option></select></label>
+<label class="listing-wide">修改要求<textarea name="instruction" required maxlength="2000" placeholder="例如：五点第 3 条明确两枚密封圈均随附，按需安装"></textarea></label>
+<div class="listing-wide"><button type="submit">发送</button></div>
+</form>
+</dialog></div>

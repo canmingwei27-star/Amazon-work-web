@@ -17,6 +17,10 @@
   const uploadPanel = document.getElementById('listing-attachment-input');
   const settings = document.getElementById('listing-settings');
   const skillSelect = document.getElementById('listing-skill-select');
+  const skillForm = document.getElementById('listing-skill-form');
+  const skillStatus = document.getElementById('listing-skill-status');
+  const skillApply = skillForm.querySelector('button');
+  let skillRequest = 0;
   const save = document.getElementById('listing-save');
   const search = document.getElementById('listing-search');
   const searchStatus = document.getElementById('listing-search-status');
@@ -324,24 +328,33 @@
   };
   window.generateListingFromAttachment = attachment => generate({attachment:{...attachment,skill:selectedSkill}},'attachment');
   settings.addEventListener('toggle',async () => {
+    const request = ++skillRequest;
     if (!settings.open) return;
+    skillSelect.replaceChildren();
+    skillApply.disabled = true;
+    skillStatus.textContent = '正在读取 skll 库…';
     try {
-      const response = await apiFetch('/api/skills');
+      const response = await apiFetch('/api/skills', {cache:'no-store'});
       const result = await response.json();
       if (!response.ok) throw new Error(result.error);
-      skillSelect.replaceChildren();
-      const available = result.items.filter(item => item.listing);
-      if (!available.some(item=>item.name === 'amazon-listing-workflow')) available.unshift({name:'',purpose:'内置 Listing 规则'});
+      if (request !== skillRequest || !settings.open) return;
+      const available = result.items;
       for (const item of available) {
         const option = node('option', [item.name,item.purpose].filter(Boolean).join(' · '));
         option.value = item.name;
         skillSelect.append(option);
       }
-      if (available.some(item => item.name === selectedSkill)) skillSelect.value = selectedSkill;
-    } catch(error) {status.textContent = error.message || '无法载入 skill 列表';}
+      const current = selectedSkill || 'amazon-listing-workflow';
+      if (available.some(item => item.name === current)) skillSelect.value = current;
+      skillStatus.textContent = available.length ? '' : 'skll 库暂无技能，请先导入或同步。';
+      skillApply.disabled = !available.length;
+    } catch(error) {
+      if (request === skillRequest) skillStatus.textContent = error.message || '无法载入 skill 列表';
+    }
   });
-  document.getElementById('listing-skill-form').onsubmit = event => {
+  skillForm.onsubmit = event => {
     event.preventDefault();
+    if (!skillSelect.value || skillApply.disabled) return;
     selectedSkill = skillSelect.value;
     settings.open = false;
     status.textContent = '下一次附件生成调用：' + (selectedSkill || '内置 Listing 规则');

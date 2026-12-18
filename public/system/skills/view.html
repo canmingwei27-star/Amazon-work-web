@@ -1,0 +1,5 @@
+<div id="skills-panel" hidden><div class="skills-grid">
+<section class="sf-card"><h2>技能列表</h2><div class="listing-actions"><input id="skill-search" type="search" aria-label="搜索技能名称" placeholder="搜索技能名称"><input id="skill-file" type="file" accept=".md" hidden><button id="skill-import" type="button" hidden>导入技能</button></div>
+<div class="tablewrap"><table><thead><tr><th>技能名称</th><th>用途</th><th>来源</th><th>状态</th><th>操作</th></tr></thead><tbody id="skill-rows"></tbody></table></div><p id="skill-status" role="status"></p></section>
+<section class="sf-card" id="skill-sync-card" hidden><h2>GitHub 同步</h2><form id="skill-sync"><label>仓库链接<input name="repository" value="https://github.com/canmingwei27-star/Car-parts" required maxlength="180"></label><label>分支<input name="branch" value="main" required maxlength="100"></label><button type="submit">同步技能</button></form></section>
+</div><dialog id="skill-details" aria-labelledby="skill-detail-title"><h3 id="skill-detail-title"></h3><pre id="skill-content"></pre><button id="skill-close" type="button">关闭</button></dialog></div>

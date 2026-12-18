@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {SkillCatalog, githubSource} from '../lib/skill-catalog.mjs';
+import {SkillCatalog, githubSource} from '../server/system/skills/catalog.mjs';
 
 test('公开 GitHub 同步固定到提交，只读规则；删除只修改工作台记录', async () => {
   const revision = 'a'.repeat(40), tree = 'b'.repeat(40);

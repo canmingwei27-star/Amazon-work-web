@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdtemp, rm, readFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {AiSettings} from '../lib/ai-settings.mjs';
+import {AiSettings} from '../server/system/ai/settings.mjs';
 
 test('AI 密钥加密保存、只回显掩码、支持清除', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'ai-settings-'));

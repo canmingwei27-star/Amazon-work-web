@@ -8,7 +8,7 @@ body.launcher-mode {
   position: fixed;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(#08122040,#08122015),url("/mountain-road.jpg") center / cover no-repeat;
+  background: linear-gradient(#08122040,#08122015),url("/ui/assets/mountain-road.jpg") center / cover no-repeat;
 }
 .launcher-mode aside {background: transparent;color:#fff;text-shadow:0 2px 8px #000}
 .launcher-mode aside h2 {font-size:24px;letter-spacing:.03em}

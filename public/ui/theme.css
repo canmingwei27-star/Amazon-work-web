@@ -133,7 +133,7 @@ pre{color:var(--d-ink-2)}
 
 
 html{background:#0a1424;color-scheme:dark}
-body{background:linear-gradient(#08122040,#08122015),url("/mountain-road.jpg") center / cover no-repeat fixed,#0c1626;color:#fff}
+body{background:linear-gradient(#08122040,#08122015),url("/ui/assets/mountain-road.jpg") center / cover no-repeat fixed,#0c1626;color:#fff}
 .sf-side,.app-side{background:transparent;border-right:0;box-shadow:none;text-shadow:0 1px 8px #000;color:#fff}
 .sf-side .sf-brand,.app-side .brand{color:#fff}
 .sf-side .sf-brand small,.sf-side footer,.app-side .brand small,.app-side .side-foot{color:#e2ecfa}
@@ -160,5 +160,5 @@ button:hover,.sf-btn:hover{background:#ffffff2a;border-color:#ffffff55;color:#ff
 @media(max-width:1000px){.sf-side,.app-side{background:transparent;box-shadow:none}}
 
 /* v1.3.16 背景统一：整张山路图贴在 <html> 最底层。 */
-html{background:#0c1626 url("/mountain-road.jpg") center center / cover no-repeat fixed!important;min-height:100%}
+html{background:#0c1626 url("/ui/assets/mountain-road.jpg") center center / cover no-repeat fixed!important;min-height:100%}
 body{background:transparent!important}
