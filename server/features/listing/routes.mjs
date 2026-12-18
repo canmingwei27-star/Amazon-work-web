@@ -1,8 +1,61 @@
 import {readBody, sendJson} from '../../core/http.mjs';
 import {generateListing, listingInput, readListingAttachment, reviseListing} from './generate.mjs';
+import {attachmentBatches} from './attachment-batch.mjs';
 
 export function listingRoutes(aiChat, skillCatalog, listingLibrary) {
   const listingInFlight = new Set();
+
+  async function generate(input, emit = () => {}) {
+    const activeSkill = input.skill ? await skillCatalog.get(input.skill) : await skillCatalog.get('amazon-listing-workflow');
+    if (input.skill && !activeSkill) throw new Error('所选 skill 已不在技能库，请重新选择');
+    emit('generating',input.sku,activeSkill?.name || '内置规则');
+    const draft = await generateListing(aiChat,input,activeSkill,()=>emit('checking',input.sku));
+    return {sku:input.sku,input:{...input,variant:draft.variant,skill:activeSkill?.name || '',
+      skillRevision:activeSkill?.revision || ''},draft};
+  }
+
+  async function streamAttachment(res, body) {
+    const batch = attachmentBatches(body);
+    const parentSku = typeof body.parentSku === 'string' ? body.parentSku.trim() : '';
+    if (parentSku.length > 80 || /[\r\n]/.test(parentSku)) throw new Error('父体 SKU 格式不正确');
+    res.writeHead(200, {'Content-Type':'application/x-ndjson; charset=utf-8','Cache-Control':'no-store','X-Accel-Buffering':'no'});
+    const send = value => {if(!res.destroyed&&!res.writableEnded)res.write(JSON.stringify(value)+'\n');};
+    const records = [];
+    let total = batch.length;
+    for (const item of batch) {
+      if (res.destroyed) break;
+      try {
+        send({type:'progress',stage:'reading',sku:item.label});
+        const input = await readListingAttachment(aiChat,item);
+        if (item.expectedSku && item.expectedSku !== input.sku) throw new Error('识别出的 SKU 与附件标注不一致');
+        if (parentSku && (input.parent ? input.sku !== parentSku : input.sku === parentSku)) {
+          throw new Error('附件的父子体角色与绑定的父体 SKU 冲突');
+        }
+        input.parentSku = input.parent ? '' : parentSku;
+        if (res.destroyed) break;
+        const result = await generate(input,(stage,sku,skill)=>send({type:'progress',stage,sku,skill}));
+        send({type:'draft',result,sourceSku:item.sourceSku});
+        records.push(result);
+      } catch (error) {send({type:'item-error',sku:item.label,message:error.message});}
+    }
+    if (parentSku && records.length === batch.length && records.length > 1 && !records.some(record=>record.input.parent) && !res.destroyed) {
+      total++;
+      try {
+        const base = records[0].input;
+        if (records.some(({input})=>input.market !== base.market || input.language !== base.language)) {
+          throw new Error('子体站点或语言不一致，无法生成共用父体文案');
+        }
+        const facts = '用户确认这些子体属于同一父体。只提取各子体共有的商品事实，不沿用单个子体件数、独有配件或专有适配。\n' +
+          records.map(({sku,draft})=>[sku,draft.variant,draft.main.text,...draft.bullets.map(item=>item.text)].join('\n')).join('\n\n');
+        const parent = listingInput({mode:base.mode,sku:parentSku,parent:true,market:base.market,language:base.language,skill:base.skill,facts});
+        const result = await generate(parent,(stage,sku,skill)=>send({type:'progress',stage,sku,skill}));
+        records.push(result);
+        send({type:'draft',result});
+      } catch (error) {send({type:'item-error',sku:parentSku,message:error.message});}
+    }
+    send({type:'done',completed:records.length,total,parentSku});
+    res.end();
+  }
 
   async function handleListing(req, res, user, revise = false) {
     if (req.method !== 'POST') return sendJson(res, 405, {error: '请使用 POST'});
@@ -17,16 +70,15 @@ export function listingRoutes(aiChat, skillCatalog, listingLibrary) {
       }
       let input;
       try {
-        const body = await readBody(req, 128 * 1024);
+        const body = await readBody(req, 512 * 1024);
+        if (body?.attachment && String(req.headers.accept).includes('application/x-ndjson')) {
+          return await streamAttachment(res,body.attachment);
+        }
         input = body?.attachment ? await readListingAttachment(aiChat, body.attachment) : listingInput(body);
       }
       catch (error) { return sendJson(res, 400, {error: error.message}); }
       try {
-        const activeSkill = input.skill ? await skillCatalog.get(input.skill) : await skillCatalog.get('amazon-listing-workflow');
-        if (input.skill && !activeSkill) return sendJson(res, 400, {error:'所选 skill 已不在技能库，请重新选择'});
-        const draft = await generateListing(aiChat, input, activeSkill);
-        return sendJson(res, 200, {sku:input.sku, input:{...input, variant:draft.variant,
-          skill:activeSkill?.name || '', skillRevision:activeSkill?.revision || ''}, draft});
+        return sendJson(res,200,await generate(input));
       } catch (error) {
         return sendJson(res, 502, {error: error.message});
       }

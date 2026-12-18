@@ -2,6 +2,10 @@
 
 开发任务先读[系统规范](development/SYSTEM.md)，再打开下表对应的模块说明。**例如修改 listing，只读系统规范和 [listing 模块](development/features/listing/README.md)**。涉及基础 UI、存储、AI 或其他系统服务的改动，再按需打开对应文档。
 
+## 索引更新规则
+
+新增功能、子模块或页面入口时，同一次提交更新下方的**目录树**、**按需打开表**和对应模块说明。移动、改名或移除功能时，同步修正目录、名称和链接。已有功能的内部改动只更新受影响的模块说明，目录结构或文档入口发生变化时才调整索引。
+
 ```text
 docs/
 ├─ DEVELOPMENT.md              开发根索引
@@ -15,7 +19,7 @@ docs/
 │  │  ├─ updates/               版本、更新助手和发布
 │  │  └─ skills/                skll 技能管理
 │  └─ features/
-│     ├─ listing/               附件生成、填写信息生成、listing库
+│     ├─ listing/               附件批量生成与变体绑定、填写信息生成、listing库
 │     └─ automotive/            OE录入、OE查询、SKU录入
 └─ REBUILD.md                   全新环境复刻
 ```
@@ -23,7 +27,7 @@ docs/
 | 改动范围 | 按需打开 |
 |---|---|
 | 基础界面、导航、卡片 | [基础 UI](development/ui/README.md) |
-| Listing 生成、预览、库 | [listing](development/features/listing/README.md) |
+| Listing 附件批量生成、实时状态、资料更正、变体绑定、填写生成和库 | [listing](development/features/listing/README.md) |
 | OE、汽配 SKU | [汽配](development/features/automotive/README.md) |
 | MySQL、本地持久化 | [存储](development/system/storage/README.md) |
 | 模型、密钥、对话接口 | [AI 接入](development/system/ai/README.md) |

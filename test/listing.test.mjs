@@ -2,8 +2,23 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {generateListing, listingInput, readListingAttachment, reviseListing, validateListing} from '../server/features/listing/generate.mjs';
 import {ListingLibrary} from '../server/features/listing/library/store.mjs';
+import {attachmentBatches} from '../server/features/listing/attachment-batch.mjs';
+import {listingRoutes} from '../server/features/listing/routes.mjs';
 
 const pair = (text = 'Sample product') => ({text, zh: '示例'});
+
+test('多附件按 SKU 分组并共享补充资料，更正只作用于指定 SKU', () => {
+  const files = [{facts:'SKU: KIT-A\nFirst',backendOe:['123456']},
+    {facts:'SKU: KIT-B\nSecond'},{facts:'共有型号资料'},{facts:'SKU: KIT-A\nSupplement'}];
+  const [a,b] = attachmentBatches({files,corrections:[{sku:'KIT-A',text:'更正 A'}]});
+  assert.equal(a.sourceSku,'KIT-A');
+  assert.match(a.facts,/Supplement/);
+  assert.match(a.facts,/更正 A/);
+  assert.deepEqual(a.backendOe,['123456']);
+  assert.equal(b.expectedSku,'KIT-B');
+  assert.match(b.facts,/共有型号资料/);
+  assert.doesNotMatch(b.facts,/更正 A/);
+});
 const entry = (extra = {}) => listingInput({mode:'automotive_oe', market:'US', language:'en-US', sku:'SAMPLE', facts:'Example', ...extra});
 function sample(parent = false) {
   return {main:pair('A'.repeat(75)), subtitle:pair('B'.repeat(125)),
@@ -34,6 +49,26 @@ test('父体只返回共用文案', () => {
   const result = validateListing(sample(true), entry({parent:true}));
   assert.equal(result.st, '');
   assert.equal(result.images.length, 0);
+});
+
+test('附件流依次报告阶段，并交付绑定父体及两份子体', async () => {
+  const ai = {async complete(_,body) {
+    if (body.startsWith('SKU:')) return {reply:JSON.stringify({sku:body.slice(5),market:'US',language:'en-US'})};
+    const input = JSON.parse(body);
+    return {reply:JSON.stringify({...sample(input.parent),variant:input.parent?'':'8-Piece Kit'})};
+  }};
+  const {handleListing} = listingRoutes(ai,{get:async()=>({name:'amazon-listing-workflow'})},null);
+  const body = {attachment:{parentSku:'ROOT',files:[{facts:'SKU: A'},{facts:'SKU: B'}]}};
+  const req = {method:'POST',headers:{accept:'application/x-ndjson'},
+    async *[Symbol.asyncIterator](){yield JSON.stringify(body);}};
+  const events = [];
+  const res = {writeHead(status){assert.equal(status,200);},
+    write(line){events.push(JSON.parse(line));},end(){}};
+  await handleListing(req,res,{id:'test'});
+  const drafts = events.filter(item=>item.type==='draft').map(item=>item.result.input);
+  assert.deepEqual(drafts.map(({sku,parentSku})=>[sku,parentSku]),[['A','ROOT'],['B','ROOT'],['ROOT','']]);
+  assert.deepEqual(events.slice(0,3).map(event=>event.stage),['reading','generating','checking']);
+  assert.equal(events.at(-1).completed,3);
 });
 
 test('附件使用提取信息，所选技能参与生成，短变体和后台件号可持久化', async () => {

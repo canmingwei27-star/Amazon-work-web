@@ -1,1 +1,20 @@
-<div id="listing-attachment-input" hidden><h3>上传附件</h3><input id="listing-import" type="file" accept=".docx,.xlsx,.csv,.tsv,.txt"><button id="listing-upload-generate" type="button" disabled>上传并生成</button><dl id="listing-attachment-meta"></dl><p id="listing-upload-status" role="status"></p></div>
+<div id="listing-attachment-input" hidden>
+  <h3>上传附件</h3>
+  <input id="listing-import" type="file" accept=".docx,.xlsx,.csv,.tsv,.txt" multiple aria-label="选择附件">
+  <ul id="listing-attachment-files" aria-label="待发送附件"></ul>
+  <div class="listing-actions">
+    <button id="listing-upload-generate" type="button" disabled>发送附件并生成</button>
+    <button id="listing-bind-variants" type="button" aria-expanded="false" aria-controls="listing-parent-binding">绑定变体</button>
+  </div>
+  <label id="listing-parent-binding" hidden>父体 SKU<input id="listing-parent-sku" maxlength="80" placeholder="输入父体 SKU"></label>
+  <dl id="listing-attachment-meta"></dl>
+  <div class="listing-attachment-conversation">
+    <h3>生成对话</h3>
+    <div id="listing-attachment-log" role="log" aria-live="polite"><p>发送附件后，可在这里查看处理进度。</p></div>
+    <p id="listing-upload-status" role="status"></p>
+    <form id="listing-attachment-correction">
+      <label>补充或更正资料<textarea id="listing-correction-text" maxlength="2000" rows="2" placeholder="例如：9 件套另含一个进气空气控制阀"></textarea></label>
+      <div class="listing-actions"><button type="submit" disabled>发送更正并重新生成</button><button id="listing-attachment-edit" type="button" hidden>修改文案</button></div>
+    </form>
+  </div>
+</div>

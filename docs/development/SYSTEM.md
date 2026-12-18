@@ -8,7 +8,8 @@
 - 前端写请求通过 `public/ui/api.js` 的 `apiFetch` 携带 CSRF。鉴权在服务端完成，页面按钮显隐只反映权限。外部文本用 `textContent` 渲染。
 - 需要持久化时复用 `JsonStore`。盘上文件名和存储键是数据契约，改动前检查旧记录与可重试行为。测试使用独立数据目录和虚构数据。
 - 新业务模块采用「左侧主入口 → 二级菜单 → 子功能」。代码分别置于 `public/features/<模块>/` 和 `server/features/<模块>/`；子页面有独立子目录。菜单复用工作台卡片样式，工作台按需提供快捷方式。
-- 平行的模块说明放在 `docs/development/features/<模块>/README.md`，系统服务说明放在 `docs/development/system/<服务>/README.md`。新增入口更新索引。普通修改更新受影响的模块说明。
+- 平行的模块说明放在 `docs/development/features/<模块>/README.md`，系统服务说明放在 `docs/development/system/<服务>/README.md`。新增功能、子模块或入口时，在同一次提交更新开发索引的目录树、按需打开表及对应模块说明；移动、改名或删减时同步修正。已有功能内部调整只更新受影响的说明。
+- 用户请求界面预览时，默认交付效果图。需要交互原型或可访问的预览网页时，按用户明确要求提供。
 
 ## 验证和发布
 

@@ -1,6 +1,7 @@
-export const APP_VERSION='1.6.0';
+export const APP_VERSION='1.7.0';
 
 export const RELEASES=Object.freeze({
+ '1.7.0':'Listing 多附件批量生成、实时状态、资料更正和父子体绑定',
  '1.6.0':'新增汽配 OE 录入、查询及 SKU 关联，开发手册按模块拆分',
  '1.5.2':'整理 Listing 二级菜单目录，优化技能选择面板',
  '1.5.1':'拆分基础界面、系统模块和 Listing，修复附件页布局及技能选择',

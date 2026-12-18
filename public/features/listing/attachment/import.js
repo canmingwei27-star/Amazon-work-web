@@ -143,37 +143,126 @@
     return serializeRows(rows);
   }
 
-  input.onchange = () => { upload.disabled = !input.files.length; };
-  upload.onclick = async () => {
-    const file = input.files[0];
-    if (!file) return;
-    upload.disabled = true;
-    status.textContent = '正在读取 ' + file.name + '…';
-    try {
-      const extension = file.name.split('.').at(-1).toLowerCase();
-      if (!['docx', 'xlsx', 'csv', 'tsv', 'txt'].includes(extension)) {
-        throw new Error('请上传 DOCX、XLSX、CSV、TSV 或 TXT 附件');
-      }
-      const lines = (extension === 'docx' ? await readDocument(file) : extension === 'xlsx'
-        ? await readWorkbook(file) : await readTextTable(file, extension)).filter(line => line.trim());
-      const facts = lines.join('\n');
-      if (!facts || facts.length > 14000) throw new Error('文件内容为空或超过 14,000 字限制');
-      const marker = lines.findIndex(line => /^这\s*[0-9]+\s*个\s*仅用于后台搜索词[。.]?$/.test(line));
-      const count = marker < 0 ? 0 : Number(lines[marker].match(/[0-9]+/)[0]);
-      const refs = count > 0 && count <= marker ? lines.slice(marker - count, marker) : [];
-      const identified = refs.length && refs.every(line => /^[A-Za-z0-9][A-Za-z0-9.-]{2,39}$/.test(line));
-      const explicit = lines.find(line => /^(?:后台专用\s*OE|后台搜索词)\s*[:：]/i.test(line));
-      const explicitRefs = explicit?.replace(/^[^:：]+[:：]\s*/, '').split(/[\s,，、]+/).filter(Boolean) || [];
-      const fromFile = identified ? refs : explicitRefs;
-      const backendOe = fromFile.join(' ').length <= 250
-          && fromFile.every(ref => /^[A-Za-z0-9][A-Za-z0-9.-]{2,39}$/.test(ref)) ? fromFile : [];
-      status.textContent = '正在识别附件资料并生成…';
-      await window.generateListingFromAttachment({facts, backendOe});
-      status.textContent = '附件已识别，Listing 预览已生成。';
-    } catch (error) {
-      status.textContent = error instanceof RangeError ? '无法识别文件结构' : error.message;
-    } finally {
-      upload.disabled = !input.files.length;
+  const fileList = document.getElementById('listing-attachment-files');
+  const log = document.getElementById('listing-attachment-log');
+  const correctionForm = document.getElementById('listing-attachment-correction');
+  const correctionField = document.getElementById('listing-correction-text');
+  const correctionButton = correctionForm.querySelector('button[type=submit]');
+  const edit = document.getElementById('listing-attachment-edit');
+  const bind = document.getElementById('listing-bind-variants');
+  const binding = document.getElementById('listing-parent-binding');
+  const parentField = document.getElementById('listing-parent-sku');
+  const corrections = new Map();
+  const sourceSku = new Map();
+  let parsed;
+  let pending = false;
+
+  function add(text,kind='system') {
+    const line = document.createElement('p');
+    line.textContent = text;
+    line.dataset.kind = kind;
+    log.append(line);
+    log.scrollTop = log.scrollHeight;
+  }
+  async function readFile(file) {
+    const extension = file.name.split('.').at(-1).toLowerCase();
+    if (!['docx', 'xlsx', 'csv', 'tsv', 'txt'].includes(extension)) {
+      throw new Error('请上传 DOCX、XLSX、CSV、TSV 或 TXT 附件');
     }
+    const lines = (extension === 'docx' ? await readDocument(file) : extension === 'xlsx'
+      ? await readWorkbook(file) : await readTextTable(file, extension)).filter(line => line.trim());
+    const facts = lines.join('\n');
+    if (!facts || facts.length > 14000) throw new Error('文件内容为空或超过 14,000 字限制');
+    const marker = lines.findIndex(line => /^这\s*[0-9]+\s*个\s*仅用于后台搜索词[。.]?$/.test(line));
+    const count = marker < 0 ? 0 : Number(lines[marker].match(/[0-9]+/)[0]);
+    const refs = count > 0 && count <= marker ? lines.slice(marker - count, marker) : [];
+    const identified = refs.length && refs.every(line => /^[A-Za-z0-9][A-Za-z0-9.-]{2,39}$/.test(line));
+    const explicit = lines.find(line => /^(?:后台专用\s*OE|后台搜索词)\s*[:：]/i.test(line));
+    const explicitRefs = explicit?.replace(/^[^:：]+[:：]\s*/, '').split(/[\s,，、]+/).filter(Boolean) || [];
+    const fromFile = identified ? refs : explicitRefs;
+    const backendOe = fromFile.join(' ').length <= 250
+        && fromFile.every(ref => /^[A-Za-z0-9][A-Za-z0-9.-]{2,39}$/.test(ref)) ? fromFile : [];
+
+    return {name:file.name,facts,backendOe};
+  }
+  bind.onclick = () => {
+    binding.hidden = !binding.hidden;
+    bind.setAttribute('aria-expanded',String(!binding.hidden));
+    if(!binding.hidden)parentField.focus();
+  };
+  document.addEventListener('listing-attachment-selection',event=>{
+    edit.hidden = !event.detail?.sku;
+  });
+  edit.onclick = () => document.getElementById('listing-open-chat').click();
+  input.onchange = () => {
+    parsed = undefined;
+    corrections.clear();
+    sourceSku.clear();
+    correctionButton.disabled = true;
+    upload.disabled = !input.files.length;
+    fileList.replaceChildren(...[...input.files].map(file=>{
+      const item=document.createElement('li');
+      item.textContent=file.name;
+      return item;
+    }));
+  };
+  async function run(correction) {
+    if (pending) return;
+    const parentSku = binding.hidden ? '' : parentField.value.trim();
+    if (!binding.hidden && !parentSku) {status.textContent='请填写父体 SKU';parentField.focus();return;}
+    if (!input.files.length || input.files.length > 8) {status.textContent='请选择 1–8 份附件';return;}
+    pending = true;
+    for(const control of [upload,correctionButton,input,bind,parentField])control.disabled=true;
+    const started = Date.now();
+    let phase = '读取本地附件';
+    const tick = () => {status.textContent=phase+' · '+Math.floor((Date.now()-started)/1000)+' 秒';};
+    const timer = setInterval(tick,1000);
+    tick();
+    try {
+      if (!parsed) {
+        parsed = await Promise.all([...input.files].map(readFile));
+        add('已读取 '+parsed.length+' 份附件');
+      }
+      if (correction) add(correction,'user');
+      const result = await window.generateListingFromAttachment({
+        files:parsed,parentSku,corrections:[...corrections].map(([sku,text])=>({sku,text})),
+      },event=>{
+        if(event.type==='progress'){
+          const names = {reading:'识别附件资料',generating:'按规则生成文案',checking:'校验文案与后台 OE'};
+          phase = names[event.stage] || '处理中';
+          add(phase+' · '+event.sku+(event.skill?' · '+event.skill:''));
+          tick();
+        }
+        if(event.type==='draft'){
+          const {sku,input,draft} = event.result;
+          if(event.sourceSku)sourceSku.set(sku,event.sourceSku);
+          add('预览已就绪 · '+sku+' · '+input.market+' · '+input.language);
+          if(draft.review) add('复查摘要：'+draft.review);
+        }
+        if(event.type==='item-error')add(event.sku+'：'+event.message,'error');
+      });
+      status.textContent = result.completed ? '已生成 '+result.completed+' 份预览，确认后保存。' : '本次未生成预览，请查看上方提示。';
+    } catch(error) {
+      status.textContent = error instanceof RangeError ? '无法识别附件格式' : error.message;
+      add(status.textContent,'error');
+    } finally {
+      clearInterval(timer);
+      pending = false;
+      for(const control of [upload,input,bind,parentField])control.disabled=false;
+      correctionButton.disabled = !parsed;
+    }
+  }
+  upload.onclick = () => run();
+  correctionForm.onsubmit = event => {
+    event.preventDefault();
+    const text = correctionField.value.trim();
+    if (!parsed || !text || pending) return;
+    const selected = window.currentAttachmentSku?.() || '';
+    const sku = sourceSku.get(selected) || selected;
+    const correction = [corrections.get(sku),text].filter(Boolean).join('\n');
+    if (correction.length > 4000) {status.textContent='该 SKU 的更正资料超过 4,000 字符';return;}
+    corrections.set(sku,correction);
+    correctionField.value = '';
+    run(text);
   };
 })();

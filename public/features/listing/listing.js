@@ -8,6 +8,7 @@
   let selected;
   let page = 'menu';
   let generating = false;
+  let attachmentBatch = [];
   let selectedSkill = '';
   const selections = new Map();
   const menu = document.getElementById('listing-menu');
@@ -70,7 +71,7 @@
     const doc = node('article');
     doc.className = 'listing-doc';
     doc.append(node('h2', input.sku + (input.parent ? ' · 父体' : '')));
-    doc.append(node('p', [input.market, input.language, draft.variant || input.variant, input.skill].filter(Boolean).join(' · ')));
+    doc.append(node('p', [input.market, input.language, input.parentSku ? '父体 SKU '+input.parentSku : '',draft.variant || input.variant, input.skill].filter(Boolean).join(' · ')));
     const groups = [];
     function group(label) {
       const panel = node('div');
@@ -133,10 +134,23 @@
     if (!entry) {
       contents.replaceChildren(node('p',page === 'library' ? '选择一个 SKU 查看详情。' : '生成后在这里预览。'));
       files.hidden = true;
+      if(page==='attachment')document.dispatchEvent(new CustomEvent('listing-attachment-selection'));
       return;
     }
     contents.replaceChildren(documentFor(entry, true));
     if (page === 'attachment') {
+      const switcher = node('div');
+      switcher.className = 'listing-batch-switch';
+      for (const sku of orderedAttachmentSkus()) {
+        const item = products.get(sku);
+        const button = node('button',sku+(item.input.parent ? ' · 父体' : ''));
+        button.type = 'button';
+        button.setAttribute('aria-pressed',String(sku===selected));
+        button.onclick=()=>{selected=sku;selections.set(page,sku);render();};
+        switcher.append(button);
+      }
+      if (switcher.children.length>1) contents.prepend(switcher);
+      document.dispatchEvent(new CustomEvent('listing-attachment-selection',{detail:{sku:selected}}));
       const metadata = document.getElementById('listing-attachment-meta');
       metadata.replaceChildren(...[['站点',entry.input.market],['SKU',entry.input.sku],
         ['语言',entry.input.language],['变体名称',entry.draft.variant || entry.input.variant || '—']]
@@ -145,6 +159,7 @@
     files.hidden = false;
     save.disabled = Boolean(products.get(selected).updatedAt);
     save.textContent = save.disabled ? '当前 SKU 已保存' : '保存当前 SKU';
+    document.getElementById('listing-download').textContent = page === 'attachment' && attachmentBatch.length>1 ? '下载本批 Listing' : '下载双语 Listing';
     document.getElementById('listing-download-images').disabled = !products.get(selected).draft.images.length;
   }
   function showMessages() {
@@ -283,8 +298,13 @@
       render();
     }
   };
-  document.getElementById('listing-download').onclick = () =>
-    download('Listing.html', [documentFor(products.get(selected))]);
+  function orderedAttachmentSkus() {
+    return [...attachmentBatch].sort((a,b)=>Number(Boolean(products.get(b)?.input.parent))-Number(Boolean(products.get(a)?.input.parent)));
+  }
+  document.getElementById('listing-download').onclick = () => {
+    const skus = page === 'attachment' && attachmentBatch.length ? orderedAttachmentSkus() : [selected];
+    download('Listing.html',skus.map(sku=>documentFor(products.get(sku))));
+  };
   document.getElementById('listing-download-images').onclick = () => {
     const entry = products.get(selected);
     const doc = node('article');
@@ -326,7 +346,53 @@
     catch (error) {status.textContent = error.message;}
     finally {submit.disabled = false;}
   };
-  window.generateListingFromAttachment = attachment => generate({attachment:{...attachment,skill:selectedSkill}},'attachment');
+  window.currentAttachmentSku = () => page === 'attachment' ? selected : undefined;
+  window.generateListingFromAttachment = async (attachment,onEvent) => {
+    if (generating) throw new Error('正在生成，请等待当前请求结束');
+    generating = true;
+    const received = [];
+    const drafts = workspaceDrafts.get('attachment');
+    let terminal;
+    function receive(event) {
+      if(event.type==='draft'){
+        const {sku,input,draft} = event.result;
+        drafts.set(sku,{input,draft});
+        if(!received.includes(sku))received.push(sku);
+        attachmentBatch=received.slice();
+        const previous=selections.get('attachment');
+        const active=received.includes(previous)?previous:received[0];
+        selections.set('attachment',active);
+        if(page==='attachment'){selected=active;render();}
+      }
+      if(event.type==='done')terminal=event;
+      onEvent(event);
+    }
+    try {
+      const response = await apiFetch('/api/listing/generate',{
+        method:'POST',headers:{'Content-Type':'application/json','Accept':'application/x-ndjson'},
+        body:JSON.stringify({attachment:{...attachment,skill:selectedSkill}}),
+      });
+      if(!response.ok)throw new Error((await response.json()).error || '生成失败');
+      if(!response.headers.get('content-type')?.includes('application/x-ndjson')){
+        const result=await response.json();
+        receive({type:'draft',result});
+        return {completed:1};
+      }
+      const reader=response.body.pipeThrough(new TextDecoderStream()).getReader();
+      let buffer='';
+      for(;;){
+        const {done,value}=await reader.read();
+        if(done)break;
+        buffer+=value;
+        const lines=buffer.split('\n');
+        buffer=lines.pop();
+        for(const line of lines)if(line.trim())receive(JSON.parse(line));
+      }
+      if(buffer.trim())receive(JSON.parse(buffer));
+      if(!terminal)throw new Error('连接中断，已收到的预览仍可查看');
+      return terminal;
+    } finally {generating=false;}
+  };
   settings.addEventListener('toggle',async () => {
     const request = ++skillRequest;
     if (!settings.open) return;

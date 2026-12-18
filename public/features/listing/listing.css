@@ -13,6 +13,19 @@
 #listing-form .listing-wide{min-width:0}
 #listing-attachment-input{display:grid;gap:10px;min-width:0}
 #listing-import{width:100%;min-width:0;max-width:100%;overflow:hidden}
+#listing-attachment-files{margin:0;padding-left:18px;overflow-wrap:anywhere}
+#listing-attachment-files:empty,#listing-attachment-meta:empty{display:none}
+.listing-attachment-conversation{display:grid;gap:10px;margin-top:8px;padding-top:14px;border-top:1px solid #ffffff26}
+#listing-attachment-input .listing-attachment-conversation h3{margin:0}
+#listing-attachment-log{display:grid;gap:7px;max-height:260px;overflow:auto;overscroll-behavior:contain}
+#listing-attachment-log p{margin:0;padding:8px 10px;border-radius:10px;background:#10202c;white-space:pre-wrap;overflow-wrap:anywhere}
+#listing-attachment-log p[data-kind="user"]{background:#45356b}
+#listing-attachment-log p[data-kind="error"]{color:#ffbbb6}
+#listing-panel #listing-attachment-correction{grid-template-columns:minmax(0,1fr);gap:8px;margin:0}
+#listing-panel #listing-correction-text{min-height:70px}
+#listing-upload-status{margin:0}
+.listing-batch-switch{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.listing-batch-switch button[aria-pressed=true]{background:#584486;color:white}
 #listing-attachment-meta{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;margin:0}
 #listing-attachment-meta dd{margin:0;overflow-wrap:anywhere}
 #listing-settings{position:relative;flex:none}
