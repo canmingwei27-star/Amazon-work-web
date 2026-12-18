@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto';
-import {listingInput, validateListing} from './generate.mjs';
+import {listingInput, validateListing} from '../generate.mjs';
 
 const prefix = 'listing-';
 const validName = /^listing-[A-Za-z0-9_-]{43}\.json$/;

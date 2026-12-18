@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {generateListing, listingInput, readListingAttachment, reviseListing, validateListing} from '../server/features/listing/generate.mjs';
-import {ListingLibrary} from '../server/features/listing/library.mjs';
+import {ListingLibrary} from '../server/features/listing/library/store.mjs';
 
 const pair = (text = 'Sample product') => ({text, zh: '示例'});
 const entry = (extra = {}) => listingInput({mode:'automotive_oe', market:'US', language:'en-US', sku:'SAMPLE', facts:'Example', ...extra});

@@ -32,7 +32,11 @@ Amazon-work-web/
 │  │  ├─ ai/                        AI 接入与对话测试
 │  │  ├─ updates/                   系统更新页面和样式
 │  │  └─ skills/                    skll 管理页面和样式
-│  └─ features/listing/             二级菜单、附件导入、生成预览与 listing库
+│  └─ features/listing/             左侧 listing 入口对应的模块根目录
+│     ├─ menu.html                  listing 二级菜单
+│     ├─ attachment/                附件生成、文件解析、skill 设置
+│     ├─ manual/                    填写信息生成
+│     └─ library/                   listing库
 ├─ server/
 │  ├─ core/                         HTTP 工具、页面组装、静态资源白名单
 │  ├─ system/
@@ -41,7 +45,8 @@ Amazon-work-web/
 │  │  ├─ accounts/                  登录、会话及账号路由
 │  │  ├─ updates/                   更新路由、版本信息、更新桥与独立助手实现
 │  │  └─ skills/                    目录、GitHub 同步及技能接口
-│  └─ features/listing/             生成、修订、校验及 SKU 资料库存取
+│  └─ features/listing/             共用生成、修订和校验
+│     └─ library/                   SKU 资料库存取
 ├─ updater/agent.mjs                已安装更新助手使用的兼容入口
 ├─ docs/                            开发与复刻说明
 ├─ test/                            模块、HTTP 和 Docker 测试

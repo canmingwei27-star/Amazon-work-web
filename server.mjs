@@ -17,7 +17,7 @@ import {AiSettings} from './server/system/ai/settings.mjs';
 import {MysqlKv, JsonStore} from './server/system/storage/json-store.mjs';
 import {AiChat} from './server/system/ai/chat.mjs';
 import {SkillCatalog} from './server/system/skills/catalog.mjs';
-import {ListingLibrary} from './server/features/listing/library.mjs';
+import {ListingLibrary} from './server/features/listing/library/store.mjs';
 import {sendJson, sendText, redirect, sameSecret, contentTypeFor} from './server/core/http.mjs';
 
 const csrfToken = randomBytes(32).toString('hex');

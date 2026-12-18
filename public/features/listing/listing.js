@@ -16,7 +16,7 @@
   const preview = document.getElementById('listing-preview');
   const uploadPanel = document.getElementById('listing-attachment-input');
   const settings = document.getElementById('listing-settings');
-  const skillSelect = document.getElementById('listing-skill-select');
+  const skillOptions = document.getElementById('listing-skill-options');
   const skillForm = document.getElementById('listing-skill-form');
   const skillStatus = document.getElementById('listing-skill-status');
   const skillApply = skillForm.querySelector('button');
@@ -330,7 +330,7 @@
   settings.addEventListener('toggle',async () => {
     const request = ++skillRequest;
     if (!settings.open) return;
-    skillSelect.replaceChildren();
+    skillOptions.replaceChildren();
     skillApply.disabled = true;
     skillStatus.textContent = '正在读取 skll 库…';
     try {
@@ -339,24 +339,48 @@
       if (!response.ok) throw new Error(result.error);
       if (request !== skillRequest || !settings.open) return;
       const available = result.items;
-      for (const item of available) {
-        const option = node('option', [item.name,item.purpose].filter(Boolean).join(' · '));
-        option.value = item.name;
-        skillSelect.append(option);
-      }
       const current = selectedSkill || 'amazon-listing-workflow';
-      if (available.some(item => item.name === current)) skillSelect.value = current;
+      for (const item of available) {
+        const option = node('label');
+        option.className = 'listing-skill-option';
+        const radio = node('input');
+        radio.type = 'radio';
+        radio.name = 'skill';
+        radio.value = item.name;
+        radio.required = true;
+        radio.checked = item.name === current;
+        const text = node('span');
+        text.append(node('strong', item.name));
+        if (item.purpose && item.purpose !== item.name) {
+          const purpose = node('small', item.purpose);
+          purpose.title = item.purpose;
+          text.append(purpose);
+        }
+        option.append(radio,text);
+        skillOptions.append(option);
+      }
       skillStatus.textContent = available.length ? '' : 'skll 库暂无技能，请先导入或同步。';
-      skillApply.disabled = !available.length;
+      skillApply.disabled = !skillOptions.querySelector(':checked');
     } catch(error) {
       if (request === skillRequest) skillStatus.textContent = error.message || '无法载入 skill 列表';
     }
   });
+  skillOptions.onchange = () => {skillApply.disabled = !skillOptions.querySelector(':checked');};
+  document.addEventListener('pointerdown', event => {
+    if (settings.open && !settings.contains(event.target)) settings.open = false;
+  });
+  settings.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !settings.open) return;
+    settings.open = false;
+    settings.querySelector('summary').focus();
+  });
   skillForm.onsubmit = event => {
     event.preventDefault();
-    if (!skillSelect.value || skillApply.disabled) return;
-    selectedSkill = skillSelect.value;
+    const name = new FormData(skillForm).get('skill');
+    if (!name || skillApply.disabled) return;
+    selectedSkill = name;
     settings.open = false;
+    settings.querySelector('summary').focus();
     status.textContent = '下一次附件生成调用：' + (selectedSkill || '内置 Listing 规则');
   };
   window.showListingPage = route => {

@@ -6,6 +6,11 @@ const views = {
   ai: 'system/ai/view.html',
   launcher: 'ui/workbench.html',
   listing: 'features/listing/view.html',
+  'listing-menu': 'features/listing/menu.html',
+  'listing-settings': 'features/listing/attachment/settings.html',
+  'listing-attachment': 'features/listing/attachment/view.html',
+  'listing-manual': 'features/listing/manual/view.html',
+  'listing-library': 'features/listing/library/view.html',
   skills: 'system/skills/view.html',
   updates: 'system/updates/view.html',
 };
@@ -16,9 +21,13 @@ export async function renderWorkbench() {
     ...Object.values(views).map(path => readFile(new URL(path, root), 'utf8')),
   ]);
   const content = Object.fromEntries(Object.keys(views).map((name, index) => [name, parts[index]]));
-  content.accounts = content.accounts.replace('<!-- view:ai -->', () => content.ai);
-  return shell.replace(/<!-- view:(\w+) -->/g, (_, name) => {
-    if (!Object.hasOwn(content, name)) throw new Error('Unknown page fragment: ' + name);
-    return content[name];
-  });
+  function render(text, ancestors = []) {
+    return text.replace(/<!-- view:([\w-]+) -->/g, (_, name) => {
+      if (!Object.hasOwn(content, name) || ancestors.includes(name)) {
+        throw new Error('Invalid page fragment: ' + name);
+      }
+      return render(content[name], [...ancestors, name]);
+    });
+  }
+  return render(shell);
 }
