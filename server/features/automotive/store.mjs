@@ -15,9 +15,19 @@ export class AutomotiveStore {
   constructor(store) {
     this.store = store;
     this.export = store?.dir ? new AutomotiveExport(store.dir) : null;
+    this.mutations = Promise.resolve();
   }
-  async getImage(oe) {
-    const entry = await this.store.readJson(key('oe',lookup(oeNumber(oe))));
+  mutate(action) {
+    const job = this.mutations.then(action);
+    this.mutations = job.catch(()=>{});
+    return job;
+  }
+  async getImage(value, kind = 'oe') {
+    const identifier = kind === 'oe' ? lookup(oeNumber(value)) : field(value,'SKU',80,true);
+    const entry = await this.store.readJson(key(kind,identifier));
+    return this.readImage(entry);
+  }
+  async readImage(entry) {
     if (!entry) return null;
     if (entry.imageKey) return (await this.store.readJson(entry.imageKey))?.data ?? null;
     return entry.image ?? null;
@@ -25,10 +35,6 @@ export class AutomotiveStore {
   async saveOE(input) {
     const oe = oeNumber(input?.oe);
     const id = key('oe',lookup(oe));
-    const image = input.image;
-    if (image != null && (typeof image !== 'string' || image.length > 2796230 || !/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(image))) {
-      throw new Error('图片须为 PNG、JPEG 或 WebP，最多 2 MB');
-    }
     const entry = {
       oe, name:field(input?.name,'零件名称',120,true),
       fitment:field(input?.fitment,'适配资料',12000),
@@ -36,6 +42,14 @@ export class AutomotiveStore {
       launchCycle:field(input?.launchCycle,'上架周期',60),
       notes:field(input?.notes,'备注',2000), updatedAt:new Date().toISOString(),
     };
+    await this.saveRecord('oe',id,entry,input.image);
+    return this.summary(entry);
+  }
+  async saveRecord(kind,id,entry,image) {
+    const label = kind === 'oe' ? 'OE' : 'SKU';
+    if (image != null && (typeof image !== 'string' || image.length > 2796230 || !/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(image))) {
+      throw new Error('图片须为 PNG、JPEG 或 WebP，最多 2 MB');
+    }
     const previous = image === undefined ? await this.store.readJson(id) : null;
     const data = image ?? (image === undefined ? previous?.image : null);
     entry.imageKey = previous?.imageKey ?? null;
@@ -47,31 +61,49 @@ export class AutomotiveStore {
     await this.store.writeJson(id,entry);
     if (this.export) {
       try {
-        const photo = data ?? (entry.imageKey ? (await this.store.readJson(entry.imageKey))?.data : null);
-        await this.export.write('oe',id.slice(8,-5),entry,photo);
+        const photo = data ?? await this.readImage(entry);
+        await this.export.write(kind,id.slice(('auto-'+kind+'-').length,-5),entry,photo);
       } catch {
-        throw new Error('OE 已保存，但台账或图片文件生成失败，可重新保存以重试');
+        throw new Error(label+' 已保存，但台账或图片文件生成失败，可重新保存以重试');
       }
     }
-    return this.summary(entry);
   }
   summary(entry) {
     const {image,imageKey,...metadata} = entry;
     return {...metadata,hasImage:Boolean(image || imageKey)};
   }
-  async searchOE(query) {
-    const term = lookup(oeNumber(query));
+  async searchOE(query,page = 1) {
+    const term = query?.trim() ? lookup(oeNumber(query)) : '';
     const exactKey = key('oe',term);
     const exact = await this.store.readJson(exactKey);
     const keys = (await this.store.namesStartingWith(prefix)).filter(name => /^auto-oe-[A-Za-z0-9_-]{43}\.json$/.test(name) && name !== exactKey);
     const matches = [];
     for (let i=0; i<keys.length; i+=20) {
       const batch = await Promise.all(keys.slice(i,i+20).map(name => this.store.readJson(name)));
-      matches.push(...batch.filter(item => item && [item.oe,item.name].some(text=>lookup(text).includes(term))).map(item=>this.summary(item)));
+      matches.push(...batch.filter(item => item && !item.deleted && [item.oe,item.name].some(text=>lookup(text).includes(term))).map(item=>this.summary(item)));
     }
     matches.sort((a,b)=>a.oe.localeCompare(b.oe));
-    if (exact) matches.unshift(this.summary(exact));
-    return {items:matches.slice(0,30),total:matches.length};
+    if (exact && !exact.deleted) matches.unshift(this.summary(exact));
+    return {items:matches.slice((page-1)*30,page*30),total:matches.length};
+  }
+  async deleteOE(value) {
+    const oe = lookup(oeNumber(value));
+    const id = key('oe',oe);
+    const current = await this.store.readJson(id);
+    if(!current)return;
+    const skus = await this.store.namesStartingWith('auto-sku-');
+    for(const skuKey of skus.filter(name=>/^auto-sku-[A-Za-z0-9_-]{43}\.json$/.test(name))) {
+      const sku = await this.store.readJson(skuKey);
+      if(sku?.oeList.some(part=>lookup(part)===oe) || sku?.backendOe?.some(part=>lookup(part)===oe)) {
+        throw new Error('该 OE 已关联 SKU '+sku.sku+'，请先解除关联');
+      }
+    }
+    // A tombstone also masks older local copies when MySQL is enabled.
+    if(!current.deleted)await this.store.writeJson(id,{deleted:true});
+    if(this.export) {
+      try {await this.export.write('oe',id.slice(8,-5),null);}
+      catch {throw new Error('OE 已删除，但台账刷新失败，请重试删除');}
+    }
   }
   async saveSku(input) {
     const sku = field(input?.sku,'SKU',80,true);
@@ -87,7 +119,7 @@ export class AutomotiveStore {
     const ids=[...parts.keys()];
     if (!ids.length || ids.length > 30) throw new Error('每个 SKU 须关联 1–30 个 OE');
     const links = await Promise.all(ids.map(id=>this.store.readJson(key('oe',id))));
-    const missing = ids.filter((_,i)=>!links[i]);
+    const missing = ids.filter((_,i)=>!links[i] || links[i].deleted);
     if (missing.length) throw new Error('请先录入这些 OE：' + missing.join('、'));
     const main = [...new Set(field(input?.mainOe,'主配件',2400).split(/[\s,，、;；]+/).filter(Boolean).map(lookup))];
     const backend = [...new Set(field(input?.backendOe,'后台专用 OE',2400).split(/[\s,，、;；]+/).filter(Boolean))];
@@ -97,17 +129,13 @@ export class AutomotiveStore {
       parts:links.map(item=>({oe:item.oe,quantity:parts.get(lookup(item.oe)),main:main.includes(lookup(item.oe))})),backendOe:backend,
       notes:field(input?.notes,'备注',2000),updatedAt:new Date().toISOString()};
     const id=key('sku',sku);
-    await this.store.writeJson(id,entry);
-    if (this.export) {
-      try {await this.export.write('sku',id.slice(9,-5),entry);}
-      catch {throw new Error('SKU 已保存，但台账生成失败，可重新保存以重试');}
-    }
-    return {...entry,common:commonFitment(links)};
+    await this.saveRecord('sku',id,entry,input.image);
+    return {...this.summary(entry),common:commonFitment(links)};
   }
   async getSku(sku) {
     const record = await this.store.readJson(key('sku',field(sku,'SKU',80,true)));
     if(!record)return null;
     const links=await Promise.all(record.oeList.map(oe=>this.store.readJson(key('oe',lookup(oe)))));
-    return {...record,common:commonFitment(links.map((item,index)=>item||{oe:record.oeList[index],fitment:''}))};
+    return {...this.summary(record),common:commonFitment(links.map((item,index)=>item||{oe:record.oeList[index],fitment:''}))};
   }
 }

@@ -1,4 +1,4 @@
-import {mkdir,readdir,readFile,rename,writeFile} from 'node:fs/promises';
+import {mkdir,readdir,readFile,rename,rm,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 
 const csv = value => {
@@ -19,6 +19,11 @@ export class AutomotiveExport {
     const job = this.queue.then(async()=>{
       if(!['oe','sku'].includes(kind)||!/^[A-Za-z0-9_-]{43}$/.test(id))throw new Error('汽配存储键无效');
       const recordsDir = join(this.root,kind,id);
+      if (!record) {
+        await rm(recordsDir,{recursive:true,force:true});
+        await this.rebuild();
+        return;
+      }
       await mkdir(recordsDir,{recursive:true});
       const {image,...metadata} = record;
       const photo = typeof imageData === 'string' && /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(imageData);
@@ -28,6 +33,13 @@ export class AutomotiveExport {
         metadata.imageFile=[kind,id,filename].join('/');
       }
       await this.replace(join(recordsDir,'record.json'),JSON.stringify(metadata,null,2)+'\n');
+      await this.rebuild();
+    });
+    this.queue = job.catch(()=>{});
+    return job;
+  }
+
+  async rebuild() {
       const rows = [headers];
       const oeRows = [];
       for(const type of ['oe','sku']){
@@ -51,9 +63,6 @@ export class AutomotiveExport {
         return '<tr><td>'+image+'</td>'+[oe.oe,oe.name,oe.notes,oe.series,oe.launchCycle,oe.fitment].map(value=>'<td>'+esc(value)+'</td>').join('')+'</tr>';
       }).join('');
       await this.replace(join(this.root,'oe-catalog.html'),'<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>OE 台账</title><style>body{margin:16px;font:15px system-ui}table{width:100%;border-collapse:collapse}th,td{border:1px solid #d0d7df;padding:8px;white-space:pre-wrap;overflow-wrap:anywhere}th{background:#ffc000;text-align:center}td:first-child{width:164px;text-align:center}td:nth-child(2){white-space:nowrap}img{width:146px;height:96px;object-fit:contain}</style><table><thead><tr>'+columns.map(label=>'<th>'+label+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table></html>');
-    });
-    this.queue = job.catch(()=>{});
-    return job;
   }
 
   async replace(file,data) {

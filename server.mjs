@@ -106,7 +106,7 @@ async function handle(req, res) {
   if (url.pathname === '/api/listing/revise') return handleListing(req, res, user, true);
   if (url.pathname === '/api/listing/library') return handleListingLibrary(req, res, url);
   if (url.pathname === '/api/skills') return handleSkills(req, res, url, user);
-  if (['/api/automotive/oe','/api/automotive/sku','/api/automotive/oe/fitment','/api/automotive/oe/image'].includes(url.pathname)) return handleAutomotive(req,res,url);
+  if (['/api/automotive/oe','/api/automotive/sku','/api/automotive/oe/fitment','/api/automotive/oe/image','/api/automotive/sku/image'].includes(url.pathname)) return handleAutomotive(req,res,url);
   if (req.method !== 'GET') return sendJson(res, 405, {error: '仅支持读取'});
   if (url.pathname === '/api/status') return sendJson(res, 200, {version: APP_VERSION, authentication: true, user, csrfToken});
 

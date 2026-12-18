@@ -6,12 +6,13 @@
 .automotive-page textarea{min-height:80px;resize:vertical}
 .automotive-wide{grid-column:1/-1}
 .automotive-actions{display:flex;flex-wrap:wrap;gap:8px}
-#oe-image-box{display:grid;gap:7px;min-width:0;padding:12px;border:1px dashed #a995d780;border-radius:12px;background:#161f30}
-#oe-image-box:focus{outline:2px solid #a995d7}
-#oe-image-preview{max-width:100%;max-height:160px;object-fit:contain}
+:is(#oe-image-box,#sku-image-box){display:grid;gap:7px;min-width:0;padding:12px;border:1px dashed #a995d780;border-radius:12px;background:#161f30}
+:is(#oe-image-box,#sku-image-box):focus{outline:2px solid #a995d7}
+:is(#oe-image-preview,#sku-image-preview){max-width:100%;max-height:160px;object-fit:contain}
 #oe-fitment-skill{width:min(270px,100%)}
 .automotive-page [role="status"]{margin:0;overflow-wrap:anywhere}
 .automotive-page [role="status"]:empty{display:none}
-#automotive-oe-results article{margin-top:12px;border:1px solid #ffffff28;border-radius:12px;padding:14px}
-#automotive-oe-results p{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0}
-#automotive-oe-results img{display:block;max-width:100%;max-height:220px;margin-top:8px;object-fit:contain}
+:is(#automotive-oe-results,#automotive-oe-saved) article{margin-top:12px;border:1px solid #ffffff28;border-radius:12px;padding:14px}
+:is(#automotive-oe-results,#automotive-oe-saved) p{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0}
+:is(#automotive-oe-results,#automotive-oe-saved) img{display:block;max-width:100%;max-height:220px;margin-top:8px;object-fit:contain}
+:is(#automotive-oe-results,#automotive-oe-saved) .automotive-actions,#automotive-oe-pages{margin-top:10px}

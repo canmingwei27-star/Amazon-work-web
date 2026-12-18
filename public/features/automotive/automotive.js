@@ -5,6 +5,10 @@
     menu.hidden = pages.some(page=>page.dataset.automotivePage===route);
     for(const page of pages) page.hidden = page.dataset.automotivePage!==route;
     if(route==='oe-entry')loadFitmentSkills();
+    if(route==='oe-search') {
+      loadSavedOE();
+      if(search.form.elements.q.value.trim())search.form.requestSubmit();
+    }
   };
   async function request(endpoint,query,body) {
     const suffix = query ? '?' + new URLSearchParams(query) : '';
@@ -33,19 +37,17 @@
     return {form,execute};
   }
   const entry = handler('automotive-oe-entry',async input => {
-    const image = fitmentImage;
+    const image = await oePhoto.value();
     const saved = await request('oe',null,{...input,image});
-    if (fitmentImage === image) resetImage(undefined);
+    oePhoto.restore(saved.oe,saved.hasImage);
+    if(entry.form.elements.oe.readOnly)closeOEEditor();
     return '已保存 OE '+saved.oe;
   });
-  const box=document.getElementById('oe-image-box');
-  const fileInput=document.getElementById('oe-image-file');
-  const preview=document.getElementById('oe-image-preview');
-  const clear=document.getElementById('oe-image-clear');
+  const oePhoto = imageInput('oe',entry.form);
   const skill=document.getElementById('oe-fitment-skill');
   const process=document.getElementById('oe-fitment-process');
   const entryStatus=entry.form.querySelector('[role=status]');
-  let fitmentImage, skillsRequest=0, imageRequest=0;
+  let skillsRequest=0;
   async function loadFitmentSkills(){
     const id=++skillsRequest;
     try{
@@ -62,36 +64,63 @@
       if(!result.items.length)entryStatus.textContent='请先在 skll 库导入技能。';
     }catch(error){if(id===skillsRequest)entryStatus.textContent=error.message;}
   }
-  function useImage(file){
-    if(!file)return;
-    if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>2*1024*1024){
-      entryStatus.textContent='请选择不超过 2 MB 的 PNG、JPEG 或 WebP 图片。';return;
+  function imageInput(kind,form) {
+    const box=document.getElementById(kind+'-image-box');
+    const fileInput=document.getElementById(kind+'-image-file');
+    const preview=document.getElementById(kind+'-image-preview');
+    const clear=document.getElementById(kind+'-image-clear');
+    const status=form.querySelector('[role=status]');
+    const field=form.elements[kind];
+    let current, pending;
+    function show(src,canClear=Boolean(src)) {
+      if(src)preview.src=src;
+      else preview.removeAttribute('src');
+      preview.hidden=!src;
+      clear.hidden=!canClear;
     }
-    const id=++imageRequest;
-    const reader=new FileReader();
-    reader.onload=()=>{
-      if(id!==imageRequest)return;
-      fitmentImage=reader.result;
-      preview.src=fitmentImage;
-      preview.hidden=clear.hidden=false;
-      entryStatus.textContent='图片已就绪，将随 OE 记录保存。';
+    function restore(identifier,hasImage) {
+      pending=undefined;
+      current=undefined;
+      fileInput.value='';
+      show(hasImage ? '/api/automotive/'+kind+'/image?'+new URLSearchParams({[kind]:identifier,t:Date.now()}) : '');
+    }
+    function useImage(file) {
+      if(!file)return;
+      if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>2*1024*1024) {
+        status.textContent='请选择不超过 2 MB 的 PNG、JPEG 或 WebP 图片。';
+        return;
+      }
+      const reader=new FileReader();
+      const task=new Promise((resolve,reject)=>{
+        reader.onload=()=>resolve(reader.result);
+        reader.onerror=()=>reject(new Error('无法读取图片。'));
+      });
+      pending=task;
+      task.then(data=>{
+        if(pending!==task)return;
+        current=data;
+        show(data);
+        status.textContent='图片已就绪，将随 '+kind.toUpperCase()+' 记录保存。';
+      },error=>{if(pending===task)status.textContent=error.message;});
+      reader.readAsDataURL(file);
+    }
+    box.onpaste=event=>{
+      const file=[...event.clipboardData.files].find(item=>item.type.startsWith('image/'));
+      if(file){event.preventDefault();useImage(file);}
     };
-    reader.onerror=()=>{if(id===imageRequest)entryStatus.textContent='无法读取图片。';};
-    reader.readAsDataURL(file);
+    fileInput.onchange=()=>useImage(fileInput.files[0]);
+    clear.onclick=()=>{
+      pending=undefined;
+      current=null;
+      fileInput.value='';
+      show('',true);
+      status.textContent='保存后移除图片。';
+    };
+    field.addEventListener('input',()=>{
+      if(current===undefined&&!pending)show('');
+    });
+    return {value:async()=>pending ? await pending : current,restore};
   }
-  box.onpaste=event=>{
-    const image=[...event.clipboardData.files].find(file=>file.type.startsWith('image/'));
-    if(image){event.preventDefault();useImage(image);}
-  };
-  fileInput.onchange=()=>useImage(fileInput.files[0]);
-  function resetImage(value){
-    imageRequest++;
-    fitmentImage=value;
-    preview.removeAttribute('src');
-    preview.hidden=clear.hidden=true;
-    fileInput.value='';
-  }
-  clear.onclick=()=>resetImage(null);
   process.onclick=()=>entry.execute(async(input,form)=>{
     if(!skill.value)throw new Error('请先选择适配整理 skill');
     const result=await request('oe/fitment',null,{oe:input.oe,fitment:input.fitment,skill:skill.value});
@@ -99,10 +128,46 @@
     form.elements.fitment.value=result.fitment;
     return '已用 '+result.skill+' 整理，请核对后保存。';
   });
-  handler('automotive-oe-search',async input => {
+  const cancelEdit=document.getElementById('automotive-oe-cancel');
+  function closeOEEditor() {
+    entry.form.reset();
+    entry.form.elements.oe.readOnly=false;
+    cancelEdit.hidden=true;
+    oePhoto.restore('',false);
+    location.hash='#automotive/oe-search';
+  }
+  cancelEdit.onclick=closeOEEditor;
+  const savedStatus=document.getElementById('automotive-oe-saved-status');
+  const previousOE=document.getElementById('automotive-oe-prev');
+  const nextOE=document.getElementById('automotive-oe-next');
+  let savedPage=1, savedRequest=0;
+  previousOE.onclick=()=>loadSavedOE(savedPage-1);
+  nextOE.onclick=()=>loadSavedOE(savedPage+1);
+  async function loadSavedOE(page=savedPage) {
+    const id=++savedRequest;
+    try {
+      const {items,total}=await request('oe',{page});
+      if(id!==savedRequest)return;
+      if(!items.length && page>1)return loadSavedOE(page-1);
+      savedPage=page;
+      renderOE(document.getElementById('automotive-oe-saved'),items);
+      savedStatus.textContent=total?'共 '+total+' 条 · 第 '+page+' 页':'暂无已保存的 OE';
+      document.getElementById('automotive-oe-pages').hidden=total<=30;
+      previousOE.disabled=page===1;
+      nextOE.disabled=total<=page*30;
+    } catch(error) {
+      if(id===savedRequest)savedStatus.textContent=error.message;
+    }
+  }
+  const search = handler('automotive-oe-search',async input => {
     const results = document.getElementById('automotive-oe-results');
     results.replaceChildren();
     const {items,total} = await request('oe',{q:input.q});
+    renderOE(results,items);
+    return total ? '找到 '+total+' 条'+(total>items.length?'，显示前 '+items.length+' 条':'') : '未找到匹配的 OE';
+  });
+  function renderOE(results,items) {
+    results.replaceChildren();
     for(const item of items){
       const article=document.createElement('article');
       const title=document.createElement('strong');
@@ -121,10 +186,43 @@
         paragraph.textContent=text;
         article.append(paragraph);
       }
+      const actions=document.createElement('div');
+      actions.className='automotive-actions';
+      const edit=document.createElement('button');
+      edit.type='button';
+      edit.textContent='编辑';
+      edit.onclick=()=>{
+        for(const name of ['oe','name','fitment','notes','series','launchCycle']) {
+          entry.form.elements[name].value=item[name]??'';
+        }
+        entry.form.elements.oe.readOnly=true;
+        cancelEdit.hidden=false;
+        entryStatus.textContent='';
+        oePhoto.restore(item.oe,item.hasImage);
+        location.hash='#automotive/oe-entry';
+      };
+      const remove=document.createElement('button');
+      remove.type='button';
+      remove.textContent='删除';
+      remove.onclick=async()=>{
+        if(!window.confirm('删除 OE '+item.oe+'？'))return;
+        remove.disabled=true;
+        try {
+          const response=await apiFetch('/api/automotive/oe?'+new URLSearchParams({oe:item.oe}),{method:'DELETE'});
+          if(!response.ok)throw new Error((await response.json()).error);
+          if(search.form.elements.q.value.trim())search.form.requestSubmit();
+          await loadSavedOE();
+        }catch(error){
+          savedStatus.textContent=error.message;
+        }finally{
+          remove.disabled=false;
+        }
+      };
+      actions.append(edit,remove);
+      article.append(actions);
       results.append(article);
     }
-    return total ? '找到 '+total+' 条'+(total>items.length?'，显示前 '+items.length+' 条':'') : '未找到匹配的 OE';
-  });
+  }
   function showDirectory(record){
     const root=document.getElementById('automotive-sku-directory');
     const parts=record.parts || record.oeList.map(oe=>({oe,quantity:1}));
@@ -163,10 +261,12 @@
     root.replaceChildren(heading,details,list,backend,commonTitle,coverage,common);
   }
   const sku = handler('automotive-sku-entry',async input => {
-    const record=await request('sku',null,input);
+    const record=await request('sku',null,{...input,image:await skuPhoto.value()});
+    skuPhoto.restore(record.sku,record.hasImage);
     showDirectory(record);
     return '已保存 SKU '+record.sku;
   });
+  const skuPhoto = imageInput('sku',sku.form);
   document.getElementById('automotive-sku-load').onclick = () => {
     if(!sku.form.elements.sku.reportValidity())return;
     sku.execute(async (input,form) => {
@@ -176,6 +276,7 @@
       form.elements.mainOe.value=(entry.parts || []).filter(item=>item.main).map(item=>item.oe).join(', ');
       form.elements.backendOe.value=(entry.backendOe || []).join(', ');
       form.elements.notes.value=entry.notes;
+      skuPhoto.restore(entry.sku,entry.hasImage);
       showDirectory(entry);
       return '已读取 SKU '+entry.sku;
     });

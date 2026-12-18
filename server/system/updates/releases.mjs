@@ -1,6 +1,7 @@
-export const APP_VERSION='1.8.0';
+export const APP_VERSION='1.8.1';
 
 export const RELEASES=Object.freeze({
+ '1.8.1':'SKU 图片存储与已保存 OE 的编辑和删除',
  '1.8.0':'汽配车型配对、OE 图片关联及后台图文台账',
  '1.7.0':'Listing 多附件批量生成、实时状态、资料更正和父子体绑定',
  '1.6.0':'新增汽配 OE 录入、查询及 SKU 关联，开发手册按模块拆分',
