@@ -4,10 +4,28 @@
 
 | 子功能 | 路径 | 行为 |
 |---|---|---|
-| OE录入 | `oe-entry/` | 按 OE 号保存原始件号、零件名称、适配资料和备注 |
+| OE录入 | `oe-entry/` | 粘贴图片并随 OE 保存，可单独使用 skll 整理适配文字 |
 | OE查询 | `oe-search/` | 支持按 OE 号或零件名称检索，精确件号优先，最多显示 30 条 |
-| SKU录入 | `sku-entry/` | 保存或读取 SKU 及已录入 OE 的关联 |
+| SKU录入 | `sku-entry/` | 录入 OE 与数量、主配件、后台专用 OE；保存后显示套装目录和共同适配 |
 
 `server/features/automotive/` 负责数据校验与存取。GET/POST `/api/automotive/oe` 查询或保存 OE；GET/POST `/api/automotive/sku` 读取或保存 SKU。OE 查重使用规范化件号，页面保留原始拼写。SKU 保存前核对所有关联 OE 已录入。适配资料保留录入文本。记录使用 `JsonStore`，独立于 listing库。
 
 定向验证：`node --test test/server.test.mjs test/ui-contract.test.mjs`。浏览器核对「OE录入 → OE查询 → SKU录入 → 刷新读取」。
+
+`POST /api/automotive/oe/fitment` 仅发送文字适配资料和所选技能规则，优先选中 `vehicle-fitment-matching`。结果回填资料框。OE 资料保存在 `auto-oe-*`，图片按内容摘要去重保存在 `auto-img-*`，OE 记录引用图片键。启用 MySQL 后二者写入同一数据库的现有键值表。查询只返回 `hasImage`，通过需登录的 `GET /api/automotive/oe/image?oe=...` 单独取图。
+
+旧版内嵌图片仍可读取，重新保存该 OE 时迁移到独立图片记录。写入先保存图片，再更新 OE 引用。覆盖和移除图片时保留旧图片记录，本版本不执行自动清理。
+
+保存时在应用数据卷同步生成后台台账：
+
+```text
+/app/data/automotive/
+├─ oe/<记录键>/     record.json 与该 OE 的图片副本
+├─ sku/<记录键>/    record.json 与配件关联
+├─ records.csv      OE/SKU 数据台账及相对图片路径
+└─ oe-catalog.html  黄色表头的 OE 图文台账，直接显示对应图片
+```
+
+CSV 使用 UTF-8 BOM。使用台账中的相对路径找图，路径相对 `automotive/`。旧记录重新保存后进入台账。数据库保存成功、台账写入失败时，可重试保存补齐。台账目录位于网站应用数据卷，与 MySQL 引擎数据目录分开。
+
+套装共同适配按品牌、车系、车身、底盘及改款、具体车型及版本匹配，再取全部实物 OE 的年份交集。后台专用 OE 不计件、不参与交集。年份行采用七列竖线格式，结束年份可填「开放」。缺少可计算资料时提示补全。

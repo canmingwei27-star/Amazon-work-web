@@ -1,7 +1,9 @@
 <div class="automotive-page" data-automotive-page="sku-entry" hidden><a href="#automotive">← 返回汽配</a><section class="sf-card">
 <h2>SKU录入</h2><form id="automotive-sku-entry">
 <label>SKU<input name="sku" maxlength="80" required></label><label>套装名称<input name="name" maxlength="120"></label>
-<label class="automotive-wide">关联 OE<textarea name="oeList" maxlength="2400" required placeholder="填写已录入的 OE，每行一个或用逗号分隔"></textarea></label>
+<label class="automotive-wide">关联 OE<textarea name="oeList" maxlength="2400" required placeholder="每行一个已录入的 OE，可写 OE*数量；省略数量按 1 件"></textarea></label>
+<label>主配件 OE<input name="mainOe" maxlength="2400" placeholder="多个件号用逗号分隔"></label>
+<label>后台专用 OE<input name="backendOe" maxlength="2400" placeholder="多个件号用逗号分隔"></label>
 <label class="automotive-wide">备注<textarea name="notes" maxlength="2000"></textarea></label>
 <div class="automotive-actions"><button type="submit">保存 SKU</button><button id="automotive-sku-load" type="button">读取已有 SKU</button></div>
-<p role="status" class="automotive-wide"></p></form></section></div>
+<p role="status" class="automotive-wide"></p></form><div id="automotive-sku-directory" aria-live="polite"></div></section></div>

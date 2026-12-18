@@ -1,4 +1,4 @@
-import {test} from 'node:test';import assert from 'node:assert/strict';import {spawn} from 'node:child_process';import {mkdtemp,rm} from 'node:fs/promises';import {tmpdir} from 'node:os';import {join} from 'node:path';
+import {test} from 'node:test';import assert from 'node:assert/strict';import {spawn} from 'node:child_process';import {mkdtemp,readFile,rm} from 'node:fs/promises';import {tmpdir} from 'node:os';import {join} from 'node:path';
 test('HTTP：登录、账号权限、退出与代理下 CSRF',async()=>{
  const dir=await mkdtemp(join(tmpdir(),'sellfox-http-'));const child=spawn(process.execPath,['server.mjs'],{cwd:new URL('../',import.meta.url),env:{...process.env,PORT:'0',DATA_DIR:dir,DASHBOARD_USER:'tester',DASHBOARD_PASSWORD:'test-password',SELLFOX_MCP_KEY:''},stdio:['ignore','pipe','pipe']});
  try{
@@ -8,13 +8,29 @@ test('HTTP：登录、账号权限、退出与代理下 CSRF',async()=>{
  const login=await fetch(base+'/api/auth/login',{method:'POST',headers:tokenHeaders,body:JSON.stringify({username:'tester',password:'test-password'})});assert.equal(login.status,200);const cookie=login.headers.get('set-cookie').split(';')[0];assert(login.headers.get('set-cookie').includes('HttpOnly'));
  const headers={...tokenHeaders,Cookie:cookie};
  const sendAuto = (endpoint,data) => fetch(base+'/api/automotive/'+endpoint,{method:'POST',headers,body:JSON.stringify(data)});
- assert.equal((await sendAuto('oe',{oe:'ABC-001',name:'示例阀',fitment:'示例车型'})).status,200);
+ const photo='data:image/png;base64,AAAA';
+ assert.equal((await sendAuto('oe',{oe:'ABC-001',name:'示例阀',fitment:'示例车型',image:photo})).status,200);
+ assert.equal((await sendAuto('oe',{oe:'ABC-001',name:'示例阀',fitment:'更新车型'})).status,200);
  const oeResult=await (await fetch(base+'/api/automotive/oe?q=abc-001',{headers})).json();
  assert.equal(oeResult.items[0].oe,'ABC-001');
+ assert.equal(oeResult.items[0].hasImage,true);
+ assert.equal(oeResult.items[0].image,undefined);
+ const storedPhoto=await fetch(base+'/api/automotive/oe/image?oe=ABC-001',{headers});
+ assert.equal(storedPhoto.headers.get('content-type'),'image/png');
+ assert.deepEqual(Buffer.from(await storedPhoto.arrayBuffer()),Buffer.from('AAAA','base64'));
  assert.equal((await sendAuto('sku',{sku:'KIT-1',oeList:'MISSING'})).status,400);
  assert.equal((await sendAuto('sku',{sku:'KIT-1',oeList:'abc-001'})).status,200);
  const skuResult=await (await fetch(base+'/api/automotive/sku?sku=KIT-1',{headers})).json();
  assert.deepEqual(skuResult.oeList,['ABC-001']);
+ const csv=await readFile(join(dir,'automotive','records.csv'),'utf8');
+ assert.match(csv,/"OE","ABC-001"/);
+ assert.match(csv,/"SKU","KIT-1"/);
+ const photoPath=csv.match(/"(oe\/[A-Za-z0-9_-]{43}\/auto-img-[A-Za-z0-9_-]{43}\.png)"/)?.[1];
+ assert.ok(photoPath);
+ assert.deepEqual(await readFile(join(dir,'automotive',photoPath)),Buffer.from('AAAA','base64'));
+ const catalog=await readFile(join(dir,'automotive','oe-catalog.html'),'utf8');
+ assert.ok(catalog.includes('<img src="'+photoPath+'" alt="ABC-001">'));
+ assert.ok(catalog.includes('<th>套装系列</th><th>上架周期</th><th>适配车型</th>'));
  assert.equal((await fetch(base+'/api/automotive/oe?q=ABC-001')).status,401);
  for(const p of ['/','/api.js','/style.css','/launcher.css','/launcher.js','/accounts.js','/updates.js','/motion.js','/table-scroll.js'])assert.equal((await fetch(base+p,{headers})).status,200,p);
  for(const p of ['/fitment','/fitment.js','/fitment-data.js']){const r=await fetch(base+p,{headers});assert.equal(r.status,404,p);}
