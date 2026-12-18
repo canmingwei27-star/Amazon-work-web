@@ -10,6 +10,9 @@ import {Accounts} from './auth.mjs';
 import {AiSettings} from './lib/ai-settings.mjs';
 import {MysqlKv, JsonStore} from './lib/kv-mysql.mjs';
 import {AiChat} from './lib/ai-chat.mjs';
+import {generateListing, listingInput, readListingAttachment, reviseListing} from './lib/listing.mjs';
+import {SkillCatalog} from './lib/skill-catalog.mjs';
+import {ListingLibrary} from './lib/listing-library.mjs';
 import {sendJson, sendText, redirect, readBody, sameSecret, contentTypeFor} from './lib/http-util.mjs';
 
 const csrfToken = randomBytes(32).toString('hex');
@@ -25,11 +28,14 @@ const mysql = new MysqlKv({
 });
 const mysqlReady = mysql.init().then(enabled => { console.log(enabled ? 'MySQL 存储已启用' : 'MySQL 未配置，使用本地 JSON 存储'); return enabled; }).catch(error => { console.error('MySQL 连接失败，回退本地 JSON 存储：' + (error?.message || error)); mysql.pool = null; return false; });
 const store = new JsonStore(dataDir, mysql);
+const listingLibrary = new ListingLibrary(store);
+const skillCatalog = new SkillCatalog(store);
 const accounts = new Accounts(dataDir, {store});
 const aiSettings = new AiSettings(dataDir, {store});
 const aiChat = new AiChat(aiSettings);
 const authReady = accounts.init();
 const loginAttempts = new Map();
+const listingInFlight = new Set();
 const port = Number(process.env.PORT || 3000);
 
 const PUBLIC_FILES = {
@@ -42,7 +48,8 @@ const PRIVATE_FILES = {
   '/accounts.js': 'accounts.js', '/updates.js': 'updates.js',
   '/motion.js': 'motion.js', '/table-scroll.js': 'table-scroll.js',
   '/workbench-theme.css': 'workbench-theme.css',
-  '/ai.js': 'ai.js',
+  '/ai.js': 'ai.js', '/listing.js': 'listing.js', '/listing-import.js': 'listing-import.js', '/listing.css': 'listing.css',
+  '/skills.js': 'skills.js',
 };
 
 const CSP = "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'self'; base-uri 'none'; img-src 'self' data: https:";
@@ -111,6 +118,76 @@ async function handleAiChat(req, res) {
   }
 }
 
+async function handleListing(req, res, user, revise = false) {
+  if (req.method !== 'POST') return sendJson(res, 405, {error: '请使用 POST'});
+  if (listingInFlight.has(user.id) || listingInFlight.size >= 3) {
+    return sendJson(res, 429, {error: '已有生成请求进行中，请稍后再试'});
+  }
+  listingInFlight.add(user.id);
+  try {
+    if (revise) {
+      try { return sendJson(res, 200, {draft: await reviseListing(aiChat, await readBody(req, 256 * 1024))}); }
+      catch (error) { return sendJson(res, 400, {error: error.message}); }
+    }
+    let input;
+    try {
+      const body = await readBody(req, 128 * 1024);
+      input = body?.attachment ? await readListingAttachment(aiChat, body.attachment) : listingInput(body);
+    }
+    catch (error) { return sendJson(res, 400, {error: error.message}); }
+    try {
+      const activeSkill = input.skill ? await skillCatalog.get(input.skill) : await skillCatalog.get('amazon-listing-workflow');
+      if (input.skill && !activeSkill?.listing) return sendJson(res, 400, {error:'所选 skill 不可用于 Listing 生成'});
+      const draft = await generateListing(aiChat, input, activeSkill);
+      return sendJson(res, 200, {sku:input.sku, input:{...input, variant:draft.variant,
+        skill:activeSkill?.name || '', skillRevision:activeSkill?.revision || ''}, draft});
+    } catch (error) {
+      return sendJson(res, 502, {error: error.message});
+    }
+  } finally { listingInFlight.delete(user.id); }
+}
+
+async function handleSkills(req, res, url, user) {
+  try {
+    if (req.method === 'GET') {
+      const name = url.searchParams.get('name');
+      if (!name) return sendJson(res, 200, {items:skillCatalog.list(await skillCatalog.records()), canManage:user.role === 'admin'});
+      const item = await skillCatalog.get(name);
+      return item ? sendJson(res, 200, item) : sendJson(res, 404, {error:'未找到技能'});
+    }
+    if (user.role !== 'admin') return sendJson(res, 403, {error:'仅管理员可管理技能'});
+    const input = await readBody(req, 192 * 1024);
+    if (req.method === 'DELETE') return sendJson(res, 200, {items:await skillCatalog.remove(input.name)});
+    if (req.method === 'POST' && input.action === 'sync') return sendJson(res, 200, {items:await skillCatalog.sync(input.repository, input.branch)});
+    if (req.method === 'POST' && input.action === 'import') return sendJson(res, 200, {items:await skillCatalog.import(input.content)});
+    return sendJson(res, 405, {error:'不支持的技能操作'});
+  } catch (error) {
+    return sendJson(res, 400, {error:error.message});
+  }
+}
+
+async function handleListingLibrary(req, res, url) {
+  if (req.method === 'POST') {
+    try {
+      const payload = await readBody(req, 256 * 1024);
+      return sendJson(res, 200, await listingLibrary.save(payload));
+    } catch (error) {
+      return sendJson(res, 400, {error: error.message});
+    }
+  }
+  if (req.method !== 'GET') return sendJson(res, 405, {error: '不支持的方法'});
+  const sku = url.searchParams.get('sku')?.trim();
+  if (sku) {
+    if (sku.length > 80) return sendJson(res, 400, {error: 'SKU 格式无效'});
+    const record = await listingLibrary.get(sku);
+    return record ? sendJson(res, 200, record) : sendJson(res, 404, {error: '未找到该 SKU'});
+  }
+  const offset = Number(url.searchParams.get('offset') || 0);
+  if (!Number.isSafeInteger(offset) || offset < 0) return sendJson(res, 400, {error: '页码无效'});
+  const query = (url.searchParams.get('q') || '').trim().slice(0, 160);
+  return sendJson(res, 200, await listingLibrary.search(query, offset));
+}
+
 async function handleUpdates(req, res, user) {
   if (user.role !== 'admin') return sendJson(res, 403, {error: '仅管理员可管理系统更新'});
   try {
@@ -174,6 +251,10 @@ async function handle(req, res) {
   if (url.pathname === '/api/accounts') return handleAccounts(req, res, user);
   if (url.pathname === '/api/ai') return handleAi(req, res, user);
   if (url.pathname === '/api/ai/chat') return handleAiChat(req, res);
+  if (url.pathname === '/api/listing/generate') return handleListing(req, res, user);
+  if (url.pathname === '/api/listing/revise') return handleListing(req, res, user, true);
+  if (url.pathname === '/api/listing/library') return handleListingLibrary(req, res, url);
+  if (url.pathname === '/api/skills') return handleSkills(req, res, url, user);
   if (req.method !== 'GET') return sendJson(res, 405, {error: '仅支持读取'});
   if (url.pathname === '/api/status') return sendJson(res, 200, {version: APP_VERSION, authentication: true, user, csrfToken});
 

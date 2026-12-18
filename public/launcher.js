@@ -3,12 +3,13 @@
   const nav = document.querySelector('nav');
   const home = document.getElementById('tab-launcher');
   const launcher = document.getElementById('launcher');
-  const panels = ['launcher', 'accounts-panel', 'updates-panel'];
+  const panels = ['launcher', 'listing-panel', 'skills-panel', 'accounts-panel', 'updates-panel'];
 
   /** Show exactly one top-level panel; anything else is hidden. */
   function show(panelId) {
     panels.forEach(id => { const el = document.getElementById(id); if (el) el.hidden = id !== panelId; });
-    document.body.classList.toggle('launcher-mode', panelId === 'launcher');
+    document.body.classList.toggle('launcher-mode', panelId === 'launcher' || panelId === 'listing-panel');
+    document.querySelector('#page-header h1').textContent = ({'listing-panel':'listing','skills-panel':'skll'})[panelId] || '运营工作台';
     window.scrollTo(0, 0);
   }
   window.__wbShowPanel = show;
@@ -20,14 +21,28 @@
   nav.addEventListener('click', event => {
     const button = event.target.closest('button');
     if (!button) return;
-    const target = { 'tab-launcher': 'launcher', 'tab-accounts': 'accounts-panel', 'tab-updates': 'updates-panel' }[button.id];
+    const target = { 'tab-launcher': 'launcher', 'tab-listing': 'listing-panel', 'tab-skills': 'skills-panel', 'tab-accounts': 'accounts-panel', 'tab-updates': 'updates-panel' }[button.id];
     if (!target) return;
+    if (event.isTrusted && button.id !== 'tab-listing') {
+      const hash = {'tab-accounts':'#accounts','tab-updates':'#updates','tab-skills':'#skll'}[button.id] || '';
+      history.replaceState(null,'',location.pathname + location.search + hash);
+    }
     show(target);
     setNavActive(button);
+    if (button.id === 'tab-listing') window.showListingPage?.(location.hash.startsWith('#listing/') ? location.hash.slice(9) : 'menu');
+    if (button.id === 'tab-skills') window.refreshSkills?.();
   });
 
+  document.getElementById('tab-listing').addEventListener('click', event => {
+    if (event.isTrusted || !location.hash.startsWith('#listing/')) {
+      if (location.hash !== '#listing') location.hash = '#listing';
+    }
+  });
   launcher.querySelectorAll('[data-launch]').forEach(button => {
-    button.addEventListener('click', () => document.getElementById(button.dataset.launch).click());
+    button.addEventListener('click', () => {
+      if (button.dataset.launch === 'tab-listing') location.hash = '#listing';
+      document.getElementById(button.dataset.launch).click();
+    });
   });
 
   const search = document.getElementById('launcher-search');
@@ -51,14 +66,13 @@
   });
 
   // /#accounts、/#updates 等深链
-  const hashPanels = {accounts: 'tab-accounts', updates: 'tab-updates'};
+  const hashPanels = {skll: 'tab-skills', listing: 'tab-listing', accounts: 'tab-accounts', updates: 'tab-updates'};
   function openFromHash() {
-    const button = document.getElementById(hashPanels[location.hash.slice(1)] ?? '');
+    const button = document.getElementById(hashPanels[location.hash.slice(1).split('/')[0]] ?? '');
     if (button) button.click();
   }
   window.addEventListener('hashchange', openFromHash);
-  openFromHash();
-
   show('launcher');
   setNavActive(home);
+  openFromHash();
 })();

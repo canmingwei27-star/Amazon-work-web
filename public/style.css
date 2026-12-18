@@ -303,10 +303,9 @@ body:not(.launcher-mode){color-scheme:dark}
 
 
 /* v1.3.9 首页卡片与全站卡片统一（不再使用山路背景与紫蓝色特殊卡片）。 */
-#launcher{margin:0}
 .launcher-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.launcher-grid .launcher-tile,#launcher .launcher-tile{display:grid;align-content:center;justify-items:center;gap:12px;min-height:132px;padding:18px 16px;color:var(--d-ink);font-size:16px;font-weight:600;background:#ffffff0a;border:1px solid var(--d-border);border-radius:22px;box-shadow:var(--d-shadow);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);text-decoration:none;cursor:pointer}
-.launcher-grid .launcher-tile:hover,#launcher .launcher-tile:hover{background:#ffffff16;border-color:#ffffff3d;color:#fff}
+.launcher-grid .launcher-tile{display:grid;align-content:center;justify-items:center;gap:12px;min-height:132px;padding:18px 16px;color:var(--d-ink);font-size:16px;font-weight:600;background:#ffffff0a;border:1px solid var(--d-border);border-radius:22px;box-shadow:var(--d-shadow);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);text-decoration:none;cursor:pointer}
+.launcher-grid .launcher-tile:hover{background:#ffffff16;border-color:#ffffff3d;color:#fff}
 .launcher-tile svg{width:32px;height:32px;color:#9db7ff}
 .launcher-tile:disabled{opacity:.48;cursor:not-allowed}
 .launcher-tile small{font-size:11px;color:var(--d-muted);font-weight:400}

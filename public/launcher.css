@@ -24,16 +24,23 @@ body.launcher-mode {
   border-color: transparent;
 }
 .launcher-mode #logout:hover,.launcher-search:hover {background:#ffffff20}
-#launcher {margin:15px 0 0 clamp(0px,6vw,100px)}
-.launcher-controls {display:flex;justify-content:flex-end;align-items:center;gap:12px;margin-bottom:12px}
+.launcher-shell {
+  --launcher-toolbar-height:42px;
+  --launcher-toolbar-gap:12px;
+  --launcher-tile-height:136px;
+  margin:0;
+}
+.launcher-shell--without-toolbar {padding-top:calc(var(--launcher-toolbar-height) + var(--launcher-toolbar-gap))}
+.launcher-controls {display:flex;justify-content:flex-end;align-items:center;gap:12px;block-size:var(--launcher-toolbar-height);margin-bottom:var(--launcher-toolbar-gap)}
 .launcher-search svg {display:block;width:20px;height:20px}
 .launcher-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px}
 .launcher-grid .launcher-tile {
+  box-sizing:border-box;
   display:grid;
   align-content:center;
   justify-items:center;
   gap:12px;
-  min-height:132px;
+  min-height:var(--launcher-tile-height);
   padding:16px;
   color:#fff;
   font-size:clamp(15px,1.5vw,20px);
@@ -51,10 +58,9 @@ body.launcher-mode {
 .launcher-tile small {font-size:11px;color:#ebe7ff}
 .launcher-mode :focus-visible {outline:2px solid #c9b9ff;outline-offset:3px}
 @media(max-width:1000px) {
-  #launcher {margin-left:0}
   .launcher-mode main {margin-left:0;padding:18px}
 }
 @media(max-width:650px) {
+  .launcher-shell {--launcher-tile-height:127px}
   .launcher-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-  .launcher-grid .launcher-tile {min-height:105px}
 }

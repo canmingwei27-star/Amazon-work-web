@@ -27,7 +27,10 @@ node --env-file-if-exists=.env server.mjs
 | 颜色、间距、表格样式 | public/style.css、public/workbench-theme.css | 受影响页面视觉检查 |
 | 长表格横向滚动条、工作区表头吸顶 | public/table-scroll.js、style.css | 多行宽表、左右同步、切换模块、窗口缩放 |
 | 页面入口、静态资源 | public/index.html、server.mjs 静态白名单 | test/ui-contract.test.mjs、server.test.mjs |
+| Listing 生成 | public/listing.js、public/listing.css、lib/listing.mjs、/api/listing/generate | 标题上限、字段结构、登录和 CSRF |
 | 工作台首页（卡片、搜索） | public/index.html、public/launcher.js、launcher.css | ui-contract.test.mjs |
+
+工作台和 listing 二级菜单的入口卡片统一复用 launcher.css。布局使用 `launcher-shell`、`launcher-grid` 和 `launcher-tile`；没有搜索栏的菜单附加 `launcher-shell--without-toolbar`，让卡片首行与工作台对齐。
 | 登录、账号、退出、权限 | auth.mjs、public/login.*、public/accounts.js、server.mjs | auth.test.mjs、server.test.mjs |
 | CSRF、统一网页请求 | public/api.js、server.mjs | server.test.mjs；检查所有写入入口 |
 | 账号管理（含 AI 接入/对话测试） | lib/ai-settings.mjs、lib/ai-chat.mjs、public/ai.js、/api/ai、/api/ai/chat | test/ai-settings.test.mjs、test/ai-chat.test.mjs、server.test.mjs |
@@ -83,6 +86,10 @@ node --test test/updater.test.mjs
 | /api/updates | 管理员读取状态、检查、安装、自动更新设置 |
 | /api/ai | 管理员读取 AI 配置（仅掩码）、保存密钥（AES-256-GCM 加密落盘）、清除 |
 | /api/ai/chat | POST {message}：用已保存密钥调用 OpenAI 兼容 /chat/completions 做对话测试（DeepSeek 地址 `https://api.deepseek.com`，模型可选 `deepseek-flash`（V4.1 Flash，默认）/`deepseek-v4-pro`（V4 Pro）；模型缺省按地址推断；密钥不出服务器） |
+| /api/listing/generate | 登录用户用已配置 AI 生成单 SKU 双语 Listing；服务端验证字段长度、后台专用 OE 与补充禁词 |
+| /api/listing/revise | 登录用户用 AI 修改预览稿指定字段；合并后重新执行完整校验 |
+| /api/listing/library | GET 搜索或按 SKU 查稿，POST 将确认后的预览稿按 SKU 写入 JsonStore |
+| /api/skills | GET 查询技能或查看 SKILL.md；管理员 POST 导入/同步，DELETE 删除本地记录 |
 | /api/status | 当前版本、登录状态与 CSRF 令牌 |
 | / | 登录后返回工作台首页（index.html） |
 

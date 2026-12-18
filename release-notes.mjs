@@ -1,6 +1,7 @@
-export const APP_VERSION='1.4.8';
+export const APP_VERSION='1.5.0';
 
 export const RELEASES=Object.freeze({
+ '1.5.0':'新增附件与手动 Listing 生成、预览和 SKU 资料库，支持 GitHub 技能同步与选择',
  '1.4.8':'兼容 MySQL 8.4 caching_sha2_password 连接，修复启用数据库时启动失败',
  '1.4.7':'账号与 AI 配置支持可选 MySQL 存储（未配置时回退本地 JSON）',
  '1.4.6':'DeepSeek 模型名更新为官方 deepseek-flash（V4.1 Flash）与 deepseek-v4-pro（V4 Pro）',
