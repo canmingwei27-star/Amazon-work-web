@@ -6,6 +6,17 @@
 .automotive-page textarea{min-height:80px;resize:vertical}
 .automotive-wide{grid-column:1/-1}
 .automotive-actions{display:flex;flex-wrap:wrap;gap:8px}
+[data-automotive-page="sku-entry"] section{container-type:inline-size}
+#automotive-sku-entry{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}
+#sku-image-box{grid-column:3;grid-row:1/span 2;align-self:start}
+.sku-oe-list{grid-column:span 2}
+@container (max-width:700px){
+  #automotive-sku-entry{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #sku-image-box,.sku-oe-list{grid-column:1/-1;grid-row:auto}
+}
+@container (max-width:440px){
+  #automotive-sku-entry{grid-template-columns:minmax(0,1fr)}
+}
 :is(#oe-image-box,#sku-image-box){display:grid;gap:7px;min-width:0;padding:12px;border:1px dashed #a995d780;border-radius:12px;background:#161f30}
 :is(#oe-image-box,#sku-image-box):focus{outline:2px solid #a995d7}
 :is(#oe-image-preview,#sku-image-preview){max-width:100%;max-height:160px;object-fit:contain}
