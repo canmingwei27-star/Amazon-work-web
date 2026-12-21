@@ -7,6 +7,7 @@ window.createPasteImage = function(box,status) {
     else preview.removeAttribute('src');
     preview.hidden=!src;
     clear.hidden=!canClear;
+    box.dispatchEvent(new Event('paste-image-change',{bubbles:true}));
   }
   function restore(src) {
     pending=undefined;

@@ -57,3 +57,17 @@
 :is(#automotive-oe-results,#automotive-oe-saved) p{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0}
 :is(#automotive-oe-results,#automotive-oe-saved) img{display:block;max-width:100%;max-height:220px;margin-top:8px;object-fit:contain}
 :is(#automotive-oe-results,#automotive-oe-saved) .automotive-actions,#automotive-oe-pages{margin-top:10px}
+#oe-search-panel{container-type:inline-size}
+.oe-result-card.has-photo{display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,32%);gap:16px 24px;align-items:start}
+.oe-result-card h4{margin:0;font-size:16px;overflow-wrap:anywhere}
+.oe-result-card .oe-result-name{margin:3px 0 10px;font-weight:600}
+.oe-result-card>div{min-width:0}
+:is(#automotive-oe-results,#automotive-oe-saved) .oe-result-card>img{justify-self:end;max-height:240px;margin:0;border-radius:8px}
+.oe-markdown{line-height:1.55;overflow-wrap:anywhere}
+.oe-markdown :is(ul,ol){padding-left:1.35em;margin:6px 0}
+.oe-markdown li+li{margin-top:4px}
+.oe-markdown :is(h3,h4,h5,h6){margin:8px 0 4px}
+@container (max-width:500px){
+  .oe-result-card.has-photo{grid-template-columns:minmax(0,1fr)}
+  :is(#automotive-oe-results,#automotive-oe-saved) .oe-result-card>img{justify-self:start}
+}

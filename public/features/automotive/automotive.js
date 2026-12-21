@@ -92,6 +92,7 @@
       notesToggle.checked=notesToggle.checked||Boolean(entry.form.elements.notes.value);
       notesToggle.onchange();
       if(oePhoto.isPristine())oePhoto.restore(item.oe,item.hasImage);
+      syncOEClear();
       entryStatus.textContent='已带入数据库中的 OE '+item.oe+' 资料。';
     }catch(error){
       if(isCurrent())entryStatus.textContent=error.message;
@@ -117,10 +118,17 @@
     const currentInstructions=instructionsToggle.checked?form.elements.instructions.value.trim():'';
     if(form.elements.fitment.value!==input.fitment || form.elements.oe.value!==input.oe || currentInstructions!==instructions)throw new Error('资料已变化，请重新整理。');
     form.elements.fitment.value=result.fitment;
+    syncOEClear();
     return '已按'+(result.skill?' '+result.skill+' ':'本次指令')+'整理，请核对后保存。';
   });
   const cancelEdit=document.getElementById('automotive-oe-cancel');
-  function closeOEEditor() {
+  const clearOE=document.getElementById('automotive-oe-clear');
+  function syncOEClear() {
+    const fields=entry.form.elements;
+    clearOE.hidden=!['oe','name','fitment','notes','instructions'].some(name=>fields[name].value.trim())
+      && document.getElementById('oe-image-preview').hidden && oePhoto.isPristine();
+  }
+  function resetOEEditor() {
     oeLookup++;
     loadingOE=false;
     entry.form.reset();
@@ -129,8 +137,19 @@
     entry.form.elements.oe.readOnly=false;
     cancelEdit.hidden=true;
     oePhoto.restore('',false);
+    entryStatus.textContent='';
+    syncOEClear();
+  }
+  function closeOEEditor() {
+    resetOEEditor();
     showOETab(true);
   }
+  clearOE.onclick=()=>{
+    resetOEEditor();
+    oeInput.focus();
+  };
+  entry.form.addEventListener('input',syncOEClear);
+  entry.form.addEventListener('paste-image-change',syncOEClear);
   cancelEdit.onclick=closeOEEditor;
   const savedStatus=document.getElementById('automotive-oe-saved-status');
   const previousOE=document.getElementById('automotive-oe-prev');
@@ -161,25 +180,72 @@
     renderOE(results,items);
     return total ? '找到 '+total+' 条'+(total>items.length?'，显示前 '+items.length+' 条':'') : '未找到匹配的 OE';
   });
+  function fitmentMarkdown(source) {
+    const content=document.createElement('div');
+    content.className='oe-markdown';
+    let block,list;
+    function inline(target,line) {
+      for(const part of line.split(/(\*\*[^*]+\*\*|\x60[^\x60]+\x60|\*[^*]+\*)/g)){
+        const marker=part.startsWith('**')&&part.endsWith('**')&&part.length>4?'**':
+          part.startsWith('\x60')&&part.endsWith('\x60')&&part.length>2?'\x60':
+          part.startsWith('*')&&part.endsWith('*')&&part.length>2?'*':'';
+        if(!marker){target.append(part);continue;}
+        const element=document.createElement(marker==='**'?'strong':marker==='*'?'em':'code');
+        element.textContent=part.slice(marker.length,-marker.length);
+        target.append(element);
+      }
+    }
+    for(const raw of source.split(/\r?\n/)){
+      const line=raw.trim();
+      if(!line){block=list=null;continue;}
+      const heading=/^(#{1,6})\s+(.+)$/.exec(line);
+      const bullet=/^(?:[-+*]|(\d+)[.)])\s+(.+)$/.exec(line);
+      if(heading){
+        const title=document.createElement('h'+Math.min(6,heading[1].length+2));
+        inline(title,heading[2]);
+        content.append(title);
+        block=list=null;
+      }else if(bullet){
+        const tag=bullet[1]?'ol':'ul';
+        if(list?.localName!==tag){list=document.createElement(tag);content.append(list);}
+        block=document.createElement('li');
+        inline(block,bullet[2]);
+        list.append(block);
+      }else{
+        if(list&&!/^\s/.test(raw))block=list=null;
+        if(block)block.append(document.createElement('br'));
+        else {block=document.createElement('p');content.append(block);}
+        inline(block,line);
+      }
+    }
+    return content;
+  }
   function renderOE(results,items) {
     results.replaceChildren();
     for(const item of items){
       const article=document.createElement('article');
-      const title=document.createElement('strong');
-      title.textContent=item.oe+' · '+item.name;
-      article.append(title);
+      article.className='oe-result-card';
+      const details=document.createElement('div');
+      const title=document.createElement('h4');
+      title.textContent=item.oe;
+      const name=document.createElement('p');
+      name.className='oe-result-name';
+      name.textContent=item.name;
+      details.append(title,name);
+      article.append(details);
       if (item.hasImage) {
+        article.classList.add('has-photo');
         const photo=document.createElement('img');
         photo.src='/api/automotive/oe/image?'+new URLSearchParams({oe:item.oe});
         photo.alt=item.oe+' 适配资料图片';
         photo.loading='lazy';
         article.append(photo);
       }
-      for(const text of [item.fitment,item.notes]){
-        if(!text)continue;
-        const paragraph=document.createElement('p');
-        paragraph.textContent=text;
-        article.append(paragraph);
+      if(item.fitment)details.append(fitmentMarkdown(item.fitment));
+      if(item.notes){
+        const notes=document.createElement('p');
+        notes.textContent='备注：'+item.notes;
+        details.append(notes);
       }
       const actions=document.createElement('div');
       actions.className='automotive-actions';
@@ -201,6 +267,7 @@
         cancelEdit.hidden=false;
         entryStatus.textContent='';
         oePhoto.restore(item.oe,item.hasImage);
+        syncOEClear();
         showOETab(false);
       };
       const remove=document.createElement('button');
@@ -221,7 +288,7 @@
         }
       };
       actions.append(edit,remove);
-      article.append(actions);
+      details.append(actions);
       results.append(article);
     }
   }
