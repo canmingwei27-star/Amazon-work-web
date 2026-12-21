@@ -13,7 +13,7 @@
     if(query){
       loadSavedOE();
       if(search.form.elements.q.value.trim())search.form.requestSubmit();
-    }else loadFitmentSkills();
+    }
   }
   oeEntryTab.onclick=()=>showOETab(false);
   oeSearchTab.onclick=()=>showOETab(true);
@@ -22,7 +22,6 @@
     for(const page of pages) page.hidden = page.dataset.automotivePage!==route;
     if(route==='oe-entry')showOETab(oeQueryOpen);
     else oeQueryOpen=false;
-    if(route==='sku-entry')loadFitmentSkills(document.getElementById('sku-fitment-skill'));
   };
   async function request(endpoint,query,body) {
     const suffix = query ? '?' + new URLSearchParams(query) : '';
@@ -39,7 +38,7 @@
     async function execute(action) {
       if(pending) return;
       pending = true;
-      const status = form.querySelector('[role=status]');
+      const status = form.querySelector('p[role=status]');
       const buttons = [...form.querySelectorAll('button')];
       buttons.forEach(button=>button.disabled=true);
       status.textContent='正在处理…';
@@ -59,7 +58,9 @@
     return '已保存 OE '+saved.oe;
   });
   const oePhoto = imageInput('oe',entry.form);
-  const skill=document.getElementById('oe-fitment-skill');
+  const oePicker=createSkillPicker(document.getElementById('oe-skill-settings'),{
+    scope:()=> 'automotive-oe',defaults:['vehicle-fitment-matching'],
+  });
   const process=document.getElementById('oe-fitment-process');
   const notesToggle=entry.form.elements.showNotes;
   const notesField=entry.form.querySelector('[data-oe-notes]');
@@ -98,26 +99,9 @@
       if(id===oeLookup)loadingOE=false;
     }
   };
-  const entryStatus=entry.form.querySelector('[role=status]');
-  let skillsRequest=0;
-  async function loadFitmentSkills(target=skill){
-    const id=++skillsRequest;
-    try{
-      const response=await apiFetch('/api/skills',{cache:'no-store'});
-      const result=await response.json();
-      if(!response.ok)throw new Error(result.error);
-      if(id!==skillsRequest)return;
-      const previous=target.value;
-      const placeholder=new Option('请选择 skill','');
-      placeholder.disabled=true;
-      target.replaceChildren(placeholder,...result.items.map(item=>new Option(item.name,item.name)));
-      const preferred=target.id==='sku-fitment-skill'?'vehicle-fitment-conversion':'vehicle-fitment-matching';
-      target.value=[previous,preferred,'vehicle-fitment-matching'].find(name=>result.items.some(item=>item.name===name))||'';
-      if(!result.items.length)entryStatus.textContent='请先在 skll 库导入技能。';
-    }catch(error){if(id===skillsRequest)entryStatus.textContent=error.message;}
-  }
+  const entryStatus=entry.form.querySelector('p[role=status]');
   function imageInput(kind,form,box=document.getElementById(kind+'-image-box')) {
-    const image=createPasteImage(box,form.querySelector('[role=status]'));
+    const image=createPasteImage(box,form.querySelector('p[role=status]'));
     form.elements[kind].addEventListener('input',()=>{
       if(image.isPristine())image.restore('');
     });
@@ -126,12 +110,12 @@
     }};
   }
   process.onclick=()=>entry.execute(async(input,form)=>{
-    const chosenSkill=skill.value;
     const instructions=instructionsToggle.checked?input.instructions.trim():'';
+    const chosenSkill=instructions?'':await oePicker.getSelection();
     if(!instructions&&!chosenSkill)throw new Error('请选择 Skill 或填写整理指令');
     const result=await request('oe/fitment',null,{oe:input.oe,fitment:input.fitment,skill:chosenSkill,instructions});
     const currentInstructions=instructionsToggle.checked?form.elements.instructions.value.trim():'';
-    if(form.elements.fitment.value!==input.fitment || form.elements.oe.value!==input.oe || currentInstructions!==instructions || (!instructions&&skill.value!==chosenSkill))throw new Error('资料已变化，请重新整理。');
+    if(form.elements.fitment.value!==input.fitment || form.elements.oe.value!==input.oe || currentInstructions!==instructions)throw new Error('资料已变化，请重新整理。');
     form.elements.fitment.value=result.fitment;
     return '已按'+(result.skill?' '+result.skill+' ':'本次指令')+'整理，请核对后保存。';
   });
@@ -339,7 +323,9 @@
   const skuRows=document.getElementById('sku-oe-rows');
   const skuCount=document.getElementById('sku-oe-count');
   const skuCards=document.getElementById('sku-oe-cards');
-  const skuSkill=document.getElementById('sku-fitment-skill');
+  const skuPicker=createSkillPicker(document.getElementById('sku-skill-settings'),{
+    scope:()=> 'automotive-sku',defaults:['vehicle-fitment-conversion','vehicle-fitment-matching'],
+  });
   const skuDrafts=new Map();
   const normalizeOE=value=>value.trim().normalize('NFKC').toUpperCase();
   function createSkuOECard(oe) {
@@ -374,11 +360,11 @@
     form.querySelector('[data-process]').onclick=()=>run(async()=>{
       const fitment=fields.fitment.value;
       const instructions=fields.useInstructions.checked?fields.instructions.value.trim():'';
-      const skill=skuSkill.value;
+      const skill=instructions?'':await skuPicker.getSelection();
       if(!instructions&&!skill)throw new Error('请选择 Skill 或填写整理指令');
       status.textContent='正在整理…';
       const result=await request('oe/fitment',null,{oe,fitment,instructions,skill});
-      if(fields.fitment.value!==fitment || (fields.useInstructions.checked?fields.instructions.value.trim():'')!==instructions || (!instructions&&skuSkill.value!==skill))throw new Error('资料已变化，请重新整理。');
+      if(fields.fitment.value!==fitment || (fields.useInstructions.checked?fields.instructions.value.trim():'')!==instructions)throw new Error('资料已变化，请重新整理。');
       fields.fitment.value=result.fitment;
       status.textContent='整理完成，请核对后保存。';
     });
@@ -498,12 +484,12 @@
   }
   skuProcess.onclick=()=>sku.execute(async(input,form)=>{
     const instructions=input.useInstructions?input.instructions.trim():'';
-    const skill=skuSkill.value;
+    const skill=instructions?'':await skuPicker.getSelection();
     if(!instructions&&!skill)throw new Error('请选择 Skill 或填写整理指令');
     const result=await request('oe/fitment',null,{sku:input.sku,fitment:input.fitment,instructions,skill});
     const fields=form.elements;
     const currentInstructions=fields.useInstructions.checked?fields.instructions.value.trim():'';
-    if(fields.sku.value!==input.sku||fields.fitment.value!==input.fitment||instructions!==currentInstructions||(!instructions&&skuSkill.value!==skill))throw new Error('资料已变化，请重新整理。');
+    if(fields.sku.value!==input.sku||fields.fitment.value!==input.fitment||instructions!==currentInstructions)throw new Error('资料已变化，请重新整理。');
     fields.fitment.value=result.fitment;
     return '整理完成，请核对后保存 SKU。';
   });

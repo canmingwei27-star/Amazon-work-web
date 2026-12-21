@@ -46,7 +46,7 @@ const {handleAi, handleAiChat} = aiRoutes(aiSettings, aiChat);
 const automotiveCatalog = new AutomotiveStore(store);
 const {handleListing, handleListingLibrary} = listingRoutes(aiChat, skillCatalog, listingLibrary, automotiveCatalog);
 const handleAutomotive = automotiveRoutes(store,aiChat,skillCatalog);
-const handleSkills = skillsRoutes(skillCatalog);
+const handleSkills = skillsRoutes(skillCatalog,store);
 const handleUpdates = updateRoutes(updates);
 const port = Number(process.env.PORT || 3000);
 
@@ -107,7 +107,7 @@ async function handle(req, res) {
   if (url.pathname === '/api/listing/generate') return handleListing(req, res, user);
   if (url.pathname === '/api/listing/revise') return handleListing(req, res, user, true);
   if (url.pathname === '/api/listing/library') return handleListingLibrary(req, res, url);
-  if (url.pathname === '/api/skills') return handleSkills(req, res, url, user);
+  if (['/api/skills','/api/skills/preference'].includes(url.pathname)) return handleSkills(req, res, url, user);
   if (['/api/automotive/oe','/api/automotive/sku','/api/automotive/oe/fitment','/api/automotive/oe/image','/api/automotive/sku/image'].includes(url.pathname)) return handleAutomotive(req,res,url);
   if (req.method !== 'GET') return sendJson(res, 405, {error: '仅支持读取'});
   if (url.pathname === '/api/status') return sendJson(res, 200, {version: APP_VERSION, authentication: true, user, csrfToken});

@@ -1,8 +1,18 @@
 import {readBody, sendJson} from '../../core/http.mjs';
+import {skillPreferences} from './preferences.mjs';
 
-export function skillsRoutes(skillCatalog) {
+export function skillsRoutes(skillCatalog,store) {
+  const preferences=skillPreferences(store,skillCatalog);
   async function handleSkills(req, res, url, user) {
     try {
+      if(url.pathname==='/api/skills/preference'){
+        if(!user?.id)return sendJson(res,401,{error:'请先登录'});
+        const scope=url.searchParams.get('scope');
+        if(req.method==='GET')return sendJson(res,200,{skill:await preferences.get(user.id,scope)});
+        if(req.method!=='POST')return sendJson(res,405,{error:'不支持的方法'});
+        const {skill}=await readBody(req,4096);
+        return sendJson(res,200,{skill:await preferences.save(user.id,scope,skill)});
+      }
       if (req.method === 'GET') {
         const name = url.searchParams.get('name');
         if (!name) return sendJson(res, 200, {items:skillCatalog.list(await skillCatalog.records()), canManage:user.role === 'admin'});

@@ -127,6 +127,20 @@ test('AI 修订仅应用指定字段，并重新校验', async () => {
   await assert.rejects(reviseListing(change('A'.repeat(76)),payload),/75/);
 });
 
+test('逐条修改五点时仅更新目标条目',async()=>{
+  const draft=sample();
+  const payload={input:entry(),draft,field:'bullets',index:2,instruction:'精简第三点'};
+  const ai={complete:async(_,json)=>{
+    const request=JSON.parse(json);
+    assert.equal(request.index,2);
+    assert.deepEqual(request.current,draft.bullets[2]);
+    return {reply:JSON.stringify({value:pair('Revised bullet')})};
+  }};
+  const updated=await reviseListing(ai,payload);
+  assert.deepEqual(updated.bullets,draft.bullets.map((item,index)=>index===2?pair('Revised bullet'):item));
+  await assert.rejects(reviseListing(ai,{...payload,index:5}),/有效的修改条目/);
+});
+
 test('资料库按 SKU 保存，可搜索标题并更新同一 SKU', async () => {
   const records = new Map();
   const store = {
@@ -141,4 +155,19 @@ test('资料库按 SKU 保存，可搜索标题并更新同一 SKU', async () =>
   await library.save({input:entry(),draft:{...sample(),main:pair('Revised title')}});
   assert.equal((await library.search('revised',0)).items[0].sku,'SAMPLE');
   assert.equal(records.size,1);
+});
+
+test('单项保存仅更新指定条目并拒绝过期版本',async()=>{
+  const records=new Map();
+  const library=new ListingLibrary({
+    writeJson:async(name,value)=>records.set(name,value),
+    readJson:async name=>records.get(name),
+  });
+  const saved=await library.save({input:entry(),draft:sample()});
+  const patch={sku:'SAMPLE',field:'bullets',index:2,value:pair('Saved bullet'),updatedAt:saved.updatedAt};
+  const updated=await library.saveField(patch);
+  assert.deepEqual(updated.draft.bullets,saved.draft.bullets.map((item,index)=>index===2?patch.value:item));
+  assert.deepEqual(updated.draft.main,saved.draft.main);
+  await assert.rejects(library.saveField(patch),/资料库已有更新/);
+  await assert.rejects(library.saveField({...patch,sku:'UNKNOWN'}),/请先保存当前 SKU/);
 });

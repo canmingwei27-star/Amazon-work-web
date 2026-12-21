@@ -9,8 +9,6 @@
   let page = 'menu';
   let generating = false;
   let attachmentBatch = [];
-  let selectedSkill = '';
-  let manualSkill = '';
   const selections = new Map();
   const menu = document.getElementById('listing-menu');
   const entryPage = document.getElementById('listing-entry');
@@ -18,11 +16,11 @@
   const preview = document.getElementById('listing-preview');
   const uploadPanel = document.getElementById('listing-attachment-input');
   const settings = document.getElementById('listing-settings');
-  const skillOptions = document.getElementById('listing-skill-options');
-  const skillForm = document.getElementById('listing-skill-form');
-  const skillStatus = document.getElementById('listing-skill-status');
-  const skillApply = skillForm.querySelector('button');
-  let skillRequest = 0;
+  const skillPicker=createSkillPicker(settings,{
+    scope:()=>page==='manual'?'listing-manual':'listing-attachment',
+    defaults:['amazon-listing-workflow'],
+    onApply:name=>{status.textContent='下一次生成调用：'+name;},
+  });
   const save = document.getElementById('listing-save');
   const search = document.getElementById('listing-search');
   const searchStatus = document.getElementById('listing-search-status');
@@ -33,20 +31,15 @@
   let activeQuery = '';
   let searchSequence = 0;
   let openSequence = 0;
-  const dialog = document.getElementById('listing-chat');
-  const chatLog = document.getElementById('listing-chat-log');
-  const chatForm = document.getElementById('listing-chat-form');
-  const chatSubmit = chatForm.querySelector('button[type=submit]');
-  const fieldSelect = document.getElementById('listing-chat-field');
-  const messages = new Map();
-  let chatSku;
+  const revising=new WeakSet();
+  const fieldKey=(field,index)=>index===undefined?field:field+':'+index;
 
   function node(tag, text) {
     const el = document.createElement(tag);
     if (text !== undefined) el.textContent = text;
     return el;
   }
-  function field(parent, label, item) {
+  function field(parent, label, item, revision) {
     parent.append(node('h4', label + ' · ' + Array.from(item.text).length + ' 字符'));
     parent.append(node('pre', item.text));
     const button = node('button', '复制原文');
@@ -65,9 +58,41 @@
       }
       button.textContent = '已复制';
     };
-    parent.append(button, node('p', item.zh));
+    if(revision) {
+      const toggle=node('input');
+      toggle.type='checkbox';
+      const choice=node('label');
+      choice.className='form-toggle listing-revision-toggle';
+      choice.append(toggle,'填写修改指令');
+      const instruction=node('textarea');
+      instruction.maxLength=2000;
+      instruction.placeholder='填写本项修改要求';
+      instruction.setAttribute('aria-label',label+'修改指令');
+      instruction.hidden=true;
+      const actions=node('div');
+      actions.className='listing-actions';
+      const edit=node('button','AI 修改');
+      edit.type='button';
+      const saveField=node('button','保存修改');
+      saveField.type='button';
+      saveField.hidden=!revision.entry.pendingFields?.has(fieldKey(revision.field,revision.index));
+      const progress=node('p');
+      progress.setAttribute('role','status');
+      function sync(){
+        instruction.hidden=!toggle.checked;
+        edit.hidden=!toggle.checked||!instruction.value.trim();
+      }
+      toggle.onchange=sync;
+      instruction.oninput=sync;
+      edit.onclick=()=>reviseField(revision,instruction,edit,progress);
+      saveField.onclick=()=>saveFieldRevision(revision,saveField,progress);
+      sync();
+      actions.append(button,edit,saveField);
+      parent.append(choice,instruction,actions,progress);
+    }else parent.append(button);
+    parent.append(node('p',item.zh));
   }
-  function documentFor(entry, interactive = false) {
+  function documentFor(entry, interactive = false, activeTab = 0) {
     const {input, draft} = entry;
     const doc = node('article');
     doc.className = 'listing-doc';
@@ -79,22 +104,26 @@
       groups.push({label,panel});
       return panel;
     }
+    function revision(field,index) {
+      return interactive && !(field==='st'&&input.backendOe?.length)
+        ? {entry,field,index,tab:groups.length-1} : undefined;
+    }
     const title = group('标题');
-    field(title, '标题第 1 段 · 主标题', draft.main);
-    field(title, '标题第 2 段 · 商品亮点', draft.subtitle);
+    field(title, '标题第 1 段 · 主标题', draft.main, revision('main'));
+    field(title, '标题第 2 段 · 商品亮点', draft.subtitle, revision('subtitle'));
     const bullets = group('五点');
-    draft.bullets.forEach((item, i) => field(bullets, '五点 ' + (i + 1), item));
-    field(group('长描述'), '长描述', draft.description);
+    draft.bullets.forEach((item, i) => field(bullets, '五点 ' + (i + 1), item, revision('bullets',i)));
+    field(group('长描述'), '长描述', draft.description, revision('description'));
     if (draft.qa.length) {
       const qa = group('QA');
       qa.append(node('p', '候选 · 待审核'));
       draft.qa.forEach((item, i) => {
-        field(qa, 'QA ' + (i + 1), item);
+        field(qa, 'QA ' + (i + 1), item, revision('qa',i));
         qa.append(node('p', item.review));
       });
     }
-    if (draft.st) field(group('后台搜索词'), '后台搜索词', {text: draft.st, zh: '目标站点后台搜索字段'});
-    if (draft.variant || input.variant) field(group('变体名称'), '变体名称', {text: draft.variant || input.variant, zh: ''});
+    if (draft.st) field(group('后台搜索词'), '后台搜索词', {text: draft.st, zh: '目标站点后台搜索字段'}, revision('st'));
+    if (draft.variant || input.variant) field(group('变体名称'), '变体名称', {text: draft.variant || input.variant, zh: ''}, revision('variant'));
     if (interactive) {
       const tabs = node('div');
       tabs.className = 'listing-field-tabs';
@@ -109,7 +138,7 @@
         tabs.append(item.button);
       });
       doc.append(tabs);
-      show(0);
+      show(activeTab);
     }
     doc.append(...groups.map(item => item.panel));
     const notes = node('details');
@@ -129,7 +158,7 @@
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  function render() {
+  function render(activeTab=0) {
     const entry = products.get(selected);
     preview.hidden = page === 'menu';
     if (!entry) {
@@ -138,7 +167,7 @@
       if(page==='attachment')document.dispatchEvent(new CustomEvent('listing-attachment-selection'));
       return;
     }
-    contents.replaceChildren(documentFor(entry, true));
+    contents.replaceChildren(documentFor(entry, true, activeTab));
     if (page === 'attachment') {
       const switcher = node('div');
       switcher.className = 'listing-batch-switch';
@@ -158,67 +187,62 @@
         .flatMap(([label,value])=>[node('dt', label),node('dd',value)]));
     }
     files.hidden = false;
-    save.disabled = Boolean(products.get(selected).updatedAt);
+    save.disabled = Boolean(entry.updatedAt&&!entry.pendingFields?.size);
     save.textContent = save.disabled ? '当前 SKU 已保存' : '保存当前 SKU';
     document.getElementById('listing-download').textContent = page === 'attachment' && attachmentBatch.length>1 ? '下载本批 Listing' : '下载双语 Listing';
     document.getElementById('listing-download-images').disabled = !products.get(selected).draft.images.length;
   }
-  function showMessages() {
-    chatLog.replaceChildren(...(messages.get(chatSku) || []).map(text => node('p', text)));
-    chatLog.scrollTop = chatLog.scrollHeight;
-  }
-  function addMessage(sku, text) {
-    if (!messages.has(sku)) messages.set(sku, []);
-    messages.get(sku).push(text);
-    if (chatSku === sku) showMessages();
-  }
-  document.getElementById('listing-open-chat').onclick = () => {
-    chatSku = selected;
-    const entry = products.get(chatSku);
-    document.getElementById('listing-chat-title').textContent = 'AI 修改对话 · ' + chatSku;
-    for (const option of fieldSelect.options) {
-      option.disabled = (entry.input.parent && ['qa','st','images','variant'].includes(option.value))
-        || (option.value === 'st' && Boolean(entry.input.backendOe?.length));
-    }
-    if (fieldSelect.selectedOptions[0]?.disabled) fieldSelect.value = 'main';
-    showMessages();
-    dialog.showModal();
-  };
-  document.getElementById('listing-close-chat').onclick = () => dialog.close();
-  chatForm.onsubmit = async event => {
-    event.preventDefault();
-    const sku = chatSku;
-    const entry = products.get(sku);
-    const drafts = products;
-    const {field, instruction} = Object.fromEntries(new FormData(chatForm));
-    if (!instruction.trim()) return;
-    chatSubmit.disabled = true;
-    addMessage(sku, '你 · ' + fieldSelect.selectedOptions[0].textContent + '\n' + instruction);
+  async function reviseField({entry,field,index,tab},instruction,button,progress) {
+    const sku=entry.input.sku;
+    const drafts=products;
+    if(drafts.get(sku)!==entry)return;
+    if(revising.has(entry)){progress.textContent='当前 SKU 正在修改，请稍候。';return;}
+    revising.add(entry);
+    button.disabled=true;
+    progress.textContent='正在修改…';
     try {
-      const response = await apiFetch('/api/listing/revise', {
-        method:'POST', headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({input:entry.input, draft:entry.draft, field, instruction}),
+      const response=await apiFetch('/api/listing/revise',{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({input:entry.input,draft:entry.draft,field,index,instruction:instruction.value.trim()}),
       });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || '修改失败');
-      if (drafts.get(sku) !== entry) throw new Error('当前 SKU 稿件已变化，请重新发送');
-      drafts.set(sku, {input:{...entry.input, variant:result.draft.variant}, draft:result.draft});
-      const changed = result.draft[field];
-      const preview = Array.isArray(changed)
-        ? changed.map((item, index) => (index + 1) + '. ' + [item.name, item.text, item.zh, item.layout].filter(Boolean).join('\n')).join('\n\n')
-        : typeof changed === 'string' ? changed : changed.text + '\n' + changed.zh;
-      addMessage(sku, 'AI · 修改后预览\n' + preview);
-      chatForm.elements.namedItem('instruction').value = '';
-      if (products === drafts && selected === sku) {
-        render();
-        status.textContent = 'AI 修订已更新到预览。确认后可保存当前 SKU。';
+      const result=await response.json();
+      if(!response.ok)throw new Error(result.error||'修改失败');
+      if(drafts.get(sku)!==entry)throw new Error('当前稿件已变化，请重新修改。');
+      const pendingFields=new Set(entry.pendingFields);
+      pendingFields.add(fieldKey(field,index));
+      drafts.set(sku,{...entry,input:{...entry.input,variant:result.draft.variant},draft:result.draft,pendingFields});
+      if(products===drafts&&selected===sku){
+        render(tab);
+        status.textContent='AI 修改已更新到预览，确认后可保存。';
       }
-    } catch (error) {
-      addMessage(sku, '修改未应用 · ' + error.message);
-    } finally {
-      chatSubmit.disabled = false;
-    }
-  };
+    }catch(error){progress.textContent=error.message;}
+    finally{revising.delete(entry);button.disabled=false;}
+  }
+  async function saveFieldRevision({entry,field,index,tab},button,progress) {
+    const sku=entry.input.sku;
+    const drafts=products;
+    if(drafts.get(sku)!==entry)return;
+    if(!entry.updatedAt){progress.textContent='请先保存当前 SKU，再使用单项保存。';return;}
+    if(revising.has(entry)){progress.textContent='当前 SKU 正在处理，请稍候。';return;}
+    revising.add(entry);
+    button.disabled=true;
+    progress.textContent='正在保存修改…';
+    try{
+      const value=index===undefined?entry.draft[field]:entry.draft[field][index];
+      const stored=await requestLibrary('',{method:'PATCH',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({sku,field,index,value,updatedAt:entry.updatedAt})});
+      if(drafts.get(sku)!==entry)return;
+      const pendingFields=new Set(entry.pendingFields);
+      pendingFields.delete(fieldKey(field,index));
+      drafts.set(sku,pendingFields.size?{...entry,updatedAt:stored.updatedAt,pendingFields}:stored);
+      if(products===drafts&&selected===sku){
+        render(tab);
+        status.textContent='当前字段已保存。';
+        if(page==='library')searchLibrary();
+      }
+    }catch(error){progress.textContent=error.message;}
+    finally{revising.delete(entry);button.disabled=false;}
+  }
   async function requestLibrary(query = '', options) {
     const response = await apiFetch('/api/listing/library' + query, options);
     const result = await response.json();
@@ -229,11 +253,11 @@
     const sequence = ++openSequence;
     try {
       const entry = products.get(sku);
-      if (!entry || entry.updatedAt) {
+      if (!entry || (entry.updatedAt&&!entry.pendingFields?.size)) {
         const result = await requestLibrary('?' + new URLSearchParams({sku}));
         if (sequence !== openSequence) return;
         const current = products.get(sku);
-        if (!current || current.updatedAt) products.set(sku, result);
+        if (!current || (current.updatedAt&&!current.pendingFields?.size)) products.set(sku, result);
       }
       if (sequence !== openSequence) return;
       selected = sku;
@@ -283,7 +307,9 @@
     const sku = selected;
     const entry = products.get(sku);
     const drafts = products;
-    if (!entry || entry.updatedAt) return;
+    if (!entry || (entry.updatedAt&&!entry.pendingFields?.size)) return;
+    if(revising.has(entry)){status.textContent='当前 SKU 正在处理，请稍候。';return;}
+    revising.add(entry);
     save.disabled = true;
     try {
       const stored = await requestLibrary('', {
@@ -296,6 +322,7 @@
     } catch (error) {
       status.textContent = error.message;
     } finally {
+      revising.delete(entry);
       render();
     }
   };
@@ -383,11 +410,13 @@
     delete input.useInstructions;
     input.parent = input.parent === 'on';
     input.useSkuFitment = input.useSkuFitment === 'on';
-    input.skill = manualSkill;
     if(input.mode==='automotive_oe')input.source='automotive_sku';
     submit.disabled = true;
     status.textContent = '正在生成 Listing…';
-    try {await generate(input,'manual');}
+    try {
+      input.skill=await skillPicker.getSelection('listing-manual');
+      await generate(input,'manual');
+    }
     catch (error) {status.textContent = error.message;}
     finally {submit.disabled = false;}
   };
@@ -415,7 +444,7 @@
     try {
       const response = await apiFetch('/api/listing/generate',{
         method:'POST',headers:{'Content-Type':'application/json','Accept':'application/x-ndjson'},
-        body:JSON.stringify({attachment:{...attachment,skill:selectedSkill}}),
+        body:JSON.stringify({attachment:{...attachment,skill:await skillPicker.getSelection('listing-attachment')}}),
       });
       if(!response.ok)throw new Error((await response.json()).error || '生成失败');
       if(!response.headers.get('content-type')?.includes('application/x-ndjson')){
@@ -437,63 +466,6 @@
       if(!terminal)throw new Error('连接中断，已收到的预览仍可查看');
       return terminal;
     } finally {generating=false;}
-  };
-  settings.addEventListener('toggle',async () => {
-    const request = ++skillRequest;
-    if (!settings.open) return;
-    skillOptions.replaceChildren();
-    skillApply.disabled = true;
-    skillStatus.textContent = '正在读取 skll 库…';
-    try {
-      const response = await apiFetch('/api/skills', {cache:'no-store'});
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error);
-      if (request !== skillRequest || !settings.open) return;
-      const available = result.items;
-      const current = (page === 'manual' ? manualSkill : selectedSkill) || 'amazon-listing-workflow';
-      for (const item of available) {
-        const option = node('label');
-        option.className = 'listing-skill-option';
-        const radio = node('input');
-        radio.type = 'radio';
-        radio.name = 'skill';
-        radio.value = item.name;
-        radio.required = true;
-        radio.checked = item.name === current;
-        const text = node('span');
-        text.append(node('strong', item.name));
-        if (item.purpose && item.purpose !== item.name) {
-          const purpose = node('small', item.purpose);
-          purpose.title = item.purpose;
-          text.append(purpose);
-        }
-        option.append(radio,text);
-        skillOptions.append(option);
-      }
-      skillStatus.textContent = available.length ? '' : 'skll 库暂无技能，请先导入或同步。';
-      skillApply.disabled = !skillOptions.querySelector(':checked');
-    } catch(error) {
-      if (request === skillRequest) skillStatus.textContent = error.message || '无法载入 skill 列表';
-    }
-  });
-  skillOptions.onchange = () => {skillApply.disabled = !skillOptions.querySelector(':checked');};
-  document.addEventListener('pointerdown', event => {
-    if (settings.open && !settings.contains(event.target)) settings.open = false;
-  });
-  settings.addEventListener('keydown', event => {
-    if (event.key !== 'Escape' || !settings.open) return;
-    settings.open = false;
-    settings.querySelector('summary').focus();
-  });
-  skillForm.onsubmit = event => {
-    event.preventDefault();
-    const name = new FormData(skillForm).get('skill');
-    if (!name || skillApply.disabled) return;
-    if(page === 'manual')manualSkill = name;
-    else selectedSkill = name;
-    settings.open = false;
-    settings.querySelector('summary').focus();
-    status.textContent = '下一次'+(page === 'manual'?'填写信息生成':'附件生成')+'调用：'+name;
   };
   window.showListingPage = route => {
     page = ['attachment','manual','library'].includes(route) ? route : 'menu';

@@ -32,6 +32,7 @@ export const PRIVATE_FILES = Object.freeze({
   "/system/updates/updates.js": "system/updates/updates.js",
   "/skills.js": "system/skills/skills.js",
   "/system/skills/skills.js": "system/skills/skills.js",
+  "/system/skills/picker.js": "system/skills/picker.js",
   "/listing.js": "features/listing/listing.js",
   "/features/listing/listing.js": "features/listing/listing.js",
   "/listing-import.js": "features/listing/attachment/import.js",

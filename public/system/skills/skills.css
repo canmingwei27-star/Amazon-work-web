@@ -11,3 +11,18 @@
 #skill-details::backdrop{background:#0a111ab8}
 #skill-content{max-height:65vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:850px){.skills-grid{grid-template-columns:minmax(0,1fr)}}
+.skill-picker{position:relative;flex:none}
+.skill-picker .skill-picker-panel{position:absolute;right:0;top:calc(100% + 8px);z-index:10;width:min(380px,calc(100vw - 40px));display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:0;padding:16px;border:1px solid #a995d756;border-radius:15px;background:#14242e;box-shadow:0 16px 45px #020912a6}
+.skill-picker-panel fieldset{min-width:0;margin:0;padding:0;border:0}
+.skill-picker-panel legend{padding:0 0 10px;font-size:15px;font-weight:650;color:#f2efff}
+.skill-picker-options{display:grid;gap:5px;max-height:min(320px,43vh);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.skill-picker label.skill-picker-option{display:grid;grid-template-columns:16px minmax(0,1fr);align-items:start;gap:10px;padding:8px 9px;border:1px solid transparent;border-radius:9px;cursor:pointer}
+.skill-picker-option:hover{background:#ffffff0b}
+.skill-picker-option:has(:checked){border-color:#aa92ee80;background:#8162ca24}
+.skill-picker .skill-picker-option input[type=radio]{appearance:auto;width:15px;height:15px;margin:3px 0 0;padding:0;accent-color:#a584ff}
+.skill-picker-option strong{display:block;color:#f3efff;font-size:13px;overflow-wrap:anywhere}
+.skill-picker-option small{display:-webkit-box;margin-top:3px;overflow:hidden;-webkit-line-clamp:2;-webkit-box-orient:vertical;color:#b8c8d5;font-size:12px;overflow-wrap:anywhere}
+.skill-picker-actions{display:flex;justify-content:flex-end;padding-top:10px;border-top:1px solid #ffffff19}
+.skill-picker-actions button{padding:7px 18px;background:#6443ad;color:#fff}
+.skill-picker-panel [role=status]{margin:0;overflow-wrap:anywhere}
+.skill-picker-panel [role=status]:empty{display:none}

@@ -9,7 +9,7 @@ COPY --chown=node:node updater ./updater
 RUN mkdir /app/data /updates /backups
 RUN chown node:root /updates && chmod 0770 /updates && chmod 0700 /backups
 RUN chown node:node /app/data
-LABEL org.opencontainers.image.version="1.8.8" io.amazon-work.data-schema="1" io.amazon-work.release-notes="SKU 录入表单等比例对齐"
+LABEL org.opencontainers.image.version="1.8.9" io.amazon-work.data-schema="1" io.amazon-work.release-notes="系统 Skill 选择记忆与 Listing 逐字段修改保存"
 USER node
 LABEL org.opencontainers.image.source="https://github.com/canmingwei27-star/Amazon-work-web"
 ENV NODE_ENV=production PORT=3000

@@ -7,6 +7,13 @@ test('HTTP：登录、账号权限、退出与代理下 CSRF',async()=>{
  const state=await(await fetch(base+'/api/auth/status')).json();assert.equal(state.bootstrapRequired,false);const tokenHeaders={'Content-Type':'application/json','X-CSRF-Token':state.csrfToken};
  const login=await fetch(base+'/api/auth/login',{method:'POST',headers:tokenHeaders,body:JSON.stringify({username:'tester',password:'test-password'})});assert.equal(login.status,200);const cookie=login.headers.get('set-cookie').split(';')[0];assert(login.headers.get('set-cookie').includes('HttpOnly'));
  const headers={...tokenHeaders,Cookie:cookie};
+ const preferenceUrl=base+'/api/skills/preference?scope=automotive-oe';
+ assert.equal((await fetch(preferenceUrl)).status,401);
+ const configSkill=await fetch(base+'/api/skills',{method:'POST',headers,body:JSON.stringify({action:'import',content:'---\nname: demo-fitment\ndescription: Fixture\n---\nExample rules'})});
+ assert.equal(configSkill.status,200);
+ assert.equal((await fetch(preferenceUrl,{method:'POST',headers,body:JSON.stringify({skill:'demo-fitment'})})).status,200);
+ assert.equal((await (await fetch(preferenceUrl,{headers})).json()).skill,'demo-fitment');
+ assert.equal((await (await fetch(base+'/api/skills/preference?scope=automotive-sku',{headers})).json()).skill,'');
  const sendAuto = (endpoint,data) => fetch(base+'/api/automotive/'+endpoint,{method:'POST',headers,body:JSON.stringify(data)});
  const photo='data:image/png;base64,AAAA';
  assert.equal((await sendAuto('oe',{oe:'ABC-001',name:'示例阀',fitment:'示例车型',image:photo})).status,200);
@@ -67,6 +74,7 @@ test('HTTP：登录、账号权限、退出与代理下 CSRF',async()=>{
  assert.equal((await fetch(base+'/api/fitment',{headers})).status,404);assert.equal((await fetch(base+'/api/settings',{headers})).status,404);assert.equal((await fetch(base+'/api/workspace',{headers})).status,404);assert.equal((await fetch(base+'/api/integration',{headers})).status,404);
  const created=await fetch(base+'/api/accounts',{method:'POST',headers,body:JSON.stringify({username:'member',password:'member-test-password',role:'member'})});assert.equal(created.status,201);assert(!JSON.stringify(await created.json()).includes('hash'));
  const memberLogin=await fetch(base+'/api/auth/login',{method:'POST',headers:tokenHeaders,body:JSON.stringify({username:'member',password:'member-test-password'})});const memberHeaders={...tokenHeaders,Cookie:memberLogin.headers.get('set-cookie').split(';')[0]};assert.equal((await fetch(base+'/api/accounts',{headers:memberHeaders})).status,403);
+ assert.equal((await (await fetch(preferenceUrl,{headers:memberHeaders})).json()).skill,'');
  assert.equal((await fetch(base+'/api/updates',{headers:memberHeaders})).status,403);assert.equal((await fetch(base+'/api/updates',{method:'POST',headers:{Cookie:cookie},body:'{}'})).status,403);
  assert.equal((await fetch(base+'/api/auth/logout',{method:'POST',headers})).status,200);assert.equal((await fetch(base+'/',{redirect:'manual'})).status,302);assert.equal((await fetch(base+'/api/accounts',{headers:memberHeaders})).status,403);
  }finally{child.kill();await new Promise(r=>child.once('exit',r));await rm(dir,{recursive:true,force:true});}

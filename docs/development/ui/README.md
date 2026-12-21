@@ -6,4 +6,5 @@
 - 表单提交时禁用提交按钮，结束后恢复。账号权限由服务端检查。新增入口检查刷新、浏览器后退、窄屏和控制台错误。
 - 表单区块复用 `form-panel`、`form-panel-header` 和 `form-panel-control`，分别用于外框、标题行与标题右侧控件。勾选展开使用 `label.form-toggle` 包裹复选框和文字，由业务模块控制对应字段的 `hidden` 状态。业务字段的网格和宽度由模块样式定义。
 - 图片粘贴区复用 `paste-image` 样式和 `createPasteImage(box,status)`。容器可聚焦，内部提供预览图和移除按钮。组件负责粘贴、校验与预览，由业务模块读取 `value()` 并保存，已有图片通过 `restore(url)` 显示。
+- 新增「Skill 按钮」统一在页面标题行右上角挂载 `createSkillPicker(details, {scope, defaults})`。系统组件提供齿轮、带说明的单选列表和应用按钮。请求 AI 前用 `getSelection()` 取得当前范围的有效选择。
 - 定向验证：`node --test test/ui-contract.test.mjs test/server.test.mjs`。

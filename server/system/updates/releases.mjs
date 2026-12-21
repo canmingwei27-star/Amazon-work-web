@@ -1,6 +1,7 @@
-export const APP_VERSION='1.8.8';
+export const APP_VERSION='1.8.9';
 
 export const RELEASES=Object.freeze({
+ '1.8.9':'系统 Skill 选择记忆与 Listing 逐字段修改保存',
  '1.8.8':'SKU 录入表单等比例对齐',
  '1.8.7':'SKU 套装级适配录入与 Listing 取用',
  '1.8.6':'合并 OE 录入与查询并复用图片粘贴组件',

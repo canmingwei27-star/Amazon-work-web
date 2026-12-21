@@ -109,6 +109,10 @@ export function listingRoutes(aiChat, skillCatalog, listingLibrary, automotiveCa
   }
 
   async function handleListingLibrary(req, res, url) {
+    if(req.method==='PATCH'){
+      try{return sendJson(res,200,await listingLibrary.saveField(await readBody(req,32*1024)));}
+      catch(error){return sendJson(res,400,{error:error.message});}
+    }
     if (req.method === 'POST') {
       try {
         const payload = await readBody(req, 256 * 1024);
