@@ -4,4 +4,5 @@
 - 二级菜单复用 `public/ui/launcher.css` 的 `launcher-shell`、`launcher-grid`、`launcher-tile`。无搜索栏时使用 `launcher-shell--without-toolbar` 对齐首行。全局样式在 `base.css` 与主题样式中，模块专属样式放在对应功能目录。
 - 模块 HTML 片段由 `server/core/pages.mjs` 组装。JS/CSS 在 `public/ui/shell.html` 和 `server/core/assets.mjs` 登记；同源 CSP 生效。表格滚动与动效使用 `table-scroll.js` 和 `motion.js`。
 - 表单提交时禁用提交按钮，结束后恢复。账号权限由服务端检查。新增入口检查刷新、浏览器后退、窄屏和控制台错误。
+- 表单区块复用 `form-panel`、`form-panel-header` 和 `form-panel-control`，分别用于外框、标题行与标题右侧控件。勾选展开使用 `label.form-toggle` 包裹复选框和文字，由业务模块控制对应字段的 `hidden` 状态。业务字段的网格和宽度由模块样式定义。
 - 定向验证：`node --test test/ui-contract.test.mjs test/server.test.mjs`。

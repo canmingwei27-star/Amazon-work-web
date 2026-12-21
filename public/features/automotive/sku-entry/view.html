@@ -18,9 +18,11 @@
 <label class="automotive-wide">备注<textarea name="notes" maxlength="2000"></textarea></label>
 <div class="automotive-wide automotive-actions"><button type="submit">保存 SKU</button><button id="automotive-sku-load" type="button">读取已有 SKU</button></div>
 <p role="status" class="automotive-wide"></p></form>
-<div class="sku-oe-header"><h3>OE 录入</h3><label>Skill<select id="sku-fitment-skill" aria-label="SKU 录入共用 Skill"></select></label></div>
+<div class="form-panel sku-oe-panel">
+<div class="form-panel-header"><h3>OE 录入</h3><label class="form-panel-control">Skill<select id="sku-fitment-skill" aria-label="SKU 录入共用 Skill"></select></label></div>
 <p id="sku-oe-empty">填写配件 OE 后，这里会显示对应的录入卡片。</p>
 <div id="sku-oe-cards"></div>
+</div>
 </div>
 <div id="automotive-sku-directory" aria-live="polite" hidden>请先保存或读取已有 SKU。</div>
 <template id="sku-oe-template">
@@ -32,10 +34,10 @@
 <strong>适配图片</strong><small>点击后按 Ctrl+V 粘贴图片。</small>
 <img alt="OE 图片" hidden><button type="button" data-clear-photo hidden>移除图片</button>
 </div>
-<label class="automotive-wide">车型适配资料<textarea name="fitment" maxlength="12000"></textarea></label>
-<div class="automotive-wide"><label class="oe-notes-toggle"><input type="checkbox" name="useInstructions">填写整理指令</label><label data-expand="useInstructions" hidden>整理指令<textarea name="instructions" maxlength="4000"></textarea></label></div>
-<div class="automotive-wide"><label class="oe-notes-toggle"><input type="checkbox" name="showNotes">填写备注</label><label data-expand="showNotes" hidden>备注<textarea name="notes" maxlength="2000"></textarea></label></div>
-<div class="automotive-wide automotive-actions"><button type="button" data-process>整理适配资料</button><button type="submit">保存 OE</button></div>
+<div class="automotive-wide sku-fitment-field"><span>车型适配资料</span><button type="button" data-process>整理适配资料</button><textarea name="fitment" aria-label="车型适配资料" maxlength="12000" placeholder="粘贴车型适配资料"></textarea></div>
+<div class="automotive-wide"><label class="form-toggle"><input type="checkbox" name="useInstructions">填写整理指令</label><label data-expand="useInstructions" hidden>整理指令<textarea name="instructions" maxlength="4000"></textarea></label></div>
+<div class="automotive-wide"><label class="form-toggle"><input type="checkbox" name="showNotes">填写备注</label><label data-expand="showNotes" hidden>备注<textarea name="notes" maxlength="2000"></textarea></label></div>
+<div class="automotive-wide automotive-actions"><button type="submit" class="primary">保存 OE</button></div>
 <p class="automotive-wide" role="status"></p>
 </form>
 </template>

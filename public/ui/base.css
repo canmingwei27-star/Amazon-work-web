@@ -343,6 +343,15 @@ button{border:1px solid #ffffff30;border-radius:12px;background:#ffffff14;color:
 button:hover{background:#ffffff2a;border-color:#ffffff55;color:#fff}
 .primary,button.active{background:#5850a8e0;border-color:#8f86ea;color:#fff;box-shadow:0 6px 18px #2a235c66}
 .primary:hover,button.active:hover{background:#6860c4;color:#fff}
+
+/* 可复用的表单分区、标题行和勾选展开控件 */
+.form-panel{padding:clamp(12px,2vw,22px);min-width:0;border:1px solid #ffffff28;border-radius:18px;background:#172731}
+.form-panel-header{display:flex;justify-content:space-between;align-items:start;flex-wrap:wrap;gap:12px}
+.form-panel-header :is(h2,h3){margin:0;font-size:22px}
+.form-panel-header .form-panel-control{width:min(250px,100%);margin-left:auto}
+.form-panel-control select{width:100%;min-width:0}
+form label.form-toggle{display:inline-flex;flex-direction:row;align-items:center;gap:8px}
+form label.form-toggle>input[type=checkbox]{flex:none;width:15px;height:15px;margin:0;padding:0;accent-color:#9e85e7}
 .danger{background:#ef6a6830;border-color:#ef6a6866;color:#ffc4c2}
 .message,.notice,#message{background:#ffffff12;border:1px solid #ffffff24;color:#fff;border-radius:16px}
 #message{background:#5a86ff26;border-color:#8fb0ff55;color:#fff}

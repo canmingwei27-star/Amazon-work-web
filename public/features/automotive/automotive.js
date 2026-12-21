@@ -48,7 +48,7 @@
   const oePhoto = imageInput('oe',entry.form);
   const skill=document.getElementById('oe-fitment-skill');
   const process=document.getElementById('oe-fitment-process');
-  const notesToggle=entry.form.querySelector('.oe-notes-toggle input:not([name])');
+  const notesToggle=entry.form.elements.showNotes;
   const notesField=entry.form.querySelector('[data-oe-notes]');
   notesToggle.onchange=()=>{notesField.hidden=!notesToggle.checked;};
   const instructionsToggle=entry.form.elements.useInstructions;
