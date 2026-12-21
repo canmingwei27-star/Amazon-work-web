@@ -36,16 +36,28 @@
     form.onsubmit = event => {event.preventDefault();execute(run);};
     return {form,execute};
   }
-  const entry = handler('automotive-oe-entry',async input => {
-    const image = await oePhoto.value();
-    const saved = await request('oe',null,{...input,image});
+  const entry = handler('automotive-oe-entry',async (input,form) => {
+    const {fitmentInstructions:instructions,...record}=input;
+    const selectedSkill=skill.value;
+    const image=await oePhoto.value();
+    if(selectedSkill && record.fitment.trim()){
+      const result=await request('oe/fitment',null,{
+        oe:record.oe,fitment:record.fitment,skill:selectedSkill,instructions,
+      });
+      record.fitment=result.fitment;
+    }
+    if(skill.value!==selectedSkill ||
+       Object.entries(input).some(([name,value])=>form.elements[name].value!==value)){
+      throw new Error('表单已变化，请重新保存。');
+    }
+    const saved=await request('oe',null,{...record,image});
+    form.elements.fitment.value=record.fitment;
     oePhoto.restore(saved.oe,saved.hasImage);
-    if(entry.form.elements.oe.readOnly)closeOEEditor();
+    if(form.elements.oe.readOnly)closeOEEditor();
     return '已保存 OE '+saved.oe;
   });
   const oePhoto = imageInput('oe',entry.form);
   const skill=document.getElementById('oe-fitment-skill');
-  const process=document.getElementById('oe-fitment-process');
   const entryStatus=entry.form.querySelector('[role=status]');
   let skillsRequest=0;
   async function loadFitmentSkills(){
@@ -121,16 +133,6 @@
     });
     return {value:async()=>pending ? await pending : current,restore};
   }
-  process.onclick=()=>entry.execute(async(input,form)=>{
-    if(!skill.value)throw new Error('请先选择适配整理 skill');
-    const selectedSkill=skill.value;
-    const instructions=input.fitmentInstructions;
-    const result=await request('oe/fitment',null,{oe:input.oe,fitment:input.fitment,skill:selectedSkill,instructions});
-    if(form.elements.fitment.value!==input.fitment || form.elements.oe.value!==input.oe ||
-       form.elements.fitmentInstructions.value!==instructions || skill.value!==selectedSkill)throw new Error('资料已变化，请重新整理。');
-    form.elements.fitment.value=result.fitment;
-    return '已用 '+result.skill+' 整理，请核对后保存。';
-  });
   const cancelEdit=document.getElementById('automotive-oe-cancel');
   function closeOEEditor() {
     entry.form.reset();

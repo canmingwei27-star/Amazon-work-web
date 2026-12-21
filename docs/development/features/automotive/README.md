@@ -14,7 +14,7 @@
 
 定向验证：`node --test test/server.test.mjs test/ui-contract.test.mjs`。浏览器核对「OE录入 → OE查询 → SKU录入 → 刷新读取」。
 
-`POST /api/automotive/oe/fitment` 仅发送文字适配资料和所选技能规则，优先选中 `vehicle-fitment-matching`。结果回填资料框。OE 资料保存在 `auto-oe-*`，图片按内容摘要去重保存在 `auto-img-*`，OE 记录引用图片键。启用 MySQL 后二者写入同一数据库的现有键值表。查询只返回 `hasImage`，通过需登录的 `GET /api/automotive/oe/image?oe=...` 单独取图。
+`POST /api/automotive/oe/fitment` 仅发送文字适配资料和所选技能规则，优先选中 `vehicle-fitment-matching`。保存 OE 时先整理适配资料，整理成功后保存并回填结果。OE 资料保存在 `auto-oe-*`，图片按内容摘要去重保存在 `auto-img-*`，OE 记录引用图片键。启用 MySQL 后二者写入同一数据库的现有键值表。查询只返回 `hasImage`，通过需登录的 `GET /api/automotive/oe/image?oe=...` 单独取图。
 
 旧版内嵌图片仍可读取，重新保存该 OE 时迁移到独立图片记录。写入先保存图片，再更新 OE 引用。覆盖和移除图片时保留旧图片记录，本版本不执行自动清理。
 
