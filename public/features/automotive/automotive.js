@@ -123,8 +123,11 @@
   }
   process.onclick=()=>entry.execute(async(input,form)=>{
     if(!skill.value)throw new Error('请先选择适配整理 skill');
-    const result=await request('oe/fitment',null,{oe:input.oe,fitment:input.fitment,skill:skill.value});
-    if(form.elements.fitment.value!==input.fitment || form.elements.oe.value!==input.oe)throw new Error('资料已变化，请重新整理。');
+    const selectedSkill=skill.value;
+    const instructions=input.fitmentInstructions;
+    const result=await request('oe/fitment',null,{oe:input.oe,fitment:input.fitment,skill:selectedSkill,instructions});
+    if(form.elements.fitment.value!==input.fitment || form.elements.oe.value!==input.oe ||
+       form.elements.fitmentInstructions.value!==instructions || skill.value!==selectedSkill)throw new Error('资料已变化，请重新整理。');
     form.elements.fitment.value=result.fitment;
     return '已用 '+result.skill+' 整理，请核对后保存。';
   });
