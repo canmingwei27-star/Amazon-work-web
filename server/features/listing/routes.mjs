@@ -2,8 +2,26 @@ import {readBody, sendJson} from '../../core/http.mjs';
 import {generateListing, listingInput, readListingAttachment, reviseListing} from './generate.mjs';
 import {attachmentBatches} from './attachment-batch.mjs';
 
-export function listingRoutes(aiChat, skillCatalog, listingLibrary) {
+export function listingRoutes(aiChat, skillCatalog, listingLibrary, automotiveCatalog) {
   const listingInFlight = new Set();
+
+  async function readAutomotiveSku(body) {
+    const record=await automotiveCatalog.getSku(body.sku);
+    if(!record)throw new Error('汽配库中没有这个 SKU，请先在汽配模块保存。');
+    const parts=record.parts || record.oeList.map(oe=>({oe,quantity:1}));
+    const rows=record.common.rows.map(({label,from,to})=>label+' '+(to===null?from+'–开放':from===to?from:from+'–'+to));
+    const fitment=rows.length?rows.join('\n'):'暂无已确认的套装共同适配车型，禁止推测车型或年份。';
+    const facts=[
+      '套装 SKU：'+record.sku,
+      record.name&&'套装名称：'+record.name,
+      record.series&&'套装系列：'+record.series,
+      record.notes&&'套装备忘：'+record.notes,
+      '实物配件：\n'+parts.map(part=>[part.oe,record.partNames?.[part.oe],part.quantity+' 件',part.main?'主配件':''].filter(Boolean).join(' · ')).join('\n'),
+      '已确认的套装共同适配：\n'+fitment,
+    ].filter(Boolean).join('\n\n');
+    return listingInput({mode:'automotive_oe',sku:record.sku,market:body.market,language:body.language,
+      parent:body.parent,facts,backendOe:record.backendOe,skill:body.skill});
+  }
 
   async function generate(input, emit = () => {}) {
     const activeSkill = input.skill ? await skillCatalog.get(input.skill) : await skillCatalog.get('amazon-listing-workflow');
@@ -74,7 +92,9 @@ export function listingRoutes(aiChat, skillCatalog, listingLibrary) {
         if (body?.attachment && String(req.headers.accept).includes('application/x-ndjson')) {
           return await streamAttachment(res,body.attachment);
         }
-        input = body?.attachment ? await readListingAttachment(aiChat, body.attachment) : listingInput(body);
+        if(body?.attachment)input=await readListingAttachment(aiChat,body.attachment);
+        else if(body?.mode==='automotive_oe'&&body.source==='automotive_sku')input=await readAutomotiveSku(body);
+        else input=listingInput(body);
       }
       catch (error) { return sendJson(res, 400, {error: error.message}); }
       try {

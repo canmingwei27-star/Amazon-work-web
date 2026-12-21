@@ -10,6 +10,7 @@
   let generating = false;
   let attachmentBatch = [];
   let selectedSkill = '';
+  let manualSkill = '';
   const selections = new Map();
   const menu = document.getElementById('listing-menu');
   const entryPage = document.getElementById('listing-entry');
@@ -335,11 +336,44 @@
       generating = false;
     }
   }
+  const manualFields=document.getElementById('listing-manual-fields');
+  const skuLookupStatus=document.getElementById('listing-automotive-sku');
+  let skuLookupRequest=0;
+  function syncManualMode() {
+    const automotive=form.elements.mode.value==='automotive_oe';
+    manualFields.hidden=automotive;
+    for(const field of manualFields.querySelectorAll('textarea'))field.disabled=automotive;
+    skuLookupStatus.hidden=!automotive;
+    return automotive;
+  }
+  async function lookupManualSku() {
+    const token=++skuLookupRequest;
+    if(!syncManualMode())return;
+    const sku=form.elements.sku.value.trim();
+    skuLookupStatus.textContent=sku?'正在读取汽配 SKU…':'输入 SKU 后自动读取汽配资料。';
+    if(!sku)return;
+    try {
+      const response=await apiFetch('/api/automotive/sku?'+new URLSearchParams({sku}));
+      const item=await response.json();
+      if(token!==skuLookupRequest)return;
+      if(!response.ok)throw new Error(response.status===404?'汽配库中没有这个 SKU，请先在汽配模块保存。':item.error||'读取 SKU 失败');
+      skuLookupStatus.textContent='已读取 '+item.sku+(item.name?' · '+item.name:'')+' · '+item.oeList.length+' 种配件';
+    }catch(error){if(token===skuLookupRequest)skuLookupStatus.textContent=error.message;}
+  }
+  form.elements.mode.onchange=lookupManualSku;
+  form.elements.sku.onchange=lookupManualSku;
+  form.elements.sku.oninput=()=>{
+    skuLookupRequest++;
+    if(syncManualMode())skuLookupStatus.textContent='输完 SKU 后自动读取汽配资料。';
+  };
+  syncManualMode();
   form.onsubmit = async event => {
     event.preventDefault();
     const submit = form.querySelector('button[type=submit]');
     const input = Object.fromEntries(new FormData(form));
     input.parent = input.parent === 'on';
+    input.skill = manualSkill;
+    if(input.mode==='automotive_oe')input.source='automotive_sku';
     submit.disabled = true;
     status.textContent = '正在生成 Listing…';
     try {await generate(input,'manual');}
@@ -405,7 +439,7 @@
       if (!response.ok) throw new Error(result.error);
       if (request !== skillRequest || !settings.open) return;
       const available = result.items;
-      const current = selectedSkill || 'amazon-listing-workflow';
+      const current = (page === 'manual' ? manualSkill : selectedSkill) || 'amazon-listing-workflow';
       for (const item of available) {
         const option = node('label');
         option.className = 'listing-skill-option';
@@ -444,10 +478,11 @@
     event.preventDefault();
     const name = new FormData(skillForm).get('skill');
     if (!name || skillApply.disabled) return;
-    selectedSkill = name;
+    if(page === 'manual')manualSkill = name;
+    else selectedSkill = name;
     settings.open = false;
     settings.querySelector('summary').focus();
-    status.textContent = '下一次附件生成调用：' + (selectedSkill || '内置 Listing 规则');
+    status.textContent = '下一次'+(page === 'manual'?'填写信息生成':'附件生成')+'调用：'+name;
   };
   window.showListingPage = route => {
     page = ['attachment','manual','library'].includes(route) ? route : 'menu';
@@ -458,7 +493,8 @@
     libraryPage.hidden = page !== 'library';
     uploadPanel.hidden = page !== 'attachment';
     form.hidden = page !== 'manual';
-    settings.hidden = page !== 'attachment';
+    settings.open = false;
+    settings.hidden = entryPage.hidden;
     document.getElementById('listing-entry-title').textContent = page === 'attachment' ? '附件生成' : '填写信息生成';
     selected = selections.get(page);
     if (page === 'library') {

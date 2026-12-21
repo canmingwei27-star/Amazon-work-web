@@ -1,6 +1,7 @@
-export const APP_VERSION='1.8.3';
+export const APP_VERSION='1.8.4';
 
 export const RELEASES=Object.freeze({
+ '1.8.4':'汽配 Listing 按 SKU 取数及填写信息 Skill 选择',
  '1.8.3':'修正 OE 录入布局并复用通用表单样式',
  '1.8.2':'套装目录、SKU 与 OE 联动录入及自动回填',
  '1.8.1':'SKU 图片存储与已保存 OE 的编辑和删除',

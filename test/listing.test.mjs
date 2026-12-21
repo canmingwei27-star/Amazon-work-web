@@ -51,6 +51,32 @@ test('父体只返回共用文案', () => {
   assert.equal(result.images.length, 0);
 });
 
+test('汽配手填模式由服务端读取 SKU 并使用套装共同适配', async () => {
+  const catalog={async getSku(sku){
+    if(sku!=='KIT')return null;
+    return {sku,name:'Vent Kit',parts:[{oe:'ABC123',quantity:2,main:true}],
+      partNames:{ABC123:'Vent Hose'},backendOe:['999999'],
+      common:{rows:[{label:'BMW E46 325i',from:2002,to:2005}]}};
+  }};
+  const ai={async complete(_,json){
+    const input=JSON.parse(json);
+    assert.match(input.facts,/ABC123 · Vent Hose · 2 件/);
+    assert.match(input.facts,/BMW E46 325i 2002–2005/);
+    assert.doesNotMatch(input.facts,/客户端资料|999999/);
+    return {reply:JSON.stringify(sample())};
+  }};
+  const {handleListing}=listingRoutes(ai,{get:async()=>null},null,catalog);
+  async function generate(sku,status) {
+    const body={sku,source:'automotive_sku',mode:'automotive_oe',market:'US',language:'en-US',facts:'客户端资料'};
+    const req={method:'POST',headers:{},async *[Symbol.asyncIterator](){yield JSON.stringify(body);}};
+    let result;
+    await handleListing(req,{writeHead(code){assert.equal(code,status);},end(raw){result=JSON.parse(raw);}}, {id:'test'});
+    return result;
+  }
+  assert.equal((await generate('KIT',200)).draft.st,'999999');
+  assert.match((await generate('UNKNOWN',400)).error,/没有这个 SKU/);
+});
+
 test('附件流依次报告阶段，并交付绑定父体及两份子体', async () => {
   const ai = {async complete(_,body) {
     if (body.startsWith('SKU:')) return {reply:JSON.stringify({sku:body.slice(5),market:'US',language:'en-US'})};
