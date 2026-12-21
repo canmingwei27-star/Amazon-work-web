@@ -337,6 +337,12 @@
     }
   }
   const manualFields=document.getElementById('listing-manual-fields');
+  const manualInstructions=document.getElementById('listing-generation-instructions');
+  form.elements.useInstructions.onchange=()=>{
+    const enabled=form.elements.useInstructions.checked;
+    manualInstructions.hidden=!enabled;
+    form.elements.instructions.disabled=!enabled;
+  };
   const skuLookupStatus=document.getElementById('listing-automotive-sku');
   let skuLookupRequest=0;
   function syncManualMode() {
@@ -371,6 +377,7 @@
     event.preventDefault();
     const submit = form.querySelector('button[type=submit]');
     const input = Object.fromEntries(new FormData(form));
+    delete input.useInstructions;
     input.parent = input.parent === 'on';
     input.skill = manualSkill;
     if(input.mode==='automotive_oe')input.source='automotive_sku';

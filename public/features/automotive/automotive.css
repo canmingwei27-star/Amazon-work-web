@@ -22,7 +22,10 @@
 :is(#oe-image-box,#sku-image-box){display:grid;gap:7px;min-width:0;padding:12px;border:1px dashed #a995d780;border-radius:12px;background:#161f30}
 :is(#oe-image-box,#sku-image-box):focus{outline:2px solid #a995d7}
 :is(#oe-image-preview,#sku-image-preview){max-width:100%;max-height:160px;object-fit:contain}
-#oe-fitment-skill{width:min(270px,100%)}
+#automotive-oe-entry{grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));align-items:start;margin-top:0}
+.oe-entry-tools{display:flex;align-items:end;flex-wrap:wrap;gap:8px;margin-left:auto;max-width:100%}
+.oe-entry-tools label{width:min(220px,100%);min-width:0}
+.oe-entry-tools select{width:100%;min-width:0}
 .sku-oe-panel{margin-top:24px}
 .sku-oe-card,.sku-directory-content{border:1px solid #ffffff28;border-radius:12px;padding:14px}
 .automotive-page .sku-oe-card{grid-template-columns:minmax(0,330px) minmax(0,150px) minmax(0,240px);align-items:start;padding:clamp(12px,2vw,22px);background:#192831}

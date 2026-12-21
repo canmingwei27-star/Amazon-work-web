@@ -20,7 +20,7 @@ export function listingRoutes(aiChat, skillCatalog, listingLibrary, automotiveCa
       '已确认的套装共同适配：\n'+fitment,
     ].filter(Boolean).join('\n\n');
     return listingInput({mode:'automotive_oe',sku:record.sku,market:body.market,language:body.language,
-      parent:body.parent,facts,backendOe:record.backendOe,skill:body.skill});
+      parent:body.parent,facts,backendOe:record.backendOe,skill:body.skill,instructions:body.instructions});
   }
 
   async function generate(input, emit = () => {}) {

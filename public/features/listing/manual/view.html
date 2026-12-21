@@ -2,7 +2,11 @@
 <label>SKU<input name="sku" required maxlength="80"></label>
 <label>站点<input name="market" required maxlength="60" value="Amazon US"></label>
 <label>目标语言<input name="language" required maxlength="60" value="en-US"></label>
-<label><span>父体（共用文案）</span><input type="checkbox" name="parent"></label>
+<div class="listing-wide listing-manual-toggles">
+<label class="form-toggle"><input type="checkbox" name="parent">父体（共用文案）</label>
+<label class="form-toggle"><input type="checkbox" name="useInstructions">填写生成指令</label>
+<label id="listing-generation-instructions" hidden>生成指令<textarea name="instructions" maxlength="4000" placeholder="选填，例如：五点优先突出主配件，避免重复描述" disabled></textarea></label>
+</div>
 <div id="listing-manual-input" class="listing-wide">
 <p id="listing-automotive-sku" role="status">输入 SKU 后自动读取汽配资料。</p>
 <div id="listing-manual-fields" hidden>
@@ -14,7 +18,7 @@
 <label>补充禁词<textarea name="forbidden" maxlength="3000" placeholder="一行一个"></textarea></label>
 </div>
 </div>
-<button type="submit">生成 Listing</button>
+<button type="submit" class="primary">生成 Listing</button>
 </div>
 
 </form>

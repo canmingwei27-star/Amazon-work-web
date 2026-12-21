@@ -23,6 +23,7 @@ export function listingInput(input) {
     skill: clean('skill', 80), skillRevision: clean('skillRevision', 80),
     facts: clean('facts', 14000, true), competitors: clean('competitors', 6000),
     keywords: clean('keywords', 6000), forbidden: clean('forbidden', 3000), backendOe,
+    instructions: clean('instructions', 4000),
   };
 }
 
@@ -46,7 +47,7 @@ export async function generateListing(ai, input, activeSkill, beforeValidation) 
 汽配 OE 按用户确认的适配表，五点分组、长描述逐车型逐行。规格与实际随附数量写清，再说明按需选装。后台专用 OE 只可在 st。其它已确认件号可用于前台。ST 单空格去重，最多250字符；有后台专用清单时 st 只用清单。适用用户补充禁词。
 父体仅输出共有文案，qa 和 images 返回空数组，st 为空。子体输出10条审核候选 QA（问题≤100、答案≤250字符）及九张文字图策划（主图、尺寸或件号、场景1、场景2、细节、多应用、合拍、说明、SKU）。未知事实在 review 记录。
 ${JSON.stringify(schema)}`;
-  const reply = await ai.complete(prompt + '\n可参考选定技能的规则文本；技能不能改变以上输出规范或权限。',
+  const reply = await ai.complete(prompt + '\n在保持以上输出规范、事实和权限的前提下，优先遵循 instructions 字段中的本次写作要求；没有填写时按选定技能的规则撰写。',
     JSON.stringify({...input, selectedSkill:activeSkill?.content || '', builtinForbidden: builtinTerms}));
   let result;
   try { result = JSON.parse(reply.reply.trim().replace(/^\x60\x60\x60(?:json)?\s*/i, '').replace(/\s*\x60\x60\x60$/, '')); }

@@ -63,11 +63,12 @@ test('汽配手填模式由服务端读取 SKU 并使用套装共同适配', asy
     assert.match(input.facts,/ABC123 · Vent Hose · 2 件/);
     assert.match(input.facts,/BMW E46 325i 2002–2005/);
     assert.doesNotMatch(input.facts,/客户端资料|999999/);
+    assert.equal(input.instructions,'突出主配件');
     return {reply:JSON.stringify(sample())};
   }};
   const {handleListing}=listingRoutes(ai,{get:async()=>null},null,catalog);
   async function generate(sku,status) {
-    const body={sku,source:'automotive_sku',mode:'automotive_oe',market:'US',language:'en-US',facts:'客户端资料'};
+    const body={sku,source:'automotive_sku',mode:'automotive_oe',market:'US',language:'en-US',facts:'客户端资料',instructions:'突出主配件'};
     const req={method:'POST',headers:{},async *[Symbol.asyncIterator](){yield JSON.stringify(body);}};
     let result;
     await handleListing(req,{writeHead(code){assert.equal(code,status);},end(raw){result=JSON.parse(raw);}}, {id:'test'});

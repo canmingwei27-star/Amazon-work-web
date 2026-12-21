@@ -1,5 +1,5 @@
 #listing-panel form{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
-#listing-panel label{display:grid;gap:5px;min-width:0}
+#listing-panel label:not(.form-toggle){display:grid;gap:5px;min-width:0}
 #listing-panel textarea{width:100%;min-height:100px;resize:vertical}
 .listing-wide{grid-column:1/-1}
 .listing-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -11,6 +11,8 @@
 .listing-work-area>section,#listing-preview{margin:0}
 #listing-preview .listing-heading{align-items:flex-start}
 #listing-form .listing-wide{min-width:0}
+.listing-manual-toggles{display:grid;justify-items:start;gap:10px}
+#listing-generation-instructions{width:100%}
 #listing-attachment-input{display:grid;gap:10px;min-width:0}
 #listing-import{width:100%;min-width:0;max-width:100%;overflow:hidden}
 #listing-attachment-files{margin:0;padding-left:18px;overflow-wrap:anywhere}
