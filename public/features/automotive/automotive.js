@@ -488,6 +488,25 @@
     return '已保存 SKU '+record.sku;
   });
   const skuPhoto = imageInput('sku',sku.form);
+  const skuProcess=document.getElementById('sku-fitment-process');
+  for(const label of sku.form.querySelectorAll('[data-sku-expand]')){
+    const toggle=sku.form.elements[label.dataset.skuExpand];
+    toggle.onchange=()=>{
+      label.hidden=!toggle.checked;
+      if(toggle.name==='showFitment')skuProcess.hidden=!toggle.checked;
+    };
+  }
+  skuProcess.onclick=()=>sku.execute(async(input,form)=>{
+    const instructions=input.useInstructions?input.instructions.trim():'';
+    const skill=skuSkill.value;
+    if(!instructions&&!skill)throw new Error('请选择 Skill 或填写整理指令');
+    const result=await request('oe/fitment',null,{sku:input.sku,fitment:input.fitment,instructions,skill});
+    const fields=form.elements;
+    const currentInstructions=fields.useInstructions.checked?fields.instructions.value.trim():'';
+    if(fields.sku.value!==input.sku||fields.fitment.value!==input.fitment||instructions!==currentInstructions||(!instructions&&skuSkill.value!==skill))throw new Error('资料已变化，请重新整理。');
+    fields.fitment.value=result.fitment;
+    return '整理完成，请核对后保存 SKU。';
+  });
   document.getElementById('automotive-sku-load').onclick = () => {
     if(!sku.form.elements.sku.reportValidity())return;
     sku.execute(async (input,form) => {
@@ -501,6 +520,12 @@
       if(!rows.length)addSkuRow();
       syncSkuCount();
       form.elements.notes.value=entry.notes;
+      form.elements.fitment.value=entry.fitment??'';
+      form.elements.showFitment.checked=Boolean(entry.fitment);
+      form.elements.showNotes.checked=Boolean(entry.notes);
+      form.elements.useInstructions.checked=false;
+      form.elements.instructions.value='';
+      for(const name of ['showFitment','showNotes','useInstructions'])form.elements[name].onchange();
       form.elements.series.value=entry.series??'';
       form.elements.launchCycle.value=entry.launchCycle??'';
       skuPhoto.restore(entry.sku,entry.hasImage);

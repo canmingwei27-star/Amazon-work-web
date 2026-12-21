@@ -338,6 +338,7 @@
   }
   const manualFields=document.getElementById('listing-manual-fields');
   const manualInstructions=document.getElementById('listing-generation-instructions');
+  const skuFitmentOption=document.getElementById('listing-sku-fitment-option');
   form.elements.useInstructions.onchange=()=>{
     const enabled=form.elements.useInstructions.checked;
     manualInstructions.hidden=!enabled;
@@ -350,6 +351,8 @@
     manualFields.hidden=automotive;
     for(const field of manualFields.querySelectorAll('textarea'))field.disabled=automotive;
     skuLookupStatus.hidden=!automotive;
+    skuFitmentOption.hidden=!automotive;
+    form.elements.useSkuFitment.disabled=!automotive;
     return automotive;
   }
   async function lookupManualSku() {
@@ -379,6 +382,7 @@
     const input = Object.fromEntries(new FormData(form));
     delete input.useInstructions;
     input.parent = input.parent === 'on';
+    input.useSkuFitment = input.useSkuFitment === 'on';
     input.skill = manualSkill;
     if(input.mode==='automotive_oe')input.source='automotive_sku';
     submit.disabled = true;

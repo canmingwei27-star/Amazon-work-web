@@ -9,3 +9,4 @@
 - 填写信息生成的汽配 OE 模式按 SKU 精确读取汽配库，生成时由服务端重新读取。套装明细和共同适配作为商品资料，后台专用 OE 单独传入后台搜索词。常规模式使用手工资料。右上角设置从 skll 库读取技能，填写信息与附件各自保留当前页面会话中的选择。
 - `/api/listing/generate` 生成草稿，`/api/listing/revise` 修改指定字段，`/api/listing/library` 按 SKU 读取、搜索或保存。生成与修改先预览；确认保存后更新同一 SKU。九图文本策划单独下载。
 - 定向验证：`node --test test/listing.test.mjs test/ui-contract.test.mjs test/server.test.mjs`。
+- 汽配模式勾选「使用套装级适配车型」时，只读取该 SKU 单独保存的适配资料。该字段为空时提示补录。未勾选时使用实物 OE 的共同适配。

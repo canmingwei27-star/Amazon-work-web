@@ -1,5 +1,8 @@
 <div class="automotive-page" data-automotive-page="sku-entry" hidden><a href="#automotive">← 返回汽配</a><section class="sf-card">
-<h2>SKU录入</h2>
+<div class="form-panel-header sku-entry-heading"><h2>SKU录入</h2>
+<details class="oe-skill-settings"><summary class="settings-icon" aria-label="SKU Skill 设置" title="SKU Skill 设置"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3h4l.6 2.6 1.4.8 2.5-.8 2 3.5-1.9 1.8v1.7l1.9 1.8-2 3.5-2.5-.8-1.4.8L14 21h-4l-.6-2.6-1.4-.8-2.5.8-2-3.5 1.9-1.8v-1.7l-1.9-1.8 2-3.5 2.5.8 1.4-.8z"/><circle cx="12" cy="12" r="3"/></svg></summary>
+<label>Skill<select id="sku-fitment-skill" aria-label="SKU 录入共用 Skill"></select></label>
+</details></div>
 <div class="automotive-actions"><button id="sku-editor-tab" type="button" aria-pressed="true">SKU 录入</button><button id="sku-directory-tab" type="button" aria-pressed="false">套装目录</button></div>
 <div id="sku-editor"><form id="automotive-sku-entry">
 <label>SKU<input name="sku" maxlength="80" required></label>
@@ -12,14 +15,18 @@
 <legend>配件明细</legend><div id="sku-oe-rows"></div>
 <button id="sku-oe-add" type="button">＋ 增加配件 OE</button>
 </fieldset>
+<div class="automotive-wide sku-extra-fields">
+<div><label class="form-toggle"><input name="showFitment" type="checkbox">填写车型适配资料</label><label data-sku-expand="showFitment" hidden>车型适配资料<textarea name="fitment" maxlength="12000"></textarea></label></div>
+<div><label class="form-toggle"><input name="useInstructions" type="checkbox">填写整理指令</label><label data-sku-expand="useInstructions" hidden>整理指令<textarea name="instructions" maxlength="4000" placeholder="留空时按所选 Skill 整理"></textarea></label></div>
+<div><label class="form-toggle"><input name="showNotes" type="checkbox">填写备注</label><label data-sku-expand="showNotes" hidden>备注<textarea name="notes" maxlength="2000"></textarea></label></div>
+</div>
 <label>套装名称<input name="name" maxlength="120"></label>
 <label>套装系列<input name="series" maxlength="120"></label>
 <label>上架周期<input name="launchCycle" maxlength="60"></label>
-<label class="automotive-wide">备注<textarea name="notes" maxlength="2000"></textarea></label>
-<div class="automotive-wide automotive-actions"><button type="submit">保存 SKU</button><button id="automotive-sku-load" type="button">读取已有 SKU</button></div>
+<div class="automotive-wide automotive-actions"><button id="sku-fitment-process" type="button" hidden>整理适配资料</button><button type="submit">保存 SKU</button><button id="automotive-sku-load" type="button">读取已有 SKU</button></div>
 <p role="status" class="automotive-wide"></p></form>
 <div class="form-panel sku-oe-panel">
-<div class="form-panel-header"><h3>OE 录入</h3><label class="form-panel-control">Skill<select id="sku-fitment-skill" aria-label="SKU 录入共用 Skill"></select></label></div>
+<div class="form-panel-header"><h3>OE 录入</h3></div>
 <p id="sku-oe-empty">填写配件 OE 后，这里会显示对应的录入卡片。</p>
 <div id="sku-oe-cards"></div>
 </div>

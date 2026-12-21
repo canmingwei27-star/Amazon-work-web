@@ -53,28 +53,33 @@ test('父体只返回共用文案', () => {
 
 test('汽配手填模式由服务端读取 SKU 并使用套装共同适配', async () => {
   const catalog={async getSku(sku){
-    if(sku!=='KIT')return null;
-    return {sku,name:'Vent Kit',parts:[{oe:'ABC123',quantity:2,main:true}],
+    if(!['KIT','KIT-EXPLICIT'].includes(sku))return null;
+    return {sku,name:'Vent Kit',fitment:sku==='KIT-EXPLICIT'?'BMW E60 525i 2004–2005':'',parts:[{oe:'ABC123',quantity:2,main:true}],
       partNames:{ABC123:'Vent Hose'},backendOe:['999999'],
       common:{rows:[{label:'BMW E46 325i',from:2002,to:2005}]}};
   }};
   const ai={async complete(_,json){
     const input=JSON.parse(json);
     assert.match(input.facts,/ABC123 · Vent Hose · 2 件/);
-    assert.match(input.facts,/BMW E46 325i 2002–2005/);
+    if(input.sku==='KIT-EXPLICIT'){
+      assert.match(input.facts,/BMW E60 525i 2004–2005/);
+      assert.doesNotMatch(input.facts,/BMW E46/);
+    }else assert.match(input.facts,/BMW E46 325i 2002–2005/);
     assert.doesNotMatch(input.facts,/客户端资料|999999/);
     assert.equal(input.instructions,'突出主配件');
     return {reply:JSON.stringify(sample())};
   }};
   const {handleListing}=listingRoutes(ai,{get:async()=>null},null,catalog);
-  async function generate(sku,status) {
-    const body={sku,source:'automotive_sku',mode:'automotive_oe',market:'US',language:'en-US',facts:'客户端资料',instructions:'突出主配件'};
+  async function generate(sku,status,useSkuFitment=false) {
+    const body={sku,source:'automotive_sku',mode:'automotive_oe',market:'US',language:'en-US',facts:'客户端资料',instructions:'突出主配件',useSkuFitment};
     const req={method:'POST',headers:{},async *[Symbol.asyncIterator](){yield JSON.stringify(body);}};
     let result;
     await handleListing(req,{writeHead(code){assert.equal(code,status);},end(raw){result=JSON.parse(raw);}}, {id:'test'});
     return result;
   }
   assert.equal((await generate('KIT',200)).draft.st,'999999');
+  assert.equal((await generate('KIT-EXPLICIT',200,true)).draft.st,'999999');
+  assert.match((await generate('KIT',400,true)).error,/尚未保存套装级/);
   assert.match((await generate('UNKNOWN',400)).error,/没有这个 SKU/);
 });
 

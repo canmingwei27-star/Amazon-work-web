@@ -133,6 +133,7 @@ export class AutomotiveStore {
     if(backend.some(id=>parts.has(lookup(id))))throw new Error('后台专用 OE 不能同时计入实物配件');
     const entry = {sku,name:field(input?.name,'套装名称',120),oeList:links.map(item=>item.oe),
       parts:links.map(item=>({oe:item.oe,quantity:parts.get(lookup(item.oe)),main:main.includes(lookup(item.oe))})),backendOe:backend,
+      fitment:field(input?.fitment,'套装车型适配资料',12000),
       notes:field(input?.notes,'备注',2000),series:field(input?.series,'套装系列',120),
       launchCycle:field(input?.launchCycle,'上架周期',60),updatedAt:new Date().toISOString()};
     const id=key('sku',sku);

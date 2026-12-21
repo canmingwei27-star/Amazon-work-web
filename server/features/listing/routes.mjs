@@ -10,14 +10,17 @@ export function listingRoutes(aiChat, skillCatalog, listingLibrary, automotiveCa
     if(!record)throw new Error('汽配库中没有这个 SKU，请先在汽配模块保存。');
     const parts=record.parts || record.oeList.map(oe=>({oe,quantity:1}));
     const rows=record.common.rows.map(({label,from,to})=>label+' '+(to===null?from+'–开放':from===to?from:from+'–'+to));
-    const fitment=rows.length?rows.join('\n'):'暂无已确认的套装共同适配车型，禁止推测车型或年份。';
+    const useSkuFitment=body.useSkuFitment===true;
+    const skuFitment=record.fitment?.trim();
+    if(useSkuFitment&&!skuFitment)throw new Error('该 SKU 尚未保存套装级适配车型，请先在汽配模块录入。');
+    const fitment=useSkuFitment?skuFitment:rows.length?rows.join('\n'):'暂无已确认的套装共同适配车型，禁止推测车型或年份。';
     const facts=[
       '套装 SKU：'+record.sku,
       record.name&&'套装名称：'+record.name,
       record.series&&'套装系列：'+record.series,
       record.notes&&'套装备忘：'+record.notes,
       '实物配件：\n'+parts.map(part=>[part.oe,record.partNames?.[part.oe],part.quantity+' 件',part.main?'主配件':''].filter(Boolean).join(' · ')).join('\n'),
-      '已确认的套装共同适配：\n'+fitment,
+      (useSkuFitment?'SKU 已录入的套装级适配车型：\n':'已确认的套装共同适配：\n')+fitment,
     ].filter(Boolean).join('\n\n');
     return listingInput({mode:'automotive_oe',sku:record.sku,market:body.market,language:body.language,
       parent:body.parent,facts,backendOe:record.backendOe,skill:body.skill,instructions:body.instructions});
