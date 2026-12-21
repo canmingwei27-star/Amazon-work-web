@@ -8,7 +8,8 @@
 .automotive-wide{grid-column:1/-1}
 .automotive-actions{display:flex;flex-wrap:wrap;gap:8px}
 [data-automotive-page="sku-entry"] section{container-type:inline-size}
-#automotive-sku-entry{grid-template-columns:minmax(0,330px) minmax(75px,125px) minmax(0,240px);align-items:start}
+#automotive-sku-entry{grid-template-columns:minmax(0,330fr) minmax(75px,125fr) minmax(0,240fr);align-items:start}
+#sku-image-box{width:100%}
 .sku-oe-list{min-width:0;margin:0;padding:12px;border:1px solid #ffffff30;border-radius:12px}
 #sku-oe-rows{display:grid;gap:8px;margin-bottom:10px}
 .sku-oe-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}

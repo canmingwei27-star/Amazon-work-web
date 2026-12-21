@@ -1,6 +1,7 @@
-export const APP_VERSION='1.8.7';
+export const APP_VERSION='1.8.8';
 
 export const RELEASES=Object.freeze({
+ '1.8.8':'SKU 录入表单等比例对齐',
  '1.8.7':'SKU 套装级适配录入与 Listing 取用',
  '1.8.6':'合并 OE 录入与查询并复用图片粘贴组件',
  '1.8.5':'Listing 生成指令与 OE 录入布局调整',
