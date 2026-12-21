@@ -6,7 +6,7 @@ const csv = value => {
   const safe = /^[\s]*[=+@-]/.test(raw) ? "'" + raw : raw;
   return '"' + safe.replaceAll('"','""') + '"';
 };
-const headers = ['记录类型','OE / SKU','名称','适配资料','实物配件','后台专用 OE','图片引用','备注','更新时间'];
+const headers = ['记录类型','OE / SKU','名称','适配资料','实物配件','后台专用 OE','图片引用','备注','套装系列','上架周期','更新时间'];
 const esc = value => String(value ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 
 export class AutomotiveExport {
@@ -52,7 +52,7 @@ export class AutomotiveExport {
           if(type==='oe')oeRows.push(data);
           const parts = data.parts?.map(item=>item.oe+'*'+item.quantity+(item.main?'（主配件）':'')).join('；');
           rows.push([type.toUpperCase(),data.oe||data.sku,data.name,data.fitment,parts,
-            data.backendOe?.join('；'),data.imageFile || data.imageKey,data.notes,data.updatedAt]);
+            data.backendOe?.join('；'),data.imageFile || data.imageKey,data.notes,data.series,data.launchCycle,data.updatedAt]);
         }
       }
       await this.replace(join(this.root,'records.csv'),'\uFEFF'+rows.map(row=>row.map(csv).join(',')).join('\r\n')+'\r\n');

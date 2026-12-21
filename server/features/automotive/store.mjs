@@ -68,11 +68,15 @@ export class AutomotiveStore {
   }
   summary(entry) {
     const {image,imageKey,...metadata} = entry;
-    if (entry.oe) {
-      const {oe,name,fitment,notes,updatedAt} = entry;
-      return {oe,name,fitment,notes,updatedAt,hasImage:Boolean(image || imageKey)};
+    if(entry.oe){
+      const {oe,name,fitment,notes,updatedAt}=entry;
+      return {oe,name,fitment,notes,updatedAt,hasImage:Boolean(image||imageKey)};
     }
     return {...metadata,hasImage:Boolean(image || imageKey)};
+  }
+  async findOE(value) {
+    const entry=await this.store.readJson(key('oe',lookup(oeNumber(value))));
+    return entry&&!entry.deleted ? this.summary(entry) : null;
   }
   async searchOE(query,page = 1) {
     const term = query?.trim() ? lookup(oeNumber(query)) : '';
@@ -129,15 +133,17 @@ export class AutomotiveStore {
     if(backend.some(id=>parts.has(lookup(id))))throw new Error('后台专用 OE 不能同时计入实物配件');
     const entry = {sku,name:field(input?.name,'套装名称',120),oeList:links.map(item=>item.oe),
       parts:links.map(item=>({oe:item.oe,quantity:parts.get(lookup(item.oe)),main:main.includes(lookup(item.oe))})),backendOe:backend,
-      notes:field(input?.notes,'备注',2000),updatedAt:new Date().toISOString()};
+      notes:field(input?.notes,'备注',2000),series:field(input?.series,'套装系列',120),
+      launchCycle:field(input?.launchCycle,'上架周期',60),updatedAt:new Date().toISOString()};
     const id=key('sku',sku);
     await this.saveRecord('sku',id,entry,input.image);
-    return {...this.summary(entry),common:commonFitment(links)};
+    return {...this.summary(entry),partNames:Object.fromEntries(links.map(item=>[item.oe,item.name])),common:commonFitment(links)};
   }
   async getSku(sku) {
     const record = await this.store.readJson(key('sku',field(sku,'SKU',80,true)));
     if(!record)return null;
     const links=await Promise.all(record.oeList.map(oe=>this.store.readJson(key('oe',lookup(oe)))));
-    return {...this.summary(record),common:commonFitment(links.map((item,index)=>item||{oe:record.oeList[index],fitment:''}))};
+    return {...this.summary(record),partNames:Object.fromEntries(links.filter(Boolean).map(item=>[item.oe,item.name])),
+      common:commonFitment(links.map((item,index)=>item||{oe:record.oeList[index],fitment:''}))};
   }
 }

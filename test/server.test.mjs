@@ -15,6 +15,11 @@ test('HTTP：登录、账号权限、退出与代理下 CSRF',async()=>{
  assert.equal(oeResult.items[0].oe,'ABC-001');
  assert.equal(oeResult.items[0].hasImage,true);
  assert.equal(oeResult.items[0].image,undefined);
+ const exactOE=await (await fetch(base+'/api/automotive/oe?oe=abc-001',{headers})).json();
+ assert.equal(exactOE.item.fitment,'更新车型');
+ assert.equal(exactOE.item.hasImage,true);
+ const partialOE=await (await fetch(base+'/api/automotive/oe?oe=abc',{headers})).json();
+ assert.equal(partialOE.item,null);
  const storedPhoto=await fetch(base+'/api/automotive/oe/image?oe=ABC-001',{headers});
  assert.equal(storedPhoto.headers.get('content-type'),'image/png');
  assert.deepEqual(Buffer.from(await storedPhoto.arrayBuffer()),Buffer.from('AAAA','base64'));
@@ -44,7 +49,6 @@ test('HTTP：登录、账号权限、退出与代理下 CSRF',async()=>{
  const catalog=await readFile(join(dir,'automotive','oe-catalog.html'),'utf8');
  assert.ok(catalog.includes('<img src="'+photoPath+'" alt="ABC-001">'));
  assert.ok(catalog.includes('<th>备注</th><th>适配车型</th>'));
- assert.doesNotMatch(catalog+csv,/套装系列|上架周期/);
  const deleteOE=oe=>fetch(base+'/api/automotive/oe?oe='+oe,{method:'DELETE',headers});
  assert.equal((await deleteOE('ABC-001')).status,400);
  assert.equal((await sendAuto('oe',{oe:'ABC-002',name:'临时配件',image:photo})).status,200);

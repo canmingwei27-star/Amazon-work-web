@@ -5,6 +5,7 @@
     menu.hidden = pages.some(page=>page.dataset.automotivePage===route);
     for(const page of pages) page.hidden = page.dataset.automotivePage!==route;
     if(route==='oe-entry')loadFitmentSkills();
+    if(route==='sku-entry')loadFitmentSkills(document.getElementById('sku-fitment-skill'));
     if(route==='oe-search') {
       loadSavedOE();
       if(search.form.elements.q.value.trim())search.form.requestSubmit();
@@ -36,51 +37,76 @@
     form.onsubmit = event => {event.preventDefault();execute(run);};
     return {form,execute};
   }
-  const entry = handler('automotive-oe-entry',async (input,form) => {
-    const {fitmentInstructions:instructions,...record}=input;
-    const selectedSkill=skill.value;
-    const image=await oePhoto.value();
-    if(selectedSkill && record.fitment.trim()){
-      const result=await request('oe/fitment',null,{
-        oe:record.oe,fitment:record.fitment,skill:selectedSkill,instructions,
-      });
-      record.fitment=result.fitment;
-    }
-    if(skill.value!==selectedSkill ||
-       Object.entries(input).some(([name,value])=>form.elements[name].value!==value)){
-      throw new Error('表单已变化，请重新保存。');
-    }
-    const saved=await request('oe',null,{...record,image});
-    form.elements.fitment.value=record.fitment;
+  const entry = handler('automotive-oe-entry',async input => {
+    if(loadingOE)throw new Error('正在查询已有 OE，请稍后保存。');
+    const image = await oePhoto.value();
+    const saved = await request('oe',null,{...input,image});
     oePhoto.restore(saved.oe,saved.hasImage);
-    if(form.elements.oe.readOnly)closeOEEditor();
+    if(entry.form.elements.oe.readOnly)closeOEEditor();
     return '已保存 OE '+saved.oe;
   });
   const oePhoto = imageInput('oe',entry.form);
   const skill=document.getElementById('oe-fitment-skill');
+  const process=document.getElementById('oe-fitment-process');
+  const notesToggle=entry.form.querySelector('.oe-notes-toggle input:not([name])');
+  const notesField=entry.form.querySelector('[data-oe-notes]');
+  notesToggle.onchange=()=>{notesField.hidden=!notesToggle.checked;};
+  const instructionsToggle=entry.form.elements.useInstructions;
+  const instructionsField=entry.form.querySelector('[data-oe-instructions]');
+  instructionsToggle.onchange=()=>{instructionsField.hidden=!instructionsToggle.checked;};
+  const oeFields=['name','fitment','notes'];
+  const oeInput=entry.form.elements.oe;
+  let oeLookup=0,loadingOE=false;
+  oeInput.onchange=async()=>{
+    const id=++oeLookup;
+    const oe=oeInput.value.trim();
+    loadingOE=Boolean(oe&&!oeInput.readOnly);
+    if(!loadingOE)return;
+    const snapshot=oeFields.map(name=>entry.form.elements[name].value);
+    const isCurrent=()=>id===oeLookup&&!oeInput.readOnly&&oeInput.value.trim()===oe;
+    try {
+      const {item}=await request('oe',{oe});
+      if(!isCurrent())return;
+      if(!item){
+        entryStatus.textContent='未找到该 OE，可录入新资料。';
+        return;
+      }
+      for(const [index,name] of oeFields.entries()) {
+        const field=entry.form.elements[name];
+        if(field.value===snapshot[index])field.value=item[name]??'';
+      }
+      notesToggle.checked=notesToggle.checked||Boolean(entry.form.elements.notes.value);
+      notesToggle.onchange();
+      if(oePhoto.isPristine())oePhoto.restore(item.oe,item.hasImage);
+      entryStatus.textContent='已带入数据库中的 OE '+item.oe+' 资料。';
+    }catch(error){
+      if(isCurrent())entryStatus.textContent=error.message;
+    }finally{
+      if(id===oeLookup)loadingOE=false;
+    }
+  };
   const entryStatus=entry.form.querySelector('[role=status]');
   let skillsRequest=0;
-  async function loadFitmentSkills(){
+  async function loadFitmentSkills(target=skill){
     const id=++skillsRequest;
     try{
       const response=await apiFetch('/api/skills',{cache:'no-store'});
       const result=await response.json();
       if(!response.ok)throw new Error(result.error);
       if(id!==skillsRequest)return;
-      const previous=skill.value;
+      const previous=target.value;
       const placeholder=new Option('请选择 skill','');
       placeholder.disabled=true;
-      skill.replaceChildren(placeholder,...result.items.map(item=>new Option(item.name,item.name)));
-      skill.value=result.items.some(item=>item.name===previous)?previous:
-        result.items.some(item=>item.name==='vehicle-fitment-matching')?'vehicle-fitment-matching':'';
+      target.replaceChildren(placeholder,...result.items.map(item=>new Option(item.name,item.name)));
+      const preferred=target.id==='sku-fitment-skill'?'vehicle-fitment-conversion':'vehicle-fitment-matching';
+      target.value=[previous,preferred,'vehicle-fitment-matching'].find(name=>result.items.some(item=>item.name===name))||'';
       if(!result.items.length)entryStatus.textContent='请先在 skll 库导入技能。';
     }catch(error){if(id===skillsRequest)entryStatus.textContent=error.message;}
   }
-  function imageInput(kind,form) {
-    const box=document.getElementById(kind+'-image-box');
-    const fileInput=document.getElementById(kind+'-image-file');
-    const preview=document.getElementById(kind+'-image-preview');
-    const clear=document.getElementById(kind+'-image-clear');
+  function imageInput(kind,form,box=document.getElementById(kind+'-image-box')) {
+    const fileInput=box.querySelector('input[type=file]');
+    const preview=box.querySelector('img');
+    const clear=box.querySelector('button');
     const status=form.querySelector('[role=status]');
     const field=form.elements[kind];
     let current, pending;
@@ -131,11 +157,25 @@
     field.addEventListener('input',()=>{
       if(current===undefined&&!pending)show('');
     });
-    return {value:async()=>pending ? await pending : current,restore};
+    return {value:async()=>pending ? await pending : current,restore,isPristine:()=>!pending&&current===undefined};
   }
+  process.onclick=()=>entry.execute(async(input,form)=>{
+    const chosenSkill=skill.value;
+    const instructions=instructionsToggle.checked?input.instructions.trim():'';
+    if(!instructions&&!chosenSkill)throw new Error('请选择 Skill 或填写整理指令');
+    const result=await request('oe/fitment',null,{oe:input.oe,fitment:input.fitment,skill:chosenSkill,instructions});
+    const currentInstructions=instructionsToggle.checked?form.elements.instructions.value.trim():'';
+    if(form.elements.fitment.value!==input.fitment || form.elements.oe.value!==input.oe || currentInstructions!==instructions || (!instructions&&skill.value!==chosenSkill))throw new Error('资料已变化，请重新整理。');
+    form.elements.fitment.value=result.fitment;
+    return '已按'+(result.skill?' '+result.skill+' ':'本次指令')+'整理，请核对后保存。';
+  });
   const cancelEdit=document.getElementById('automotive-oe-cancel');
   function closeOEEditor() {
+    oeLookup++;
+    loadingOE=false;
     entry.form.reset();
+    notesToggle.onchange();
+    instructionsToggle.onchange();
     entry.form.elements.oe.readOnly=false;
     cancelEdit.hidden=true;
     oePhoto.restore('',false);
@@ -197,10 +237,17 @@
       edit.type='button';
       edit.textContent='编辑';
       edit.onclick=()=>{
-        for(const name of ['oe','name','fitment','notes']) {
+        oeLookup++;
+        loadingOE=false;
+        for(const name of ['oe',...oeFields]) {
           entry.form.elements[name].value=item[name]??'';
         }
         entry.form.elements.oe.readOnly=true;
+        entry.form.elements.instructions.value='';
+        instructionsToggle.checked=false;
+        instructionsToggle.onchange();
+        notesToggle.checked=Boolean(item.notes);
+        notesToggle.onchange();
         cancelEdit.hidden=false;
         entryStatus.textContent='';
         oePhoto.restore(item.oe,item.hasImage);
@@ -235,9 +282,16 @@
     heading.textContent=record.sku+' 适配车型目录';
     const details=document.createElement('p');
     details.textContent='套装明细：'+parts.length+' 种 / '+parts.reduce((n,item)=>n+item.quantity,0)+' 件';
-    const list=document.createElement('ul');
+    const list=document.createElement('table');
+    const header=list.createTHead().insertRow();
+    for(const label of ['OE 号','配件名称','数量']){
+      const cell=document.createElement('th');
+      cell.textContent=label;
+      header.append(cell);
+    }
+    const body=list.createTBody();
     for(const part of [...parts].sort((a,b)=>Number(Boolean(b.main))-Number(Boolean(a.main)))){
-      const item=document.createElement('li');
+      const item=body.insertRow();
       const link=document.createElement('a');
       link.href='#automotive/oe-search';
       link.textContent=part.oe;
@@ -246,8 +300,9 @@
         form.elements.q.value=part.oe;
         form.requestSubmit();
       };
-      item.append(link,' × '+part.quantity+(part.main?'（主配件）':''));
-      list.append(item);
+      item.insertCell().append(link);
+      item.insertCell().textContent=(record.partNames?.[part.oe]||'')+(part.main?'（主配件）':'');
+      item.insertCell().textContent=part.quantity;
     }
     const backend=document.createElement('p');
     backend.textContent=record.backendOe?.length?'后台专用 OE：'+record.backendOe.join('、'):'';
@@ -263,12 +318,131 @@
     }
     const coverage=document.createElement('p');
     coverage.textContent='参与件号：'+parts.map(item=>item.oe).join('、')+(missing.length?'。待整理年份资料：'+missing.join('、'):rows.length?'。共 '+rows.length+' 条。':'。没有共同适配。');
-    root.replaceChildren(heading,details,list,backend,commonTitle,coverage,common);
+    const navigation=document.createElement('nav');
+    const content=document.createElement('div');
+    content.className='sku-directory-content';
+    let current=0;
+    function option(label,render) {
+      const button=document.createElement('button');
+      button.type='button';
+      button.textContent=label;
+      button.onclick=()=>{
+        for(const sibling of navigation.children)sibling.setAttribute('aria-pressed',String(sibling===button));
+        render(++current);
+      };
+      navigation.append(button);
+      return button;
+    }
+    const first=option('套装明细',()=>{
+      const title=document.createElement('h3');
+      title.textContent='套装明细';
+      content.replaceChildren(title,details,list,backend);
+    });
+    for(const oe of new Set([...parts.map(part=>part.oe),...(record.backendOe||[])])){
+      option(oe+' · 适配明细',async token=>{
+        content.textContent='正在读取 OE '+oe+'…';
+        try{
+          const {item}=await request('oe',{oe});
+          if(token!==current)return;
+          const title=document.createElement('h3');
+          title.textContent=oe+(item?' · '+item.name:'');
+          const notes=document.createElement('p');
+          notes.textContent=item?.fitment||'暂无适配资料';
+          content.replaceChildren(title,notes);
+        }catch(error){if(token===current)content.textContent=error.message;}
+      });
+    }
+    option('套装共同适配车型',()=>content.replaceChildren(commonTitle,coverage,common));
+    const layout=document.createElement('div');
+    layout.className='sku-directory-layout';
+    layout.append(navigation,content);
+    root.replaceChildren(heading,layout);
+    first.click();
   }
+  const directoryTab=document.getElementById('sku-directory-tab');
+  const editorTab=document.getElementById('sku-editor-tab');
+  function showSkuTab(showDirectory) {
+    editorTab.setAttribute('aria-pressed',String(!showDirectory));
+    directoryTab.setAttribute('aria-pressed',String(showDirectory));
+    document.getElementById('sku-editor').hidden=showDirectory;
+    document.getElementById('automotive-sku-directory').hidden=!showDirectory;
+  }
+  directoryTab.onclick=()=>showSkuTab(true);
+  editorTab.onclick=()=>showSkuTab(false);
   const skuRows=document.getElementById('sku-oe-rows');
   const skuCount=document.getElementById('sku-oe-count');
+  const skuCards=document.getElementById('sku-oe-cards');
+  const skuSkill=document.getElementById('sku-fitment-skill');
+  const skuDrafts=new Map();
+  const normalizeOE=value=>value.trim().normalize('NFKC').toUpperCase();
+  function createSkuOECard(oe) {
+    const form=document.getElementById('sku-oe-template').content.firstElementChild.cloneNode(true);
+    const fields=form.elements;
+    const status=form.querySelector('[role=status]');
+    const photo=imageInput('oe',form,form.querySelector('.sku-part-photo'));
+    fields.oe.value=oe;
+    form.querySelector('h4').textContent='OE '+oe;
+    for(const label of form.querySelectorAll('[data-expand]')) {
+      const toggle=fields[label.dataset.expand];
+      toggle.onchange=()=>{label.hidden=!toggle.checked;};
+    }
+    const names=['name','fitment','notes'];
+    const initial=names.map(name=>fields[name].value);
+    const loaded=request('oe',{oe}).then(({item})=>{
+      if(!item)return;
+      for(const [index,name] of names.entries())if(fields[name].value===initial[index])fields[name].value=item[name]??'';
+      if(fields.notes.value){fields.showNotes.checked=true;fields.showNotes.onchange();}
+      if(photo.isPristine())photo.restore(item.oe,item.hasImage);
+      status.textContent='已带入数据库资料。';
+    }).catch(error=>{status.textContent=error.message;throw error;});
+    loaded.catch(()=>{});
+    let pending=false;
+    async function run(action) {
+      if(pending)return;
+      pending=true;
+      try {await loaded;await action();}
+      catch(error){status.textContent=error.message;}
+      finally{pending=false;}
+    }
+    form.querySelector('[data-process]').onclick=()=>run(async()=>{
+      const fitment=fields.fitment.value;
+      const instructions=fields.useInstructions.checked?fields.instructions.value.trim():'';
+      const skill=skuSkill.value;
+      if(!instructions&&!skill)throw new Error('请选择 Skill 或填写整理指令');
+      status.textContent='正在整理…';
+      const result=await request('oe/fitment',null,{oe,fitment,instructions,skill});
+      if(fields.fitment.value!==fitment || (fields.useInstructions.checked?fields.instructions.value.trim():'')!==instructions || (!instructions&&skuSkill.value!==skill))throw new Error('资料已变化，请重新整理。');
+      fields.fitment.value=result.fitment;
+      status.textContent='整理完成，请核对后保存。';
+    });
+    form.onsubmit=event=>{
+      event.preventDefault();
+      run(async()=>{
+        const saved=await request('oe',null,{oe,name:fields.name.value,fitment:fields.fitment.value,
+          notes:fields.notes.value,image:await photo.value()});
+        photo.restore(saved.oe,saved.hasImage);
+        status.textContent='已保存 OE '+saved.oe;
+      });
+    };
+    return form;
+  }
+  function syncSkuOECards() {
+    const codes=new Map();
+    for(const row of skuRows.children) {
+      const input=row.querySelector('[data-oe]');
+      const value=input.value.trim();
+      if(value&&!/[\s,，、;；*×]/.test(value))codes.set(normalizeOE(value),value);
+    }
+    for(const [key,card] of skuDrafts)if(!codes.has(key))card.remove();
+    for(const [key,oe] of codes) {
+      if(!skuDrafts.has(key))skuDrafts.set(key,createSkuOECard(oe));
+      skuCards.append(skuDrafts.get(key));
+    }
+    document.getElementById('sku-oe-empty').hidden=Boolean(codes.size);
+  }
   function syncSkuCount() {
     skuCount.value=skuRows.children.length;
+    syncSkuOECards();
   }
   function addSkuRow(part={}) {
     const row=document.createElement('div');
@@ -277,12 +451,19 @@
       '<input data-quantity aria-label="数量" type="number" min="1" max="9999" value="1">'+
       '<label><input data-main type="checkbox">主配件</label>'+
       '<label><input data-backend type="checkbox">仅后台搜索词</label>'+
-      '<button type="button">移除</button>';
+      '<button type="button">移除</button><button type="button" data-open-oe>录入适配</button>';
     const oe=row.querySelector('[data-oe]');
     const quantity=row.querySelector('[data-quantity]');
     const main=row.querySelector('[data-main]');
     const backend=row.querySelector('[data-backend]');
     oe.value=part.oe??'';
+    oe.onchange=syncSkuOECards;
+    row.querySelector('[data-open-oe]').onclick=()=>{
+      syncSkuOECards();
+      const card=skuDrafts.get(normalizeOE(oe.value));
+      if(card)card.elements.name.focus();
+      else oe.focus();
+    };
     quantity.value=part.quantity??1;
     main.checked=Boolean(part.main);
     backend.checked=Boolean(part.backend);
@@ -353,6 +534,8 @@
       if(!rows.length)addSkuRow();
       syncSkuCount();
       form.elements.notes.value=entry.notes;
+      form.elements.series.value=entry.series??'';
+      form.elements.launchCycle.value=entry.launchCycle??'';
       skuPhoto.restore(entry.sku,entry.hasImage);
       showDirectory(entry);
       return '已读取 SKU '+entry.sku;
