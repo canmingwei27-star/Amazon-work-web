@@ -8,7 +8,7 @@
 | OE查询 | `oe-search/` | 按 OE 号或零件名称检索，精确件号优先。查询下方每页显示 30 条已保存 OE，可编辑或删除 |
 
 编辑复用 OE 录入表单，保留 OE 号和未更换的图片。删除前确认，已绑定 SKU 的 OE 须先解除关联。删除会刷新 CSV 与 OE 图文台账，数据库保留删除标记以避免从旧本地副本恢复记录。
-| SKU录入 | `sku-entry/` | 录入 OE 与数量、主配件、后台专用 OE；保存后显示套装目录和共同适配 |
+| SKU录入 | `sku-entry/` | OE 数量与明细行数联动，每行一个 OE，可设置数量、主配件或仅后台搜索词；保存后显示套装目录和共同适配 |
 
 `server/features/automotive/` 负责数据校验与存取。GET/POST `/api/automotive/oe` 查询或保存 OE；GET/POST `/api/automotive/sku` 读取或保存 SKU。OE 查重使用规范化件号，页面保留原始拼写。SKU 保存前核对所有关联 OE 已录入。适配资料保留录入文本。记录使用 `JsonStore`，独立于 listing库。
 

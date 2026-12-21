@@ -81,7 +81,7 @@
     function restore(identifier,hasImage) {
       pending=undefined;
       current=undefined;
-      fileInput.value='';
+      if(fileInput)fileInput.value='';
       show(hasImage ? '/api/automotive/'+kind+'/image?'+new URLSearchParams({[kind]:identifier,t:Date.now()}) : '');
     }
     function useImage(file) {
@@ -108,11 +108,11 @@
       const file=[...event.clipboardData.files].find(item=>item.type.startsWith('image/'));
       if(file){event.preventDefault();useImage(file);}
     };
-    fileInput.onchange=()=>useImage(fileInput.files[0]);
+    if(fileInput)fileInput.onchange=()=>useImage(fileInput.files[0]);
     clear.onclick=()=>{
       pending=undefined;
       current=null;
-      fileInput.value='';
+      if(fileInput)fileInput.value='';
       show('',true);
       status.textContent='保存后移除图片。';
     };
@@ -260,8 +260,76 @@
     coverage.textContent='参与件号：'+parts.map(item=>item.oe).join('、')+(missing.length?'。待整理年份资料：'+missing.join('、'):rows.length?'。共 '+rows.length+' 条。':'。没有共同适配。');
     root.replaceChildren(heading,details,list,backend,commonTitle,coverage,common);
   }
+  const skuRows=document.getElementById('sku-oe-rows');
+  const skuCount=document.getElementById('sku-oe-count');
+  function syncSkuCount() {
+    skuCount.value=skuRows.children.length;
+  }
+  function addSkuRow(part={}) {
+    const row=document.createElement('div');
+    row.className='sku-oe-row';
+    row.innerHTML='<input data-oe aria-label="配件 OE" maxlength="60" placeholder="输入 OE">'+
+      '<input data-quantity aria-label="数量" type="number" min="1" max="9999" value="1">'+
+      '<label><input data-main type="checkbox">主配件</label>'+
+      '<label><input data-backend type="checkbox">仅后台搜索词</label>'+
+      '<button type="button">移除</button>';
+    const oe=row.querySelector('[data-oe]');
+    const quantity=row.querySelector('[data-quantity]');
+    const main=row.querySelector('[data-main]');
+    const backend=row.querySelector('[data-backend]');
+    oe.value=part.oe??'';
+    quantity.value=part.quantity??1;
+    main.checked=Boolean(part.main);
+    backend.checked=Boolean(part.backend);
+    backend.onchange=()=>{
+      if(backend.checked)main.checked=false;
+      main.disabled=quantity.disabled=backend.checked;
+    };
+    backend.onchange();
+    row.querySelector('button').onclick=()=>{
+      row.remove();
+      if(!skuRows.children.length)addSkuRow();
+      syncSkuCount();
+    };
+    skuRows.append(row);
+    return oe;
+  }
+  addSkuRow();
+  document.getElementById('sku-oe-add').onclick=()=>{
+    if(skuRows.children.length>=Number(skuCount.max))return;
+    addSkuRow().focus();
+    syncSkuCount();
+  };
+  skuCount.onchange=()=>{
+    if(!skuCount.validity.valid){syncSkuCount();return;}
+    const count=Number(skuCount.value);
+    const extra=[...skuRows.children].slice(count);
+    if(extra.some(row=>row.querySelector('[data-oe]').value.trim())&&!confirm('减少数量会移除末尾已填写的 OE，确认继续？')){
+      syncSkuCount();
+      return;
+    }
+    extra.forEach(row=>row.remove());
+    while(skuRows.children.length<count)addSkuRow();
+    syncSkuCount();
+  };
   const sku = handler('automotive-sku-entry',async input => {
-    const record=await request('sku',null,{...input,image:await skuPhoto.value()});
+    const rows=[...skuRows.children].map(row=>({
+      oe:row.querySelector('[data-oe]').value.trim(),
+      quantity:Number(row.querySelector('[data-quantity]').value||1),
+      main:row.querySelector('[data-main]').checked,
+      backend:row.querySelector('[data-backend]').checked,
+    })).filter(row=>row.oe);
+    if(rows.some(row=>/[\s,，、;；*×]/.test(row.oe)))throw new Error('每个框填写一个 OE，数量填在右侧');
+    if(new Set(rows.map(row=>row.oe.normalize('NFKC').toUpperCase())).size!==rows.length)throw new Error('OE 重复，请在同一行设置数量和用途');
+    const parts=rows.filter(row=>!row.backend);
+    if(!parts.length)throw new Error('请至少填写一个实物配件 OE');
+    const record=await request('sku',null,{
+      ...input,
+      oeList:parts.map(row=>row.oe+'*'+row.quantity).join('\n'),
+      mainOe:parts.filter(row=>row.main).map(row=>row.oe).join(','),
+      backendOe:rows.filter(row=>row.backend).map(row=>row.oe).join(','),
+      image:await skuPhoto.value(),
+    });
     skuPhoto.restore(record.sku,record.hasImage);
     showDirectory(record);
     return '已保存 SKU '+record.sku;
@@ -272,9 +340,13 @@
     sku.execute(async (input,form) => {
       const entry = await request('sku',{sku:input.sku});
       form.elements.name.value=entry.name;
-      form.elements.oeList.value=(entry.parts || entry.oeList.map(oe=>({oe,quantity:1}))).map(item=>item.oe+(item.quantity===1?'':'*'+item.quantity)).join('\n');
-      form.elements.mainOe.value=(entry.parts || []).filter(item=>item.main).map(item=>item.oe).join(', ');
-      form.elements.backendOe.value=(entry.backendOe || []).join(', ');
+      const parts=entry.parts || entry.oeList.map(oe=>({oe,quantity:1}));
+      const rows=[...parts,...(entry.backendOe || []).map(oe=>({oe,backend:true}))];
+      skuRows.replaceChildren();
+      skuCount.max=Math.max(30,rows.length);
+      for(const row of rows)addSkuRow(row);
+      if(!rows.length)addSkuRow();
+      syncSkuCount();
       form.elements.notes.value=entry.notes;
       skuPhoto.restore(entry.sku,entry.hasImage);
       showDirectory(entry);

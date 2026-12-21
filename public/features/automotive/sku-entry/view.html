@@ -1,14 +1,16 @@
 <div class="automotive-page" data-automotive-page="sku-entry" hidden><a href="#automotive">← 返回汽配</a><section class="sf-card">
 <h2>SKU录入</h2><form id="automotive-sku-entry">
-<label>SKU<input name="sku" maxlength="80" required></label><label>套装名称<input name="name" maxlength="120"></label>
+<label>SKU<input name="sku" maxlength="80" required></label>
+<label>OE 数量<input id="sku-oe-count" type="number" min="1" max="30" value="1" required></label>
 <div id="sku-image-box" tabindex="0" role="group" aria-label="SKU 图片粘贴区">
-<strong>SKU 图片</strong><small>点击此处粘贴图片，或选择文件。最多 2 MB。</small>
-<input id="sku-image-file" type="file" accept="image/png,image/jpeg,image/webp" aria-label="选择 SKU 图片">
+<strong>SKU 图片</strong><small>点击此处后按 Ctrl+V 粘贴图片，最多 2 MB。</small>
 <img id="sku-image-preview" alt="SKU 图片" hidden><button id="sku-image-clear" type="button" hidden>移除图片</button>
 </div>
-<label class="sku-oe-list">关联 OE<textarea name="oeList" maxlength="2400" required placeholder="每行一个已录入的 OE，可写 OE*数量；省略数量按 1 件"></textarea></label>
-<label>主配件 OE<input name="mainOe" maxlength="2400" placeholder="多个件号用逗号分隔"></label>
-<label>后台专用 OE<input name="backendOe" maxlength="2400" placeholder="多个件号用逗号分隔"></label>
+<fieldset class="automotive-wide sku-oe-list">
+<legend>配件明细</legend><div id="sku-oe-rows"></div>
+<button id="sku-oe-add" type="button">＋ 增加配件 OE</button>
+</fieldset>
+<label>套装名称<input name="name" maxlength="120"></label>
 <label class="automotive-wide">备注<textarea name="notes" maxlength="2000"></textarea></label>
 <div class="automotive-wide automotive-actions"><button type="submit">保存 SKU</button><button id="automotive-sku-load" type="button">读取已有 SKU</button></div>
 <p role="status" class="automotive-wide"></p></form><div id="automotive-sku-directory" aria-live="polite"></div></section></div>
