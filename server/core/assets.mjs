@@ -7,6 +7,7 @@ export const PUBLIC_FILES = Object.freeze({
   "/system/accounts/login.js": "system/accounts/login.js",
   "/api.js": "ui/api.js",
   "/ui/api.js": "ui/api.js",
+  "/ui/paste-image.js": "ui/paste-image.js",
   "/mountain-road.jpg": "ui/assets/mountain-road.jpg",
   "/ui/assets/mountain-road.jpg": "ui/assets/mountain-road.jpg"
 });

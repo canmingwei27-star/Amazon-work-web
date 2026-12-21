@@ -1,6 +1,7 @@
-export const APP_VERSION='1.8.5';
+export const APP_VERSION='1.8.6';
 
 export const RELEASES=Object.freeze({
+ '1.8.6':'合并 OE 录入与查询并复用图片粘贴组件',
  '1.8.5':'Listing 生成指令与 OE 录入布局调整',
  '1.8.4':'汽配 Listing 按 SKU 取数及填写信息 Skill 选择',
  '1.8.3':'修正 OE 录入布局并复用通用表单样式',

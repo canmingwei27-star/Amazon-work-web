@@ -4,7 +4,7 @@
 <div id="sku-editor"><form id="automotive-sku-entry">
 <label>SKU<input name="sku" maxlength="80" required></label>
 <label>OE 数量<input id="sku-oe-count" type="number" min="1" max="30" value="1" required></label>
-<div id="sku-image-box" tabindex="0" role="group" aria-label="SKU 图片粘贴区">
+<div id="sku-image-box" class="paste-image" tabindex="0" role="group" aria-label="SKU 图片粘贴区">
 <strong>SKU 图片</strong><small>点击此处后按 Ctrl+V 粘贴图片，最多 2 MB。</small>
 <img id="sku-image-preview" alt="SKU 图片" hidden><button id="sku-image-clear" type="button" hidden>移除图片</button>
 </div>
@@ -30,7 +30,7 @@
 <h4 class="automotive-wide"></h4>
 <label>OE 号<input name="oe" readonly></label>
 <label>零件名称<input name="name" maxlength="120" required></label>
-<div class="sku-part-photo" tabindex="0" role="group" aria-label="OE 图片粘贴区">
+<div class="paste-image sku-part-photo" tabindex="0" role="group" aria-label="OE 图片粘贴区">
 <strong>适配图片</strong><small>点击后按 Ctrl+V 粘贴图片。</small>
 <img alt="OE 图片" hidden><button type="button" data-clear-photo hidden>移除图片</button>
 </div>

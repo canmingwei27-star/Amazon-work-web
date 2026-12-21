@@ -1,6 +1,7 @@
 #automotive-panel [hidden]{display:none!important}
 .automotive-page>a{display:inline-block;margin:4px 0 12px;color:#d5c6ff}
 .automotive-page section{margin:0;max-width:1050px}
+#oe-entry-panel{container-type:inline-size}
 .automotive-page form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:14px;align-items:end;margin:18px 0 0}
 .automotive-page input,.automotive-page textarea{width:100%;min-width:0}
 .automotive-page textarea{min-height:80px;resize:vertical}
@@ -19,13 +20,19 @@
   #automotive-sku-entry{grid-template-columns:minmax(0,1fr) minmax(75px,125px)}
   #sku-image-box{grid-column:1/-1}
 }
-:is(#oe-image-box,#sku-image-box){display:grid;gap:7px;min-width:0;padding:12px;border:1px dashed #a995d780;border-radius:12px;background:#161f30}
-:is(#oe-image-box,#sku-image-box):focus{outline:2px solid #a995d7}
-:is(#oe-image-preview,#sku-image-preview){max-width:100%;max-height:160px;object-fit:contain}
-#automotive-oe-entry{grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));align-items:start;margin-top:0}
+#automotive-oe-entry{grid-template-columns:minmax(0,1fr) minmax(230px,280px);align-items:start;margin-top:0;gap:16px 20px}
+#automotive-oe-entry .form-panel-header{align-items:center;padding-bottom:12px;border-bottom:1px solid #ffffff20}
+.oe-entry-details{display:grid;gap:12px;min-width:0}
+.oe-entry-identity{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.oe-entry-details textarea{min-height:100px}
 .oe-entry-tools{display:flex;align-items:end;flex-wrap:wrap;gap:8px;margin-left:auto;max-width:100%}
-.oe-entry-tools label{width:min(220px,100%);min-width:0}
+.oe-skill-settings{position:relative}
+.oe-entry-tools label{position:absolute;z-index:5;right:0;top:calc(100% + 6px);width:min(230px,calc(100vw - 52px));padding:12px;border:1px solid #aa94e680;border-radius:10px;background:#14242e}
 .oe-entry-tools select{width:100%;min-width:0}
+@container (max-width:600px){
+  #automotive-oe-entry{grid-template-columns:minmax(0,1fr)}
+}
+@container (max-width:340px){.oe-entry-identity{grid-template-columns:minmax(0,1fr)}}
 .sku-oe-panel{margin-top:24px}
 .sku-oe-card,.sku-directory-content{border:1px solid #ffffff28;border-radius:12px;padding:14px}
 .automotive-page .sku-oe-card{grid-template-columns:minmax(0,330px) minmax(0,150px) minmax(0,240px);align-items:start;padding:clamp(12px,2vw,22px);background:#192831}
@@ -33,13 +40,12 @@
 .sku-fitment-field{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 10px}
 .sku-fitment-field textarea{grid-column:1/-1}
 .sku-fitment-field button{padding:5px 9px}
-.sku-part-photo{display:grid;gap:6px;min-width:0;padding:10px;border:1px dashed #a995d780;border-radius:10px}
-.sku-part-photo img{max-width:100%;max-height:140px;object-fit:contain}
 #automotive-sku-directory{margin-top:18px}
 .sku-directory-layout{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:14px}
 .sku-directory-layout nav{display:grid;align-content:start;gap:8px}
 .sku-directory-content{white-space:pre-wrap;overflow-wrap:anywhere}
-[data-automotive-page="sku-entry"] button[aria-pressed="true"]{background:#55478b;border-color:#a995d7}
+.oe-workspace-tabs{margin-bottom:12px}
+:is([data-automotive-page="sku-entry"],.oe-workspace-tabs) button[aria-pressed="true"]{background:#55478b;border-color:#a995d7}
 @container (max-width:560px){
   .sku-directory-layout{grid-template-columns:1fr}
   .automotive-page .sku-oe-card{grid-template-columns:repeat(2,minmax(0,1fr))}

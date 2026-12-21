@@ -1,15 +1,28 @@
 (() => {
   const pages = [...document.querySelectorAll('[data-automotive-page]')];
   const menu = document.getElementById('automotive-menu');
+  const oeEntryTab=document.getElementById('oe-entry-tab');
+  const oeSearchTab=document.getElementById('oe-search-tab');
+  let oeQueryOpen=false;
+  function showOETab(query) {
+    oeQueryOpen=query;
+    oeEntryTab.setAttribute('aria-pressed',String(!query));
+    oeSearchTab.setAttribute('aria-pressed',String(query));
+    document.getElementById('oe-entry-panel').hidden=query;
+    document.getElementById('oe-search-panel').hidden=!query;
+    if(query){
+      loadSavedOE();
+      if(search.form.elements.q.value.trim())search.form.requestSubmit();
+    }else loadFitmentSkills();
+  }
+  oeEntryTab.onclick=()=>showOETab(false);
+  oeSearchTab.onclick=()=>showOETab(true);
   window.showAutomotivePage = route => {
     menu.hidden = pages.some(page=>page.dataset.automotivePage===route);
     for(const page of pages) page.hidden = page.dataset.automotivePage!==route;
-    if(route==='oe-entry')loadFitmentSkills();
+    if(route==='oe-entry')showOETab(oeQueryOpen);
+    else oeQueryOpen=false;
     if(route==='sku-entry')loadFitmentSkills(document.getElementById('sku-fitment-skill'));
-    if(route==='oe-search') {
-      loadSavedOE();
-      if(search.form.elements.q.value.trim())search.form.requestSubmit();
-    }
   };
   async function request(endpoint,query,body) {
     const suffix = query ? '?' + new URLSearchParams(query) : '';
@@ -104,60 +117,13 @@
     }catch(error){if(id===skillsRequest)entryStatus.textContent=error.message;}
   }
   function imageInput(kind,form,box=document.getElementById(kind+'-image-box')) {
-    const fileInput=box.querySelector('input[type=file]');
-    const preview=box.querySelector('img');
-    const clear=box.querySelector('button');
-    const status=form.querySelector('[role=status]');
-    const field=form.elements[kind];
-    let current, pending;
-    function show(src,canClear=Boolean(src)) {
-      if(src)preview.src=src;
-      else preview.removeAttribute('src');
-      preview.hidden=!src;
-      clear.hidden=!canClear;
-    }
-    function restore(identifier,hasImage) {
-      pending=undefined;
-      current=undefined;
-      if(fileInput)fileInput.value='';
-      show(hasImage ? '/api/automotive/'+kind+'/image?'+new URLSearchParams({[kind]:identifier,t:Date.now()}) : '');
-    }
-    function useImage(file) {
-      if(!file)return;
-      if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>2*1024*1024) {
-        status.textContent='请选择不超过 2 MB 的 PNG、JPEG 或 WebP 图片。';
-        return;
-      }
-      const reader=new FileReader();
-      const task=new Promise((resolve,reject)=>{
-        reader.onload=()=>resolve(reader.result);
-        reader.onerror=()=>reject(new Error('无法读取图片。'));
-      });
-      pending=task;
-      task.then(data=>{
-        if(pending!==task)return;
-        current=data;
-        show(data);
-        status.textContent='图片已就绪，将随 '+kind.toUpperCase()+' 记录保存。';
-      },error=>{if(pending===task)status.textContent=error.message;});
-      reader.readAsDataURL(file);
-    }
-    box.onpaste=event=>{
-      const file=[...event.clipboardData.files].find(item=>item.type.startsWith('image/'));
-      if(file){event.preventDefault();useImage(file);}
-    };
-    if(fileInput)fileInput.onchange=()=>useImage(fileInput.files[0]);
-    clear.onclick=()=>{
-      pending=undefined;
-      current=null;
-      if(fileInput)fileInput.value='';
-      show('',true);
-      status.textContent='保存后移除图片。';
-    };
-    field.addEventListener('input',()=>{
-      if(current===undefined&&!pending)show('');
+    const image=createPasteImage(box,form.querySelector('[role=status]'));
+    form.elements[kind].addEventListener('input',()=>{
+      if(image.isPristine())image.restore('');
     });
-    return {value:async()=>pending ? await pending : current,restore,isPristine:()=>!pending&&current===undefined};
+    return {...image,restore(identifier,hasImage){
+      image.restore(hasImage?'/api/automotive/'+kind+'/image?'+new URLSearchParams({[kind]:identifier,t:Date.now()}):'');
+    }};
   }
   process.onclick=()=>entry.execute(async(input,form)=>{
     const chosenSkill=skill.value;
@@ -179,7 +145,7 @@
     entry.form.elements.oe.readOnly=false;
     cancelEdit.hidden=true;
     oePhoto.restore('',false);
-    location.hash='#automotive/oe-search';
+    showOETab(true);
   }
   cancelEdit.onclick=closeOEEditor;
   const savedStatus=document.getElementById('automotive-oe-saved-status');
@@ -251,7 +217,7 @@
         cancelEdit.hidden=false;
         entryStatus.textContent='';
         oePhoto.restore(item.oe,item.hasImage);
-        location.hash='#automotive/oe-entry';
+        showOETab(false);
       };
       const remove=document.createElement('button');
       remove.type='button';
@@ -293,12 +259,13 @@
     for(const part of [...parts].sort((a,b)=>Number(Boolean(b.main))-Number(Boolean(a.main)))){
       const item=body.insertRow();
       const link=document.createElement('a');
-      link.href='#automotive/oe-search';
+      link.href='#automotive/oe-entry';
       link.textContent=part.oe;
       link.onclick=()=>{
         const form=document.getElementById('automotive-oe-search');
         form.elements.q.value=part.oe;
-        form.requestSubmit();
+        oeQueryOpen=true;
+        if(location.hash==='#automotive/oe-entry')showOETab(true);
       };
       item.insertCell().append(link);
       item.insertCell().textContent=(record.partNames?.[part.oe]||'')+(part.main?'（主配件）':'');

@@ -1,21 +1,26 @@
-<div class="automotive-page" data-automotive-page="oe-entry" hidden><a href="#automotive">← 返回汽配</a><section class="sf-card">
+<section class="sf-card" id="oe-entry-panel">
 <form id="automotive-oe-entry">
 <div class="automotive-wide form-panel-header">
 <h2>OE录入</h2>
 <div class="oe-entry-tools">
+<details class="oe-skill-settings">
+<summary class="settings-icon" aria-label="Skill 设置" title="Skill 设置"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3h4l.6 2.6 1.4.8 2.5-.8 2 3.5-1.9 1.8v1.7l1.9 1.8-2 3.5-2.5-.8-1.4.8L14 21h-4l-.6-2.6-1.4-.8-2.5.8-2-3.5 1.9-1.8v-1.7l-1.9-1.8 2-3.5 2.5.8 1.4-.8z"/><circle cx="12" cy="12" r="3"/></svg></summary>
 <label>Skill<select id="oe-fitment-skill" aria-label="Skill"></select></label>
-<button id="oe-fitment-process" type="button">整理适配资料</button>
+</details>
 </div>
 </div>
+<div class="oe-entry-details">
+<div class="oe-entry-identity">
 <label>OE 号<input name="oe" maxlength="60" required></label>
 <label>零件名称<input name="name" maxlength="120" required></label>
-<div id="oe-image-box" tabindex="0" role="group" aria-label="适配图片粘贴区">
-<strong>适配图片</strong><small>点击此处后按 Ctrl+V，或选择图片</small>
-<input id="oe-image-file" type="file" accept="image/png,image/jpeg,image/webp" aria-label="选择适配图片">
+</div>
+<label>适配资料<textarea name="fitment" maxlength="12000" placeholder="车型、底盘、年款或发动机"></textarea></label>
+</div>
+<div id="oe-image-box" class="paste-image" tabindex="0" role="group" aria-label="适配图片粘贴区">
+<strong>适配图片</strong><small>点击此处后按 Ctrl+V 粘贴图片，最多 2 MB。</small>
 <img id="oe-image-preview" alt="待识别的适配图片" hidden><button id="oe-image-clear" type="button" hidden>移除图片</button>
 </div>
-<label class="automotive-wide">适配资料<textarea name="fitment" maxlength="12000" placeholder="车型、底盘、年款或发动机"></textarea></label>
 <div class="automotive-wide"><label class="form-toggle"><input name="useInstructions" type="checkbox">填写整理指令</label><label data-oe-instructions hidden>整理指令<textarea name="instructions" maxlength="4000" placeholder="选填。留空时按所选 Skill 整理"></textarea></label></div>
 <div class="automotive-wide"><label class="form-toggle"><input name="showNotes" type="checkbox">填写备注</label><label data-oe-notes hidden>备注<textarea name="notes" maxlength="2000"></textarea></label></div>
-<div class="automotive-wide automotive-actions"><button type="submit" class="primary">保存 OE</button><button id="automotive-oe-cancel" type="button" hidden>返回 OE 查询</button></div><p role="status" class="automotive-wide"></p>
-</form></section></div>
+<div class="automotive-wide automotive-actions"><button id="oe-fitment-process" type="button">整理适配资料</button><button type="submit" class="primary">保存 OE</button><button id="automotive-oe-cancel" type="button" hidden>返回 OE 查询</button></div><p role="status" class="automotive-wide"></p>
+</form></section>
