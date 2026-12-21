@@ -38,8 +38,6 @@ export class AutomotiveStore {
     const entry = {
       oe, name:field(input?.name,'零件名称',120,true),
       fitment:field(input?.fitment,'适配资料',12000),
-      series:field(input?.series,'套装系列',120),
-      launchCycle:field(input?.launchCycle,'上架周期',60),
       notes:field(input?.notes,'备注',2000), updatedAt:new Date().toISOString(),
     };
     await this.saveRecord('oe',id,entry,input.image);
@@ -70,6 +68,10 @@ export class AutomotiveStore {
   }
   summary(entry) {
     const {image,imageKey,...metadata} = entry;
+    if (entry.oe) {
+      const {oe,name,fitment,notes,updatedAt} = entry;
+      return {oe,name,fitment,notes,updatedAt,hasImage:Boolean(image || imageKey)};
+    }
     return {...metadata,hasImage:Boolean(image || imageKey)};
   }
   async searchOE(query,page = 1) {

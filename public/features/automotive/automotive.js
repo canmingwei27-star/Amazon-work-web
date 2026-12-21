@@ -197,7 +197,7 @@
       edit.type='button';
       edit.textContent='编辑';
       edit.onclick=()=>{
-        for(const name of ['oe','name','fitment','notes','series','launchCycle']) {
+        for(const name of ['oe','name','fitment','notes']) {
           entry.form.elements[name].value=item[name]??'';
         }
         entry.form.elements.oe.readOnly=true;

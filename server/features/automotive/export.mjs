@@ -6,7 +6,7 @@ const csv = value => {
   const safe = /^[\s]*[=+@-]/.test(raw) ? "'" + raw : raw;
   return '"' + safe.replaceAll('"','""') + '"';
 };
-const headers = ['记录类型','OE / SKU','名称','适配资料','实物配件','后台专用 OE','图片引用','备注','套装系列','上架周期','更新时间'];
+const headers = ['记录类型','OE / SKU','名称','适配资料','实物配件','后台专用 OE','图片引用','备注','更新时间'];
 const esc = value => String(value ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 
 export class AutomotiveExport {
@@ -52,15 +52,15 @@ export class AutomotiveExport {
           if(type==='oe')oeRows.push(data);
           const parts = data.parts?.map(item=>item.oe+'*'+item.quantity+(item.main?'（主配件）':'')).join('；');
           rows.push([type.toUpperCase(),data.oe||data.sku,data.name,data.fitment,parts,
-            data.backendOe?.join('；'),data.imageFile || data.imageKey,data.notes,data.series,data.launchCycle,data.updatedAt]);
+            data.backendOe?.join('；'),data.imageFile || data.imageKey,data.notes,data.updatedAt]);
         }
       }
       await this.replace(join(this.root,'records.csv'),'\uFEFF'+rows.map(row=>row.map(csv).join(',')).join('\r\n')+'\r\n');
-      const columns=['图片','OE号','配件名称','备注','套装系列','上架周期','适配车型'];
+      const columns=['图片','OE号','配件名称','备注','适配车型'];
       const body=oeRows.map(oe=>{
         const image=/^oe\/[A-Za-z0-9_-]{43}\/auto-img-[A-Za-z0-9_-]{43}\.(?:png|jpeg|webp)$/.test(oe.imageFile||'')
           ? '<img src="'+esc(oe.imageFile)+'" alt="'+esc(oe.oe)+'">' : '';
-        return '<tr><td>'+image+'</td>'+[oe.oe,oe.name,oe.notes,oe.series,oe.launchCycle,oe.fitment].map(value=>'<td>'+esc(value)+'</td>').join('')+'</tr>';
+        return '<tr><td>'+image+'</td>'+[oe.oe,oe.name,oe.notes,oe.fitment].map(value=>'<td>'+esc(value)+'</td>').join('')+'</tr>';
       }).join('');
       await this.replace(join(this.root,'oe-catalog.html'),'<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>OE 台账</title><style>body{margin:16px;font:15px system-ui}table{width:100%;border-collapse:collapse}th,td{border:1px solid #d0d7df;padding:8px;white-space:pre-wrap;overflow-wrap:anywhere}th{background:#ffc000;text-align:center}td:first-child{width:164px;text-align:center}td:nth-child(2){white-space:nowrap}img{width:146px;height:96px;object-fit:contain}</style><table><thead><tr>'+columns.map(label=>'<th>'+label+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table></html>');
   }

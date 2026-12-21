@@ -43,7 +43,8 @@ test('HTTP：登录、账号权限、退出与代理下 CSRF',async()=>{
  assert.equal((await fetch(skuImageUrl,{headers})).status,404);
  const catalog=await readFile(join(dir,'automotive','oe-catalog.html'),'utf8');
  assert.ok(catalog.includes('<img src="'+photoPath+'" alt="ABC-001">'));
- assert.ok(catalog.includes('<th>套装系列</th><th>上架周期</th><th>适配车型</th>'));
+ assert.ok(catalog.includes('<th>备注</th><th>适配车型</th>'));
+ assert.doesNotMatch(catalog+csv,/套装系列|上架周期/);
  const deleteOE=oe=>fetch(base+'/api/automotive/oe?oe='+oe,{method:'DELETE',headers});
  assert.equal((await deleteOE('ABC-001')).status,400);
  assert.equal((await sendAuto('oe',{oe:'ABC-002',name:'临时配件',image:photo})).status,200);
