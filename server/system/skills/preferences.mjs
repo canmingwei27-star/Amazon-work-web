@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
 
-const scopes=new Set(['automotive-oe','automotive-sku','listing-manual','listing-attachment']);
+const scopes=new Set(['automotive-oe','automotive-sku','automotive-batch-images','listing-manual','listing-attachment']);
 
 function preferenceKey(accountId,scope) {
   if(!scopes.has(scope))throw new Error('未知的 Skill 设置范围');

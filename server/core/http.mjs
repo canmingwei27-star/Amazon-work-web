@@ -31,7 +31,7 @@ export function sameSecret(a, b) {
   return x.length === y.length && timingSafeEqual(x, y);
 }
 
-const CONTENT_TYPES = {'.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.jpg': 'image/jpeg', '.html': 'text/html; charset=utf-8'};
+const CONTENT_TYPES = {'.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.jpg': 'image/jpeg', '.ttf':'font/ttf', '.html': 'text/html; charset=utf-8'};
 export function contentTypeFor(file) {
   const dot = file.lastIndexOf('.');
   return CONTENT_TYPES[file.slice(dot)] ?? 'text/html; charset=utf-8';

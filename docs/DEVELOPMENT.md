@@ -20,7 +20,7 @@ docs/
 │  │  └─ skills/                skll 技能管理
 │  └─ features/
 │     ├─ listing/               附件批量生成与变体绑定、填写信息生成、listing库
-│     └─ automotive/            OE 图文录入、车型配对、SKU 关联与后台台账
+│     └─ automotive/            OE 图文录入、车型配对、SKU 关联、批量图片与图库
 └─ REBUILD.md                   全新环境复刻
 ```
 
@@ -28,7 +28,7 @@ docs/
 |---|---|
 | 基础界面、导航、卡片 | [基础 UI](development/ui/README.md) |
 | Listing 附件批量生成、实时状态、资料更正、变体绑定、填写生成和库 | [listing](development/features/listing/README.md) |
-| OE 图片、车型配对、汽配 SKU 与图文台账 | [汽配](development/features/automotive/README.md) |
+| OE 图片、车型配对、汽配 SKU、批量图片与图库 | [汽配](development/features/automotive/README.md) |
 | MySQL、本地持久化 | [存储](development/system/storage/README.md) |
 | 模型、密钥、对话接口 | [AI 接入](development/system/ai/README.md) |
 | 登录、账号、会话 | [登录与账号](development/system/accounts/README.md) |

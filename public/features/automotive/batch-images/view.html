@@ -1,0 +1,103 @@
+<div id="batch-batch-page" class="automotive-page batch-demo" data-automotive-page="batch-images" hidden>
+<a href="#automotive">← 返回汽配</a>
+<section class="sf-card">
+<div class="form-panel-header sku-entry-heading"><div class="batch-title-tools"><h2>批量图片</h2><button type="button" id="batch-openGallery">图库</button><button type="button" id="batch-openTemplates" aria-haspopup="dialog">图片模板</button></div><div class="automotive-actions batch-page-tools"><details id="batch-batch-skill-settings"></details></div></div>
+<div>
+<details class="batch-setup" open>
+<summary><strong>商品资料与原图</strong><span><span id="batch-skuSummary">请输入 SKU</span></span></summary>
+<div class="batch-setup-body"><form class="search" id="batch-query"><label>商品 SKU<input id="batch-sku" maxlength="80" required></label><button class="primary">查询 SKU</button></form>
+<div class="facts"><span class="pill" id="batch-skuLabel">未读取 SKU</span><span class="pill" id="batch-skuParts"></span></div>
+</div>
+<div class="form-panel panel">
+<div class="row"><h2>零件素材</h2><small>复杂背景可交给 ChatGPT 网页处理</small></div>
+<div class="work">
+<div class="sku-oe-card asset"><label>选择零件素材<select id="batch-partSelect"></select></label><canvas id="batch-original" width="400" height="110" aria-label="选中零件的原图"></canvas><div class="automotive-actions"><button id="batch-copy">复制原图</button><button id="batch-chat">前往 ChatGPT</button></div></div>
+<div class="sku-oe-card asset"><strong>透明底结果</strong><canvas class="check" id="batch-result" width="400" height="110" aria-label="透明底结果"></canvas><div class="automotive-actions"><button id="batch-upload">回传透明 PNG</button><input type="file" id="batch-cutoutFile" accept="image/png" hidden><small id="batch-assetState">待回传</small></div></div>
+</div>
+<p id="batch-status" class="status" role="status">查询 SKU 后可读取关联商品和零件图。</p>
+</div></details></div>
+<div class="form-panel panel">
+<div class="asin-controls">
+<label for="batch-exportAsin">ASIN<input id="batch-exportAsin" placeholder="输入商品 ASIN" maxlength="10" pattern="[A-Za-z0-9]{10}" autocapitalize="characters" autocomplete="off" spellcheck="false" required></label>
+<button type="button" id="batch-saveInGallery">保存到图库</button><small id="batch-downloadStatus" role="status"></small></div>
+<div class="row"><div><h2>套图编辑 <small class="slot-count">10 张</small></h2><small><span id="batch-selectedSkill">amazon-auto-template-images</span></small></div><div class="automotive-actions suite-tools">
+
+<button type="button" class="primary" id="batch-exportMain">下载主副图 ZIP</button>
+<button type="button" class="primary" id="batch-exportAPlus">下载 A+ ZIP</button></div></div>
+<div class="grid" id="batch-grid" aria-label="套图图位，可拖拽排序"></div>
+<div class="fill-layout">
+<div class="fill-left">
+<div class="row fill-preview-heading"><h3 id="batch-fillTitle">MAIN · 白底套装</h3><button id="batch-openFullPreview" type="button">放大预览</button></div>
+<div class="canvas-toolbar" aria-label="画布框选工具">
+<button type="button" id="batch-marqueeMode" aria-pressed="false">框选</button>
+<button type="button" id="batch-selectAllLayers">全选</button><button type="button" id="batch-addCustomImage">添加图片</button><input id="batch-customImageFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+<button type="button" id="batch-scaleDownLayers" aria-label="缩小选区" disabled>−</button>
+<button type="button" id="batch-scaleUpLayers" aria-label="放大选区" disabled>＋</button>
+<small id="batch-nudgeHint">方向键微调 · Shift 加速</small><small id="batch-selectionInfo" role="status">按住左键拖过空白区域即可框选</small>
+</div><div class="inline-canvas"><canvas id="batch-fillPreview" tabindex="0" aria-describedby="batch-nudgeHint" aria-label="当前图位大图"></canvas><textarea id="batch-inlineText" aria-label="图中文字" rows="1" spellcheck="false" hidden></textarea></div>
+<div class="fill-assets"><h3>填充素材</h3><div id="batch-fillImages" class="fill-images"></div></div>
+
+</div>
+<div class="fill-right form-panel">
+<div class="workspace-tabs" role="group" aria-label="编辑工具">
+<button type="button" id="batch-copyTab" aria-pressed="true">文案审核</button><button type="button" id="batch-layerTab" aria-pressed="false">图层调整</button>
+</div><div id="batch-copyPane" class="workspace-pane"><details id="batch-slotInstructionPanel" class="form-panel auto-fill-box">
+<summary id="batch-useSlotInstruction"><strong>AI修改</strong></summary>
+<div id="batch-slotInstructionEditor" class="auto-fill-content">
+<label for="batch-slotInstruction">当前图位的修改要求<textarea id="batch-slotInstruction" rows="2" placeholder="例如：英文标题改为 CRANKCASE VENTILATION KIT"></textarea></label>
+<button type="button" class="primary" id="batch-applySlotInstruction">修改</button>
+<small id="batch-instructionStatus" role="status"></small>
+</div></details><details id="batch-autoFillPanel" class="form-panel auto-fill-box"><summary><strong>AI 自动填充</strong></summary><div class="auto-fill-content">
+<label for="batch-confirmedPack">已确认包装件数<input id="batch-confirmedPack" type="number" min="1" step="1" placeholder="按实际装箱确认"></label>
+<small>按 SKU 实物配件汇总，可在审核时核对。</small>
+<div class="automotive-actions"><button id="batch-autoFill" type="button">生成全套文案</button><button id="batch-confirmDraft" type="button" disabled>确认本图文案</button></div>
+<p id="batch-autoFillStatus" role="status"></p><small id="batch-reviewStatus">等待生成文案</small></div></details><div id="batch-fillFields"></div><p id="batch-fillNote" class="muted"></p></div><div id="batch-layerPane" class="workspace-pane" hidden>
+
+<div class="form-panel text-editor">
+<h3>画面文字</h3>
+<div class="automotive-actions"><button id="batch-freeAdd" type="button">在图上放文字</button><button id="batch-freeRemove" type="button" disabled>删除选中文字</button></div>
+<label>文字图层<select id="batch-freeLayer"></select></label>
+<fieldset id="batch-freeProperties" disabled><legend>文字样式</legend>
+<label>内容<textarea id="batch-freeValue" rows="2"></textarea></label>
+<div class="text-pair"><label>字体<select id="batch-freeFont"><option>Barlow</option><option>Barlow Condensed</option></select></label><label>字号<input id="batch-freeSize" type="number" min="8" max="200"></label></div>
+<div class="text-pair"><label>颜色<input id="batch-freeColor" type="color"></label><label>对齐<select id="batch-freeAlign"><option value="left">左对齐</option><option value="center">居中</option><option value="right">右对齐</option></select></label></div>
+<div class="automotive-actions"><label class="form-toggle"><input id="batch-freeBold" type="checkbox">粗体</label><label class="form-toggle"><input id="batch-freeItalic" type="checkbox">斜体</label></div>
+</fieldset>
+<small id="batch-freeHint" role="status">单击选中，双击直接编辑文字。</small>
+</div>
+<div class="form-panel text-editor">
+<h3>画面图片</h3>
+<label>图片图层<select id="batch-freeImageLayer"></select></label>
+<div class="text-pair"><label>缩放 %<input id="batch-freeImageScale" type="number" min="10" max="250" disabled></label><label>透明度 %<input id="batch-freeImageOpacity" type="number" min="0" max="100" disabled></label></div>
+<button id="batch-freeImageReset" type="button" disabled>恢复默认位置和比例</button>
+<button id="batch-deleteCustomImage" type="button" hidden>删除添加的图片</button><small id="batch-freeImageHint">拖角点等比缩放，拖边中点单独调整宽度或高度。</small>
+</div></div>
+</div></div>
+</div>
+
+</section>
+
+<dialog id="batch-skuGallery" class="sf-card" aria-labelledby="batch-skuGalleryTitle">
+<header class="gallery-toolbar"><div><h2 id="batch-skuGalleryTitle">SKU 图库</h2><small id="batch-galleryStatus" role="status"></small></div><form method="dialog"><button>关闭图库</button></form></header>
+<div class="gallery-workspace">
+  <div class="gallery-library form-panel"><label>搜索 SKU<input id="batch-gallerySearch" type="search" placeholder="搜索 SKU 或 ASIN"></label><div id="batch-galleryList"></div></div>
+  <div class="gallery-record form-panel"><div id="batch-galleryEmpty">暂无套图，先在批量图片页保存一个 SKU。</div><div id="batch-galleryRecord" hidden>
+  <div class="gallery-record-head"><div><h3 id="batch-gallerySku"></h3><small id="batch-galleryAsin"></small></div>
+  <div class="automotive-actions"><button id="batch-galleryEdit" type="button">打开编辑</button><button id="batch-galleryMain" type="button">下载主副图 ZIP</button><button id="batch-galleryAPlus" type="button">下载 A+ ZIP</button><button id="batch-galleryFullscreen" type="button" class="primary">全屏预览</button></div></div>
+  <div id="batch-galleryEmbedded"></div></div></div>
+</div></dialog>
+<dialog id="batch-skuGalleryFullscreen" aria-label="商品详情全屏预览">
+<header class="gallery-toolbar"><div><h2>商品详情预览</h2><small id="batch-galleryFullSku"></small></div><form method="dialog"><button>退出全屏预览</button></form></header>
+<div id="batch-galleryFullContent"></div></dialog>
+<dialog id="batch-templateDialog" aria-labelledby="batch-templateTitle">
+<div class="row"><h2 id="batch-templateTitle">图片模板</h2><form method="dialog"><button>关闭</button></form></div>
+<div class="automotive-actions template-add"><button type="button" id="batch-addPTSlot">新增副图</button><button type="button" id="batch-addAPlusSlot">新增 A+ 图</button></div>
+<div class="template-layout">
+<label>图位<select id="batch-templateSlots"></select></label>
+<div class="template-name"><label>模板名称<input id="batch-templateName" maxlength="60"></label><button type="button" id="batch-renameTemplate">保存名称</button></div>
+<div class="template-preview"><img id="batch-templateImage" alt="当前底图" hidden><p id="batch-blankTemplate" hidden>白色底图</p></div>
+<div class="automotive-actions template-actions"><button type="button" id="batch-replaceTemplate">更换底图</button><button type="button" id="batch-resetTemplate">恢复默认底图</button><button type="button" id="batch-toggleTemplateSlot"></button><button type="button" id="batch-deleteTemplate">删除模板</button></div>
+<input type="file" id="batch-templateFile" accept="image/png,image/jpeg,image/webp" hidden>
+<small id="batch-templateStatus" role="status"></small>
+</div></dialog><dialog id="batch-preview"><div class="row"><h2 id="batch-previewTitle"></h2><form method="dialog"><button>关闭</button></form></div><canvas width="480" height="280" id="batch-large"></canvas><p class="muted">当前图位预览</p></dialog>
+</div>

@@ -16,6 +16,7 @@ const views = {
   'automotive-oe-entry': 'features/automotive/oe-entry/view.html',
   'automotive-oe-search': 'features/automotive/oe-search/view.html',
   'automotive-sku-entry': 'features/automotive/sku-entry/view.html',
+  'automotive-batch-images': 'features/automotive/batch-images/view.html',
   skills: 'system/skills/view.html',
   updates: 'system/updates/view.html',
 };
