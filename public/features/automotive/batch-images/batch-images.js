@@ -1058,7 +1058,9 @@ function showTemplates(message=''){
   if(image)preview.src=image.src;
   else preview.removeAttribute('src');
   $('blankTemplate').hidden=!!image;
-  $('resetTemplate').disabled=image===defaultTemplates[selectedTemplate];
+
+  $('resetTemplate').textContent=defaultTemplates[selectedTemplate]?'恢复默认底图':'清除底图';
+  $('resetTemplate').disabled=!defaultTemplates[selectedTemplate]&&!image;
   $('toggleTemplateSlot').textContent=slotEnabled[selectedTemplate]?'停用图位':'启用图位';
   const onlyEnabled=slotEnabled[selectedTemplate]&&slotEnabled.filter(Boolean).length===1;
   $('toggleTemplateSlot').disabled=onlyEnabled;
@@ -1109,8 +1111,23 @@ $('templateFile').onchange=async event=>{
   reader.onerror=()=>showTemplates('无法读取底图。');
   reader.readAsDataURL(file);
 };
+
 $('resetTemplate').onclick=()=>{
-  templates[selectedTemplate]=defaultTemplates[selectedTemplate];redrawSlot(selectedTemplate);showTemplates('已恢复默认底图。');
+  const index=selectedTemplate;
+  templates[index]=defaultTemplates[index];
+  redrawSlot(index);
+  showTemplates(defaultTemplates[index]?'已恢复 '+codes[index]+' 的默认底图。':'已清除 '+codes[index]+' 的底图。');
+};
+$('resetDefaultSet').onclick=()=>{
+  let changed=false;
+  for(const [index,base] of defaultTemplates.entries()){
+    if(!base)continue;
+    if(templates[index]!==base){templates[index]=base;changed=true;}
+    if(slotDeleted[index]){slotDeleted[index]=false;slotEnabled[index]=true;changed=true;}
+  }
+  updateSlotVisibility();
+  redraw();
+  showTemplates(changed?'已恢复这套 10 张默认底图。':'当前已使用这套默认底图。');
 };
 
 

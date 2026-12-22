@@ -10,12 +10,12 @@
 
 编辑复用 OE 录入表单，保留 OE 号和未更换的图片。删除前确认，已绑定 SKU 的 OE 须先解除关联。删除会刷新 CSV 与 OE 图文台账，数据库保留删除标记以避免从旧本地副本恢复记录。
 
-OE 查询把适配资料中的 Markdown 标题、强调和列表渲染为文本结构，图片在宽屏时靠右。OE 录入有内容时可用「清除」重置当前表单，数据库记录保留。
-| SKU录入 | `sku-entry/` | OE 数量与明细行数联动，可设置数量、主配件或仅后台搜索词；下方按 OE 显示录入卡片，保存或读取 SKU 后可切到套装目录 |
+OE 查询用紧凑列表显示缩略图、OE 号和名称，详情区只展示当前选中条目。适配资料中的 Markdown 标题、强调和列表渲染为文本结构。查询和浏览共用分页，完整详情在有界区域中滚动。OE 录入有内容时可用「清除」重置当前表单，数据库记录保留。
+| SKU录入 | `sku-entry/` | OE 数量与明细行数联动，可设置数量、主配件或仅后台搜索词；套装目录可按 SKU 或名称检索所有已保存记录 |
 
 OE 卡片按件号精确回填已有资料和图片。SKU 页的套装级适配与 OE 卡片共用右上角的 Skill，可用本次整理指令覆盖。独立 OE 与 SKU 的 Skill 选择分别按账号保存，可在刷新、重新登录后恢复。套装级车型适配、备注、套装系列及上架周期随 SKU 保存。套装目录可切换套装明细、单 OE 适配和共同适配。
 
-`server/features/automotive/` 负责数据校验与存取。GET/POST `/api/automotive/oe` 查询或保存 OE；GET/POST `/api/automotive/sku` 读取或保存 SKU。OE 查重使用规范化件号，页面保留原始拼写。SKU 保存前核对所有关联 OE 已录入。适配资料保留录入文本。记录使用 `JsonStore`，独立于 listing库。
+`server/features/automotive/` 负责数据校验与存取。GET/POST `/api/automotive/oe` 查询或保存 OE；GET/POST `/api/automotive/sku` 读取或保存 SKU。SKU GET 带 `sku` 返回单条详情，不带 `sku` 按 `q` 和 `page` 查询目录，每页最多 30 条。OE 查重使用规范化件号，页面保留原始拼写。SKU 保存前核对所有关联 OE 已录入。适配资料保留录入文本。记录使用 `JsonStore`，独立于 listing库。
 
 定向验证：`node --test test/server.test.mjs test/ui-contract.test.mjs`。浏览器核对「OE录入 → OE查询 → SKU录入 → 刷新读取」。
 

@@ -22,7 +22,7 @@ export function listingRoutes(aiChat, skillCatalog, listingLibrary, automotiveCa
       '实物配件：\n'+parts.map(part=>[part.oe,record.partNames?.[part.oe],part.quantity+' 件',part.main?'主配件':''].filter(Boolean).join(' · ')).join('\n'),
       (useSkuFitment?'SKU 已录入的套装级适配车型：\n':'已确认的套装共同适配：\n')+fitment,
     ].filter(Boolean).join('\n\n');
-    return listingInput({mode:'automotive_oe',sku:record.sku,market:body.market,language:body.language,
+    return listingInput({mode:'automotive_oe',sku:record.sku,brand:body.brand,market:body.market,language:body.language,
       parent:body.parent,facts,backendOe:record.backendOe,skill:body.skill,instructions:body.instructions});
   }
 

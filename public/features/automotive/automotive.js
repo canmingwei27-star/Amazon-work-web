@@ -12,7 +12,6 @@
     document.getElementById('oe-search-panel').hidden=!query;
     if(query){
       loadSavedOE();
-      if(search.form.elements.q.value.trim())search.form.requestSubmit();
     }
   }
   oeEntryTab.onclick=()=>showOETab(false);
@@ -154,18 +153,22 @@
   const savedStatus=document.getElementById('automotive-oe-saved-status');
   const previousOE=document.getElementById('automotive-oe-prev');
   const nextOE=document.getElementById('automotive-oe-next');
-  let savedPage=1, savedRequest=0;
+  const oeSearch=document.getElementById('automotive-oe-search');
+  const oeList=document.getElementById('automotive-oe-saved');
+  const oeDetail=document.getElementById('automotive-oe-results');
+  const showAllOE=document.getElementById('automotive-oe-show-all');
+  let savedPage=1, savedRequest=0, oeQuery='', selectedOE='';
   previousOE.onclick=()=>loadSavedOE(savedPage-1);
   nextOE.onclick=()=>loadSavedOE(savedPage+1);
   async function loadSavedOE(page=savedPage) {
     const id=++savedRequest;
     try {
-      const {items,total}=await request('oe',{page});
+      const {items,total}=await request('oe',{page,q:oeQuery});
       if(id!==savedRequest)return;
       if(!items.length && page>1)return loadSavedOE(page-1);
       savedPage=page;
-      renderOE(document.getElementById('automotive-oe-saved'),items);
-      savedStatus.textContent=total?'共 '+total+' 条 · 第 '+page+' 页':'暂无已保存的 OE';
+      renderOEList(items);
+      savedStatus.textContent=total?'共 '+total+' 条 · 第 '+page+' 页':oeQuery?'未找到匹配的 OE':'暂无已保存的 OE';
       document.getElementById('automotive-oe-pages').hidden=total<=30;
       previousOE.disabled=page===1;
       nextOE.disabled=total<=page*30;
@@ -173,13 +176,17 @@
       if(id===savedRequest)savedStatus.textContent=error.message;
     }
   }
-  const search = handler('automotive-oe-search',async input => {
-    const results = document.getElementById('automotive-oe-results');
-    results.replaceChildren();
-    const {items,total} = await request('oe',{q:input.q});
-    renderOE(results,items);
-    return total ? '找到 '+total+' 条'+(total>items.length?'，显示前 '+items.length+' 条':'') : '未找到匹配的 OE';
-  });
+  oeSearch.onsubmit=event=>{
+    event.preventDefault();
+    oeQuery=oeSearch.elements.q.value.trim();
+    showAllOE.hidden=!oeQuery;
+    document.getElementById('automotive-oe-saved-title').textContent=oeQuery?'查询结果':'已保存的 OE';
+    loadSavedOE(1);
+  };
+  showAllOE.onclick=()=>{
+    oeSearch.elements.q.value='';
+    oeSearch.requestSubmit();
+  };
   function fitmentMarkdown(source) {
     const content=document.createElement('div');
     content.className='oe-markdown';
@@ -220,9 +227,49 @@
     }
     return content;
   }
-  function renderOE(results,items) {
-    results.replaceChildren();
+  function oeImage(item){
+    const photo=document.createElement('img');
+    photo.src='/api/automotive/oe/image?'+new URLSearchParams({oe:item.oe});
+    photo.alt=item.oe+' 零件图片';
+    photo.loading='lazy';
+    return photo;
+  }
+  function renderOEList(items){
+    const buttons=[];
+    const select=item=>{
+      selectedOE=item.oe;
+      for(const [button,entry] of buttons)button.setAttribute('aria-pressed',String(entry.oe===selectedOE));
+      renderOEDetail(item);
+      oeDetail.scrollTop=0;
+    };
     for(const item of items){
+      const button=document.createElement('button');
+      button.type='button';
+      button.className='oe-query-row';
+      const thumb=document.createElement('span');
+      thumb.className='oe-query-thumb';
+      if(item.hasImage){const image=oeImage(item);image.alt='';thumb.append(image);}
+      else thumb.textContent='无图';
+      const label=document.createElement('span');
+      const number=document.createElement('strong');
+      number.textContent=item.oe;
+      const name=document.createElement('small');
+      name.textContent=item.name;
+      label.append(number,name);
+      button.append(thumb,label);
+      button.onclick=()=>select(item);
+      buttons.push([button,item]);
+    }
+    oeList.replaceChildren(...buttons.map(([button])=>button));
+    const active=items.find(item=>item.oe===selectedOE)||items[0];
+    if(active)select(active);
+    else{
+      selectedOE='';
+      oeDetail.textContent='所选 OE 的适配资料会显示在这里。';
+    }
+  }
+  function renderOEDetail(item) {
+    oeDetail.replaceChildren();
       const article=document.createElement('article');
       article.className='oe-result-card';
       const details=document.createElement('div');
@@ -235,17 +282,7 @@
       article.append(details);
       if (item.hasImage) {
         article.classList.add('has-photo');
-        const photo=document.createElement('img');
-        photo.src='/api/automotive/oe/image?'+new URLSearchParams({oe:item.oe});
-        photo.alt=item.oe+' 适配资料图片';
-        photo.loading='lazy';
-        article.append(photo);
-      }
-      if(item.fitment)details.append(fitmentMarkdown(item.fitment));
-      if(item.notes){
-        const notes=document.createElement('p');
-        notes.textContent='备注：'+item.notes;
-        details.append(notes);
+        article.append(oeImage(item));
       }
       const actions=document.createElement('div');
       actions.className='automotive-actions';
@@ -279,7 +316,6 @@
         try {
           const response=await apiFetch('/api/automotive/oe?'+new URLSearchParams({oe:item.oe}),{method:'DELETE'});
           if(!response.ok)throw new Error((await response.json()).error);
-          if(search.form.elements.q.value.trim())search.form.requestSubmit();
           await loadSavedOE();
         }catch(error){
           savedStatus.textContent=error.message;
@@ -289,11 +325,32 @@
       };
       actions.append(edit,remove);
       details.append(actions);
-      results.append(article);
-    }
+      const fitment=document.createElement('div');
+      fitment.className='oe-query-fitment';
+      const heading=document.createElement('h4');
+      heading.textContent='车型适配';
+      fitment.append(heading);
+      if(item.fitment)fitment.append(fitmentMarkdown(item.fitment));
+      else fitment.append('暂无适配资料。');
+      if(item.notes){
+        const notes=document.createElement('p');
+        notes.textContent='备注：'+item.notes;
+        fitment.append(notes);
+      }
+      article.append(fitment);
+      oeDetail.append(article);
   }
+  const directoryForm=document.getElementById('sku-directory-search');
+  const directorySelect=document.getElementById('sku-directory-select');
+  const directoryStatus=document.getElementById('sku-directory-status');
+  const directoryDetail=document.getElementById('sku-directory-detail');
+  const directoryPages=document.getElementById('sku-directory-pages');
+  const directoryPrev=document.getElementById('sku-directory-prev');
+  const directoryNext=document.getElementById('sku-directory-next');
+  let directorySku='', directoryPage=1, directoryQuery='', directoryRevision=0;
   function showDirectory(record){
-    const root=document.getElementById('automotive-sku-directory');
+    directorySku=record.sku;
+    const root=directoryDetail;
     const parts=record.parts || record.oeList.map(oe=>({oe,quantity:1}));
     const heading=document.createElement('h3');
     heading.textContent=record.sku+' 适配车型目录';
@@ -385,7 +442,54 @@
     document.getElementById('sku-editor').hidden=showDirectory;
     document.getElementById('automotive-sku-directory').hidden=!showDirectory;
   }
-  directoryTab.onclick=()=>showSkuTab(true);
+  async function loadDirectorySku(sku,revision=++directoryRevision){
+    if(!sku)return;
+    directoryDetail.replaceChildren();
+    try{
+      const record=await request('sku',{sku});
+      if(revision===directoryRevision)showDirectory(record);
+    }catch(error){
+      if(revision===directoryRevision)directoryDetail.textContent=error.message;
+    }
+  }
+  async function loadDirectoryPage(page){
+    const revision=++directoryRevision;
+    directoryStatus.textContent='正在读取套装目录…';
+    directorySelect.disabled=true;
+    directoryPrev.disabled=true;
+    directoryNext.disabled=true;
+    try{
+      const {items,total,size}=await request('sku',{q:directoryQuery,page});
+      if(revision!==directoryRevision)return;
+      directoryPage=page;
+      directorySelect.replaceChildren(...items.map(item=>new Option(item.name?item.sku+' · '+item.name:item.sku,item.sku)));
+      directorySelect.disabled=!items.length;
+      directoryPages.hidden=total<=size;
+      directoryPrev.disabled=page<=1;
+      directoryNext.disabled=page*size>=total;
+      directoryStatus.textContent=total?'共 '+total+' 条 SKU · 第 '+page+' / '+Math.ceil(total/size)+' 页':
+        directoryQuery?'没有匹配的 SKU。':'暂无已保存的 SKU。';
+      if(items.length){
+        directorySelect.value=items.some(item=>item.sku===directorySku)?directorySku:items[0].sku;
+        await loadDirectorySku(directorySelect.value,revision);
+      }else directoryDetail.replaceChildren();
+    }catch(error){
+      if(revision===directoryRevision){directoryDetail.replaceChildren();directoryStatus.textContent=error.message;}
+    }
+  }
+  directoryTab.onclick=()=>{
+    showSkuTab(true);
+    directoryQuery=directoryForm.elements.q.value.trim();
+    loadDirectoryPage(1);
+  };
+  directoryForm.onsubmit=event=>{
+    event.preventDefault();
+    directoryQuery=directoryForm.elements.q.value.trim();
+    loadDirectoryPage(1);
+  };
+  directorySelect.onchange=()=>loadDirectorySku(directorySelect.value);
+  directoryPrev.onclick=()=>loadDirectoryPage(directoryPage-1);
+  directoryNext.onclick=()=>loadDirectoryPage(directoryPage+1);
   editorTab.onclick=()=>showSkuTab(false);
   const skuRows=document.getElementById('sku-oe-rows');
   const skuCount=document.getElementById('sku-oe-count');

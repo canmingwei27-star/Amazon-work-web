@@ -61,6 +61,7 @@ test('汽配手填模式由服务端读取 SKU 并使用套装共同适配', asy
   const ai={async complete(_,json){
     const input=JSON.parse(json);
     assert.match(input.facts,/ABC123 · Vent Hose · 2 件/);
+    assert.equal(input.brand,'TestBrand');
     if(input.sku==='KIT-EXPLICIT'){
       assert.match(input.facts,/BMW E60 525i 2004–2005/);
       assert.doesNotMatch(input.facts,/BMW E46/);
@@ -71,7 +72,7 @@ test('汽配手填模式由服务端读取 SKU 并使用套装共同适配', asy
   }};
   const {handleListing}=listingRoutes(ai,{get:async()=>null},null,catalog);
   async function generate(sku,status,useSkuFitment=false) {
-    const body={sku,source:'automotive_sku',mode:'automotive_oe',market:'US',language:'en-US',facts:'客户端资料',instructions:'突出主配件',useSkuFitment};
+    const body={sku,brand:' TestBrand ',source:'automotive_sku',mode:'automotive_oe',market:'US',language:'en-US',facts:'客户端资料',instructions:'突出主配件',useSkuFitment};
     const req={method:'POST',headers:{},async *[Symbol.asyncIterator](){yield JSON.stringify(body);}};
     let result;
     await handleListing(req,{writeHead(code){assert.equal(code,status);},end(raw){result=JSON.parse(raw);}}, {id:'test'});

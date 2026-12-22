@@ -66,6 +66,16 @@ test('HTTP：登录、账号权限、退出与代理下 CSRF',async()=>{
  assert.equal((await fetch(base+'/api/automotive/oe/image?oe=ABC-002',{headers})).status,404);
  assert.doesNotMatch(await readFile(join(dir,'automotive','records.csv'),'utf8'),/ABC-002/);
  assert.equal((await sendAuto('sku',{sku:'KIT-2',oeList:'ABC-002'})).status,400);
+ assert.equal((await sendAuto('sku',{sku:'KIT-3',name:'额外套装',oeList:'ABC-001*2'})).status,200);
+ const skuDirectory=base+'/api/automotive/sku';
+ assert.equal((await fetch(skuDirectory)).status,401);
+ const directory=await (await fetch(skuDirectory,{headers})).json();
+ assert.equal(directory.total,2);
+ assert.deepEqual(directory.items.map(item=>item.sku).sort(),['KIT-1','KIT-3']);
+ const filtered=await (await fetch(skuDirectory+'?'+new URLSearchParams({q:'额外套装'}),{headers})).json();
+ assert.deepEqual(filtered.items.map(item=>item.sku),['KIT-3']);
+ const details=await (await fetch(skuDirectory+'?sku=KIT-3',{headers})).json();
+ assert.equal(details.parts[0].quantity,2);
  assert.equal((await fetch(base+'/api/automotive/oe?q=ABC-001')).status,401);
  for(const p of ['/','/api.js','/style.css','/launcher.css','/launcher.js','/accounts.js','/updates.js','/motion.js','/table-scroll.js'])assert.equal((await fetch(base+p,{headers})).status,200,p);
  for(const p of ['/fitment','/fitment.js','/fitment-data.js']){const r=await fetch(base+p,{headers});assert.equal(r.status,404,p);}

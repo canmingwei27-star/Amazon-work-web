@@ -29,7 +29,18 @@
 <div id="sku-oe-cards"></div>
 </div>
 </div>
-<div id="automotive-sku-directory" aria-live="polite" hidden>请先保存或读取已有 SKU。</div>
+<div id="automotive-sku-directory" hidden>
+<form id="sku-directory-search">
+<label>搜索套装<input name="q" type="search" maxlength="80" placeholder="SKU 或套装名称"></label>
+<button type="submit">搜索</button>
+<label>选择已保存的 SKU<select id="sku-directory-select" disabled></select></label>
+</form>
+<div id="sku-directory-pages" class="automotive-actions" hidden>
+<button id="sku-directory-prev" type="button">上一页</button><button id="sku-directory-next" type="button">下一页</button>
+</div>
+<p id="sku-directory-status" role="status"></p>
+<div id="sku-directory-detail" aria-live="polite"></div>
+</div>
 <template id="sku-oe-template">
 <form class="sku-oe-card">
 <h4 class="automotive-wide"></h4>

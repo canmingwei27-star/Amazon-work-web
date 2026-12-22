@@ -1,12 +1,19 @@
 <section class="sf-card" id="oe-search-panel" hidden>
-<h2>OE查询</h2><form id="automotive-oe-search"><label>OE 号或零件名称<input name="q" type="search" maxlength="60" required></label><button type="submit">查询</button><p role="status" class="automotive-wide"></p></form>
-<div id="automotive-oe-results"></div>
-<section aria-labelledby="automotive-oe-saved-title">
+<h2>OE查询</h2>
+<form id="automotive-oe-search">
+<label>OE 号或零件名称<input name="q" type="search" maxlength="60"></label>
+<button type="submit" class="primary">查询</button><button id="automotive-oe-show-all" type="button" hidden>查看全部</button>
+</form>
+<div class="oe-query-layout">
+<div class="oe-query-list" aria-labelledby="automotive-oe-saved-title">
 <h3 id="automotive-oe-saved-title">已保存的 OE</h3>
 <p id="automotive-oe-saved-status" role="status"></p>
-<div id="automotive-oe-saved"></div>
+<div id="automotive-oe-saved" role="group" aria-label="OE 列表"></div>
 <div class="automotive-actions" id="automotive-oe-pages" hidden>
 <button id="automotive-oe-prev" type="button">上一页</button>
 <button id="automotive-oe-next" type="button">下一页</button>
 </div>
-</section></section>
+</div>
+<div id="automotive-oe-results" aria-live="polite" aria-label="OE 详情"></div>
+</div>
+</section>

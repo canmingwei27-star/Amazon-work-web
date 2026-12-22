@@ -147,4 +147,21 @@ export class AutomotiveStore {
     return {...this.summary(record),partNames:Object.fromEntries(links.filter(Boolean).map(item=>[item.oe,item.name])),
       common:commonFitment(links.map((item,index)=>item||{oe:record.oeList[index],fitment:''}))};
   }
+  async searchSkus(query, page = 1) {
+    const term=lookup(field(query,'搜索关键词',80));
+    const keys=(await this.store.namesStartingWith('auto-sku-')).filter(name=>/^auto-sku-[A-Za-z0-9_-]{43}\.json$/.test(name));
+    const matches=[];
+    for(let i=0;i<keys.length;i+=20){
+      const records=await Promise.all(keys.slice(i,i+20).map(name=>this.store.readJson(name)));
+      for(const record of records){
+        if(!record||record.deleted||typeof record.sku!=='string')continue;
+        const {sku,name='',updatedAt=''}=record;
+        if(lookup(sku).includes(term)||lookup(name).includes(term))matches.push({sku,name,updatedAt});
+      }
+    }
+    matches.sort((a,b)=>Number(lookup(b.sku)===term)-Number(lookup(a.sku)===term)||
+      b.updatedAt.localeCompare(a.updatedAt)||a.sku.localeCompare(b.sku));
+    const size=30;
+    return {items:matches.slice((page-1)*size,page*size),total:matches.length,page,size};
+  }
 }

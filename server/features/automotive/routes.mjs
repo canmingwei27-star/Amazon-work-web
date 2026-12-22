@@ -39,6 +39,10 @@ export function automotiveRoutes(store,ai,skills) {
         return sendJson(res,200,{ok:true});
       }
       if (req.method === 'GET') {
+        if(!url.searchParams.has('sku')){
+          const page=Math.max(1,Number.parseInt(url.searchParams.get('page'),10)||1);
+          return sendJson(res,200,await catalog.searchSkus(url.searchParams.get('q'),page));
+        }
         const record = await catalog.getSku(url.searchParams.get('sku'));
         return record ? sendJson(res,200,record) : sendJson(res,404,{error:'未找到该 SKU'});
       }
