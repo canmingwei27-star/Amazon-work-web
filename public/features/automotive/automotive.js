@@ -348,6 +348,14 @@
   const directoryPrev=document.getElementById('sku-directory-prev');
   const directoryNext=document.getElementById('sku-directory-next');
   let directorySku='', directoryPage=1, directoryQuery='', directoryRevision=0;
+  const commonFitmentRequests=new Map();
+  function calculateCommonFitment(sku){
+    if(!commonFitmentRequests.has(sku)){
+      const calculation=request('sku/common-fitment',null,{sku}).finally(()=>commonFitmentRequests.delete(sku));
+      commonFitmentRequests.set(sku,calculation);
+    }
+    return commonFitmentRequests.get(sku);
+  }
   function showDirectory(record){
     directorySku=record.sku;
     for(const button of directoryList.children)button.setAttribute('aria-pressed',String(button.dataset.sku===record.sku));
@@ -358,6 +366,11 @@
     const details=document.createElement('p');
     details.className='sku-directory-meta';
     details.textContent=[record.name,parts.length+' 种 / '+parts.reduce((n,item)=>n+item.quantity,0)+' 件'].filter(Boolean).join(' · ');
+    const summary=document.createElement('div');
+    summary.className='sku-directory-summary';
+    const identity=document.createElement('div');
+    identity.append(heading,details);
+    summary.append(identity);
     const list=document.createElement('table');
     const header=list.createTHead().insertRow();
     for(const label of ['OE 号','配件名称','数量']){
@@ -384,24 +397,9 @@
     }
     const backend=document.createElement('p');
     backend.textContent=record.backendOe?.length?'后台专用 OE：'+record.backendOe.join('、'):'';
-    const common=document.createElement('table');
-    const commonHeader=common.createTHead().insertRow();
-    for(const label of ['车型','年款']){
-      const cell=document.createElement('th');
-      cell.textContent=label;
-      commonHeader.append(cell);
-    }
-    const commonBody=common.createTBody();
-    const rows=record.common?.rows || [];
-    const missing=record.common?.missing || [];
-    for(const row of rows){
-      const item=commonBody.insertRow();
-      item.insertCell().textContent=row.label;
-      item.insertCell().textContent=row.to===null?row.from+'–开放':row.from===row.to?row.from:row.from+'–'+row.to;
-    }
-    const coverage=document.createElement('p');
-    coverage.textContent=missing.length?'待整理年份资料：'+missing.join('、'):rows.length?'共 '+rows.length+' 条共同适配记录。':'暂无共同适配记录。';
-    const navigation=document.createElement('nav');
+    const navigation=document.createElement('div');
+    navigation.className='sku-directory-views';
+    navigation.setAttribute('role','group');
     navigation.setAttribute('aria-label','套装查看方式');
     const content=document.createElement('div');
     content.className='sku-directory-content';
@@ -421,9 +419,58 @@
       content.replaceChildren(list);
       if(backend.textContent)content.append(backend);
     });
-    option('共同适配',()=>{
-      content.replaceChildren(coverage);
-      if(rows.length)content.append(common);
+    option('共同适配',token=>{
+      const calculate=document.createElement('button');
+      calculate.type='button';
+      calculate.textContent='AI 计算共同适配';
+      const status=document.createElement('p');
+      status.setAttribute('role','status');
+      const output=document.createElement('div');
+      content.replaceChildren(calculate,status,output);
+      function show(result,stale){
+        output.replaceChildren();
+        if(!result){
+          status.textContent=stale?'OE 资料已变化，请重新计算。':'暂无已保存的 AI 计算结果。';
+          return;
+        }
+        calculate.textContent='重新计算共同适配';
+        const missing=result.missing||[];
+        status.textContent=result.rows.length?'已保存 '+result.rows.length+' 条共同适配。':missing.length?'现有资料未得出共同适配车型。':'已保存：未找到共同适配车型。';
+        if(missing.length){
+          const note=document.createElement('p');
+          note.textContent='缺少适配资料，未参与计算：'+missing.join('、')+'。';
+          output.append(note);
+        }
+        if(!result.rows.length)return;
+        const table=document.createElement('table');
+        const header=table.createTHead().insertRow();
+        for(const label of ['车型','年款']){
+          const cell=document.createElement('th');
+          cell.scope='col';
+          cell.textContent=label;
+          header.append(cell);
+        }
+        const body=table.createTBody();
+        for(const row of result.rows){
+          const item=body.insertRow();
+          item.insertCell().textContent=row.label;
+          item.insertCell().textContent=row.to===null?row.from+'–开放':row.from===row.to?row.from:row.from+'–'+row.to;
+        }
+        output.append(table);
+      }
+      async function load(generate){
+        calculate.disabled=true;
+        status.textContent=generate?'AI 正在计算共同适配…':'正在读取已保存结果…';
+        try{
+          const data=await (generate?calculateCommonFitment(record.sku):request('sku/common-fitment',{sku:record.sku}));
+          if(current!==token||!content.isConnected)return;
+          if(!generate&&data.stale){await load(true);return;}
+          show(data.result,data.stale);
+        }catch(error){if(current===token)status.textContent=error.message;}
+        finally{calculate.disabled=false;}
+      }
+      calculate.onclick=()=>load(true);
+      load(false);
     });
     const oes=[...new Set([...parts.map(part=>part.oe),...(record.backendOe||[])])];
     if(oes.length)option('单个 OE 适配',()=>{
@@ -450,8 +497,15 @@
     const layout=document.createElement('div');
     layout.className='sku-directory-layout';
     layout.append(navigation,content);
-    root.replaceChildren(heading,details,layout);
+    root.replaceChildren(summary,layout);
     first.click();
+  }
+  function skuDirectoryPhoto(item){
+    const image=document.createElement('img');
+    image.src='/api/automotive/sku/image?'+new URLSearchParams({sku:item.sku,t:item.updatedAt??''});
+    image.alt='';
+    image.loading='lazy';
+    return image;
   }
   const directoryTab=document.getElementById('sku-directory-tab');
   const editorTab=document.getElementById('sku-editor-tab');
@@ -488,8 +542,11 @@
         button.setAttribute('aria-pressed','false');
         const code=document.createElement('strong');
         code.textContent=item.sku;
-        button.append(code);
-        if(item.name){const name=document.createElement('small');name.textContent=item.name;button.append(name);}
+        const label=document.createElement('span');
+        label.append(code);
+        if(item.name){const name=document.createElement('small');name.textContent=item.name;label.append(name);}
+        button.append(label);
+        if(item.hasImage)button.append(skuDirectoryPhoto(item));
         button.onclick=()=>loadDirectorySku(item.sku);
         directoryList.append(button);
       }
@@ -670,6 +727,15 @@
     });
     skuPhoto.restore(record.sku,record.hasImage);
     showDirectory(record);
+    try{
+      const {stale}=await request('sku/common-fitment',{sku:record.sku});
+      if(stale){
+        await calculateCommonFitment(record.sku);
+        return '已保存 SKU '+record.sku+'，共同适配已更新。';
+      }
+    }catch(error){
+      return '已保存 SKU '+record.sku+'。共同适配未更新：'+error.message;
+    }
     return '已保存 SKU '+record.sku;
   });
   const skuPhoto = imageInput('sku',sku.form);

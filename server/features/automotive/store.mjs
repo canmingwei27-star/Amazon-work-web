@@ -156,12 +156,42 @@ export class AutomotiveStore {
       for(const record of records){
         if(!record||record.deleted||typeof record.sku!=='string')continue;
         const {sku,name='',updatedAt=''}=record;
-        if(lookup(sku).includes(term)||lookup(name).includes(term))matches.push({sku,name,updatedAt});
+        if(lookup(sku).includes(term)||lookup(name).includes(term))matches.push({sku,name,updatedAt,hasImage:Boolean(record.image||record.imageKey)});
       }
     }
     matches.sort((a,b)=>Number(lookup(b.sku)===term)-Number(lookup(a.sku)===term)||
       b.updatedAt.localeCompare(a.updatedAt)||a.sku.localeCompare(b.sku));
     const size=30;
     return {items:matches.slice((page-1)*size,page*size),total:matches.length,page,size};
+  }
+  async commonFitmentSource(value) {
+    const sku=field(value,'SKU',80,true);
+    const record=await this.store.readJson(key('sku',sku));
+    if(!record)throw new Error('未找到该 SKU');
+    const parts=new Map(record.oeList.map(oe=>[lookup(oe),{oe,backendOnly:false}]));
+    for(const oe of record.backendOe??[]){
+      if(!parts.has(lookup(oe)))parts.set(lookup(oe),{oe,backendOnly:true});
+    }
+    const entries=await Promise.all([...parts.values()].map(async ({oe,backendOnly})=>{
+      const part=await this.store.readJson(key('oe',lookup(oe)));
+      return {oe,backendOnly,name:part?.name||'',fitment:part?.fitment||''};
+    }));
+    const skuFitment=record.fitment?.trim()||'';
+    const signature=createHash('sha256').update(JSON.stringify({entries,skuFitment})).digest('base64url');
+    return {sku,entries,skuFitment,signature};
+  }
+  async getAiCommonFitment(source) {
+    const saved=await this.store.readJson(key('sku-common',source.sku));
+    const stale=Boolean(saved&&saved.signature!==source.signature);
+    return {result:stale?null:(saved??null),stale};
+  }
+  async saveAiCommonFitment(source,rows,missing) {
+    return this.mutate(async()=>{
+      const latest=await this.commonFitmentSource(source.sku);
+      if(latest.signature!==source.signature)throw new Error('OE 资料已变化，请重新计算。');
+      const result={signature:source.signature,rows,missing,updatedAt:new Date().toISOString()};
+      await this.store.writeJson(key('sku-common',source.sku),result);
+      return result;
+    });
   }
 }
