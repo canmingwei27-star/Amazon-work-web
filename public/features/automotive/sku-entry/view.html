@@ -30,16 +30,20 @@
 </div>
 </div>
 <div id="automotive-sku-directory" hidden>
+<div class="sku-directory-browser">
+<div class="sku-directory-index">
 <form id="sku-directory-search">
 <label>搜索套装<input name="q" type="search" maxlength="80" placeholder="SKU 或套装名称"></label>
 <button type="submit">搜索</button>
-<label>选择已保存的 SKU<select id="sku-directory-select" disabled></select></label>
 </form>
+<p id="sku-directory-status" role="status"></p>
+<div id="sku-directory-list" role="group" aria-label="已保存的 SKU"></div>
 <div id="sku-directory-pages" class="automotive-actions" hidden>
 <button id="sku-directory-prev" type="button">上一页</button><button id="sku-directory-next" type="button">下一页</button>
 </div>
-<p id="sku-directory-status" role="status"></p>
+</div>
 <div id="sku-directory-detail" aria-live="polite"></div>
+</div>
 </div>
 <template id="sku-oe-template">
 <form class="sku-oe-card">
@@ -50,10 +54,10 @@
 <strong>适配图片</strong><small>点击后按 Ctrl+V 粘贴图片。</small>
 <img alt="OE 图片" hidden><button type="button" data-clear-photo hidden>移除图片</button>
 </div>
-<div class="automotive-wide sku-fitment-field"><span>车型适配资料</span><button type="button" data-process>整理适配资料</button><textarea name="fitment" aria-label="车型适配资料" maxlength="12000" placeholder="粘贴车型适配资料"></textarea></div>
+<label class="automotive-wide">车型适配资料<textarea name="fitment" maxlength="12000" placeholder="粘贴车型适配资料"></textarea></label>
 <div class="automotive-wide"><label class="form-toggle"><input type="checkbox" name="useInstructions">填写整理指令</label><label data-expand="useInstructions" hidden>整理指令<textarea name="instructions" maxlength="4000"></textarea></label></div>
 <div class="automotive-wide"><label class="form-toggle"><input type="checkbox" name="showNotes">填写备注</label><label data-expand="showNotes" hidden>备注<textarea name="notes" maxlength="2000"></textarea></label></div>
-<div class="automotive-wide automotive-actions"><button type="submit" class="primary">保存 OE</button></div>
+<div class="automotive-wide automotive-actions"><button type="button" data-process>整理适配资料</button><button type="submit" class="primary">保存 OE</button></div>
 <p class="automotive-wide" role="status"></p>
 </form>
 </template>

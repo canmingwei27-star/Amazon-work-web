@@ -341,7 +341,7 @@
       oeDetail.append(article);
   }
   const directoryForm=document.getElementById('sku-directory-search');
-  const directorySelect=document.getElementById('sku-directory-select');
+  const directoryList=document.getElementById('sku-directory-list');
   const directoryStatus=document.getElementById('sku-directory-status');
   const directoryDetail=document.getElementById('sku-directory-detail');
   const directoryPages=document.getElementById('sku-directory-pages');
@@ -350,12 +350,14 @@
   let directorySku='', directoryPage=1, directoryQuery='', directoryRevision=0;
   function showDirectory(record){
     directorySku=record.sku;
+    for(const button of directoryList.children)button.setAttribute('aria-pressed',String(button.dataset.sku===record.sku));
     const root=directoryDetail;
     const parts=record.parts || record.oeList.map(oe=>({oe,quantity:1}));
     const heading=document.createElement('h3');
-    heading.textContent=record.sku+' 适配车型目录';
+    heading.textContent=record.sku;
     const details=document.createElement('p');
-    details.textContent='套装明细：'+parts.length+' 种 / '+parts.reduce((n,item)=>n+item.quantity,0)+' 件';
+    details.className='sku-directory-meta';
+    details.textContent=[record.name,parts.length+' 种 / '+parts.reduce((n,item)=>n+item.quantity,0)+' 件'].filter(Boolean).join(' · ');
     const list=document.createElement('table');
     const header=list.createTHead().insertRow();
     for(const label of ['OE 号','配件名称','数量']){
@@ -372,6 +374,7 @@
       link.onclick=()=>{
         const form=document.getElementById('automotive-oe-search');
         form.elements.q.value=part.oe;
+        form.requestSubmit();
         oeQueryOpen=true;
         if(location.hash==='#automotive/oe-entry')showOETab(true);
       };
@@ -381,19 +384,25 @@
     }
     const backend=document.createElement('p');
     backend.textContent=record.backendOe?.length?'后台专用 OE：'+record.backendOe.join('、'):'';
-    const commonTitle=document.createElement('h4');
-    commonTitle.textContent='套装共同适配车型';
-    const common=document.createElement('ul');
+    const common=document.createElement('table');
+    const commonHeader=common.createTHead().insertRow();
+    for(const label of ['车型','年款']){
+      const cell=document.createElement('th');
+      cell.textContent=label;
+      commonHeader.append(cell);
+    }
+    const commonBody=common.createTBody();
     const rows=record.common?.rows || [];
     const missing=record.common?.missing || [];
     for(const row of rows){
-      const item=document.createElement('li');
-      item.textContent=row.label+'　'+(row.to===null?row.from+'–开放':row.from===row.to?row.from:row.from+'–'+row.to);
-      common.append(item);
+      const item=commonBody.insertRow();
+      item.insertCell().textContent=row.label;
+      item.insertCell().textContent=row.to===null?row.from+'–开放':row.from===row.to?row.from:row.from+'–'+row.to;
     }
     const coverage=document.createElement('p');
-    coverage.textContent='参与件号：'+parts.map(item=>item.oe).join('、')+(missing.length?'。待整理年份资料：'+missing.join('、'):rows.length?'。共 '+rows.length+' 条。':'。没有共同适配。');
+    coverage.textContent=missing.length?'待整理年份资料：'+missing.join('、'):rows.length?'共 '+rows.length+' 条共同适配记录。':'暂无共同适配记录。';
     const navigation=document.createElement('nav');
+    navigation.setAttribute('aria-label','套装查看方式');
     const content=document.createElement('div');
     content.className='sku-directory-content';
     let current=0;
@@ -409,29 +418,39 @@
       return button;
     }
     const first=option('套装明细',()=>{
-      const title=document.createElement('h3');
-      title.textContent='套装明细';
-      content.replaceChildren(title,details,list,backend);
+      content.replaceChildren(list);
+      if(backend.textContent)content.append(backend);
     });
-    for(const oe of new Set([...parts.map(part=>part.oe),...(record.backendOe||[])])){
-      option(oe+' · 适配明细',async token=>{
-        content.textContent='正在读取 OE '+oe+'…';
+    option('共同适配',()=>{
+      content.replaceChildren(coverage);
+      if(rows.length)content.append(common);
+    });
+    const oes=[...new Set([...parts.map(part=>part.oe),...(record.backendOe||[])])];
+    if(oes.length)option('单个 OE 适配',()=>{
+      const field=document.createElement('label');
+      field.textContent='选择配件';
+      const select=document.createElement('select');
+      for(const oe of oes)select.add(new Option([oe,record.partNames?.[oe]].filter(Boolean).join(' · '),oe));
+      field.append(select);
+      const result=document.createElement('div');
+      result.className='sku-directory-fitment';
+      content.replaceChildren(field,result);
+      const load=async()=>{
+        const token=++current,oe=select.value;
+        result.textContent='正在读取 OE '+oe+'…';
         try{
           const {item}=await request('oe',{oe});
           if(token!==current)return;
-          const title=document.createElement('h3');
-          title.textContent=oe+(item?' · '+item.name:'');
-          const notes=document.createElement('p');
-          notes.textContent=item?.fitment||'暂无适配资料';
-          content.replaceChildren(title,notes);
-        }catch(error){if(token===current)content.textContent=error.message;}
-      });
-    }
-    option('套装共同适配车型',()=>content.replaceChildren(commonTitle,coverage,common));
+          result.replaceChildren(item?.fitment?fitmentMarkdown(item.fitment):'暂无适配资料。');
+        }catch(error){if(token===current)result.textContent=error.message;}
+      };
+      select.onchange=load;
+      load();
+    });
     const layout=document.createElement('div');
     layout.className='sku-directory-layout';
     layout.append(navigation,content);
-    root.replaceChildren(heading,layout);
+    root.replaceChildren(heading,details,layout);
     first.click();
   }
   const directoryTab=document.getElementById('sku-directory-tab');
@@ -444,7 +463,7 @@
   }
   async function loadDirectorySku(sku,revision=++directoryRevision){
     if(!sku)return;
-    directoryDetail.replaceChildren();
+    directoryDetail.textContent='正在读取套装详情…';
     try{
       const record=await request('sku',{sku});
       if(revision===directoryRevision)showDirectory(record);
@@ -455,23 +474,33 @@
   async function loadDirectoryPage(page){
     const revision=++directoryRevision;
     directoryStatus.textContent='正在读取套装目录…';
-    directorySelect.disabled=true;
+    directoryList.replaceChildren();
     directoryPrev.disabled=true;
     directoryNext.disabled=true;
     try{
       const {items,total,size}=await request('sku',{q:directoryQuery,page});
       if(revision!==directoryRevision)return;
       directoryPage=page;
-      directorySelect.replaceChildren(...items.map(item=>new Option(item.name?item.sku+' · '+item.name:item.sku,item.sku)));
-      directorySelect.disabled=!items.length;
+      for(const item of items){
+        const button=document.createElement('button');
+        button.type='button';
+        button.dataset.sku=item.sku;
+        button.setAttribute('aria-pressed','false');
+        const code=document.createElement('strong');
+        code.textContent=item.sku;
+        button.append(code);
+        if(item.name){const name=document.createElement('small');name.textContent=item.name;button.append(name);}
+        button.onclick=()=>loadDirectorySku(item.sku);
+        directoryList.append(button);
+      }
       directoryPages.hidden=total<=size;
       directoryPrev.disabled=page<=1;
       directoryNext.disabled=page*size>=total;
       directoryStatus.textContent=total?'共 '+total+' 条 SKU · 第 '+page+' / '+Math.ceil(total/size)+' 页':
         directoryQuery?'没有匹配的 SKU。':'暂无已保存的 SKU。';
       if(items.length){
-        directorySelect.value=items.some(item=>item.sku===directorySku)?directorySku:items[0].sku;
-        await loadDirectorySku(directorySelect.value,revision);
+        const selected=items.some(item=>item.sku===directorySku)?directorySku:items[0].sku;
+        await loadDirectorySku(selected,revision);
       }else directoryDetail.replaceChildren();
     }catch(error){
       if(revision===directoryRevision){directoryDetail.replaceChildren();directoryStatus.textContent=error.message;}
@@ -487,7 +516,6 @@
     directoryQuery=directoryForm.elements.q.value.trim();
     loadDirectoryPage(1);
   };
-  directorySelect.onchange=()=>loadDirectorySku(directorySelect.value);
   directoryPrev.onclick=()=>loadDirectoryPage(directoryPage-1);
   directoryNext.onclick=()=>loadDirectoryPage(directoryPage+1);
   editorTab.onclick=()=>showSkuTab(false);
