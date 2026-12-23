@@ -20,12 +20,18 @@
   media.addEventListener('change',()=>{if(displayed?.settings.mode==='system')apply(displayed.settings,displayed.localImage);});
   function settingsFromForm(){return {...saved,...Object.fromEntries(fields.map(field=>[field,form.elements[field].value]))};}
   function refreshControls(settings){
+    panel.dataset.wallpaperKind=settings.kind;
     document.getElementById('theme-fit-control').hidden=settings.kind!=='static';
-    document.getElementById('theme-presets').hidden=settings.kind!=='static';
+    document.getElementById('theme-presets').hidden=settings.kind==='solid';
     document.getElementById('theme-file-hint').hidden=settings.kind!=='static';
+    document.getElementById('theme-dynamic-hint').hidden=settings.kind!=='animated';
+    document.getElementById('theme-upload').hidden=settings.kind!=='static';
     document.getElementById('theme-color-control').hidden=settings.kind!=='solid';
+    for(const button of form.querySelectorAll('[data-color]')){
+      button.setAttribute('aria-pressed',String(button.dataset.color===settings.color));
+    }
     const image=upload||wallpaper(settings);
-    document.getElementById('theme-custom-option').hidden=!image;
+    document.getElementById('theme-custom-option').hidden=!image||settings.kind!=='static';
     document.getElementById('theme-custom-thumb').style.backgroundImage=image?'url("'+image+'")':'';
   }
   function reset(){
@@ -37,11 +43,15 @@
   }
   function preview(){
     if(!saved||saving)return;
+    if(form.elements.kind.value==='animated'&&form.elements.preset.value==='custom')form.elements.preset.value='mountain';
     const settings=settingsFromForm();
     refreshControls(settings);apply(settings,upload);cancel.disabled=false;
   }
   form.onchange=preview;
   form.elements.color.oninput=preview;
+  for(const button of form.querySelectorAll('[data-color]')){
+    button.onclick=()=>{form.elements.color.value=button.dataset.color;preview();};
+  }
   cancel.onclick=()=>{reset();status.textContent='已恢复已保存的主题';};
   document.getElementById('theme-upload').onclick=()=>file.click();
   file.onchange=()=>{

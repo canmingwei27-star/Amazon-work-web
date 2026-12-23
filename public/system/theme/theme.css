@@ -2,14 +2,16 @@ html[data-wallpaper]{--site-wall-image:url("/ui/assets/mountain-road.jpg");--sit
 html[data-wallpaper-preset=midnight],.theme-wall-midnight{--site-wall-image:linear-gradient(135deg,#0b101f,#27345e 62%,#57547a)}
 html[data-wallpaper-preset=ocean],.theme-wall-ocean{--site-wall-image:linear-gradient(135deg,#09263c,#19668a 58%,#42989d)}
 html[data-wallpaper-preset=dawn],.theme-wall-dawn{--site-wall-image:linear-gradient(148deg,#312348,#914f66 54%,#e1aa82)}
-html[data-wallpaper-preset=custom],#theme-custom-thumb{--site-wall-image:var(--site-custom-image,none)}
+html[data-wallpaper-preset=custom],#theme-custom-thumb{--site-wall-image:var(--site-custom-image,url("/ui/assets/mountain-road.jpg"));--wall-day:linear-gradient(#d4e7ff23,#d4e7ff23),var(--site-wall-image);--wall-night:linear-gradient(#04112f80,#04112f80),var(--site-wall-image)}
 html[data-wallpaper=solid]{background:var(--site-wall-color,#142634)!important}
-html[data-wallpaper=animated]{background:linear-gradient(125deg,#0b193d,#255780,#42315f,#154956) 0 30% / 260% 260% fixed!important;animation:site-wall-motion 18s ease infinite}
-@keyframes site-wall-motion{0%,100%{background-position:0 30%}50%{background-position:100% 70%}}
-@media(prefers-reduced-motion:reduce){html[data-wallpaper=animated]{animation:none}}
+html[data-wallpaper-preset=mountain],.theme-wall-mountain{--wall-day:linear-gradient(#a2d5ff29,#d2ecff10),url("/ui/assets/mountain-road.jpg");--wall-night:linear-gradient(#040e2f98,#071a3466),url("/ui/assets/mountain-road.jpg")}
+html[data-wallpaper-preset=midnight],.theme-wall-midnight{--wall-day:radial-gradient(ellipse at 26% 18%,#e2ebf2,#91a6ce 45%,#535c9e);--wall-night:radial-gradient(ellipse at 26% 18%,#3b4e88,#202857 45%,#10152e)}
+html[data-wallpaper-preset=ocean],.theme-wall-ocean{--wall-day:radial-gradient(ellipse at 66% 30%,#b7ecf6,#528faa 61%,#305474);--wall-night:radial-gradient(ellipse at 66% 30%,#276887,#122d54 61%,#08172e)}
+html[data-wallpaper-preset=dawn],.theme-wall-dawn{--wall-day:radial-gradient(ellipse at 70% 20%,#f6dbb9,#dd9aab 58%,#ac83b5);--wall-night:radial-gradient(ellipse at 70% 20%,#684980,#332649 58%,#181a33)}
+html[data-wallpaper=animated]{--site-adaptive-wall:var(--wall-night);background:var(--site-adaptive-wall)!important;background-position:center!important;background-size:cover!important;background-repeat:no-repeat!important;background-attachment:fixed!important}
 html[data-wallpaper] body,html[data-wallpaper] body.launcher-mode{background:transparent!important}
 html[data-site-theme=light]{color-scheme:light;--site-wall-shade:linear-gradient(#e9edf5c9,#e9edf5c9);--d-ink:#192635;--d-ink-2:#304356;--d-muted:#526479;--d-label:#374b5f;--d-border:#1a334c26;--d-border-2:#1a334c42;--d-panel:#f5f7fbe8}
-html[data-site-theme=light][data-wallpaper=animated]{background:linear-gradient(125deg,#e0e8fd,#c4e4eb,#f3dff2,#dae9fb) 0 30% / 260% 260% fixed!important}
+html[data-site-theme=light][data-wallpaper=animated]{--site-adaptive-wall:var(--wall-day)}
 html[data-site-theme=light] body,html[data-site-theme=light] body:not(.launcher-mode){color-scheme:light;color:var(--d-ink)}
 html[data-site-theme=light] :is(main>header h1,aside h2,.launcher-mode main>header h1,main>div>h2,main>div>div>h2){color:var(--d-ink);text-shadow:none}
 html[data-site-theme=light] :is(label,small,.muted){color:var(--d-label);text-shadow:none}
@@ -38,6 +40,24 @@ html[data-site-theme=light] .skill-picker-panel :is(legend,strong,small){color:v
 .theme-preview-light{background:linear-gradient(#677d9b40 0 16%,transparent 16%),repeating-linear-gradient(90deg,#b5c2d9 0 11%,transparent 11% 15%),#eaf1fa}
 .theme-preview-system{background:linear-gradient(#99aac549 0 16%,transparent 16%),repeating-linear-gradient(90deg,#9bacc84d 0 11%,transparent 11% 15%),linear-gradient(90deg,#eaf1fa 0 50%,#26354a 50%)}
 .theme-wallpaper-controls,.theme-actions{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:9px}
+.theme-wallpaper-top{display:grid;grid-template-columns:minmax(118px,190px) minmax(0,1fr);align-items:start;gap:12px;margin:0 0 10px}
+.theme-wallpaper-current{aspect-ratio:3/2;border:1px solid var(--d-border-2);border-radius:8px;background:var(--site-wall-image) center / cover,var(--site-wall-color)}
+html[data-wallpaper=animated] .theme-wallpaper-current{background:var(--site-adaptive-wall);background-position:center;background-size:cover}
+html[data-wallpaper=solid] .theme-wallpaper-current{background:var(--site-wall-color)}
+.theme-wallpaper-top .theme-wallpaper-controls{display:grid;margin:0}
+.theme-kind-row,.theme-color-options{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.theme-kind-row label{display:inline-flex;flex-direction:row;align-items:center;gap:4px}
+.theme-color-options button[data-color],.theme-custom-color{width:31px;height:31px;padding:0;border-radius:50%;border:1px solid var(--d-border-2)}
+#site-theme-form .theme-color-options button[data-color]{background:var(--swatch)}
+.theme-color-options button[aria-pressed=true]{outline:2px solid #8874dd;outline-offset:2px}
+.theme-custom-color{position:relative;display:grid;place-items:center;cursor:pointer;font-size:17px;overflow:hidden}
+.theme-custom-color input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+#theme-panel[data-wallpaper-kind=animated] .theme-wallpaper-thumb{position:relative;overflow:hidden}
+#theme-panel[data-wallpaper-kind=animated] .theme-wallpaper-thumb::before,#theme-panel[data-wallpaper-kind=animated] .theme-wallpaper-thumb::after{content:"";position:absolute;inset:0;background-position:center;background-size:cover}
+#theme-panel[data-wallpaper-kind=animated] .theme-wallpaper-thumb::before{background-image:var(--wall-day);clip-path:inset(0 50% 0 0)}
+#theme-panel[data-wallpaper-kind=animated] .theme-wallpaper-thumb::after{background-image:var(--wall-night);clip-path:inset(0 0 0 50%)}
+#theme-dynamic-hint{margin:0 0 8px}
+@media(max-width:550px){.theme-wallpaper-top{grid-template-columns:1fr}.theme-wallpaper-current{max-width:205px}}
 .theme-wallpaper-thumb{background:var(--site-wall-image) center / cover}
 .theme-wall-mountain{--site-wall-image:url("/ui/assets/mountain-road.jpg")}
 #theme-upload{min-height:70px}#theme-status{min-height:1.2em;margin:0}
