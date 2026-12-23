@@ -1,6 +1,7 @@
-export const APP_VERSION='1.9.7';
+export const APP_VERSION='1.9.8';
 
 export const RELEASES=Object.freeze({
+ '1.9.8':'全站主题统一、壁纸取色与工作台留空',
  '1.9.7':'亮暗自适应壁纸与纯色色卡',
  '1.9.6':'账号主题、壁纸、密码修改与初始管理员保护',
  '1.9.5':'SKU 与 OE 工作区合并及共同适配提示语',

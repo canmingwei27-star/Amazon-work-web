@@ -83,7 +83,7 @@ docker exec mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "SHOW TABLES F
 
 网页 `http://<设备IP>:3080`：
 1. `admin` + `.env` 里的 `DASHBOARD_PASSWORD` 登录。
-2. 侧栏：工作台 / 账号管理 / 系统更新；首页 4 张「尚未开放」卡片。
+2. 左侧导航进入各模块。工作台首页留空。
 3. 系统更新：版本号正确、状态「检查完成 / 当前已是最新镜像」。
 4. 账号管理：新建一个账号 → 表格出现 → 确认已入库：
    ```sh

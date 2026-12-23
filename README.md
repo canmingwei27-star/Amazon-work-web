@@ -36,7 +36,7 @@ curl -fsSL https://raw.githubusercontent.com/canmingwei27-star/Amazon-work-web/m
 
 | 页面 | 功能 |
 |---|---|
-| 工作台（默认首页） | 工具卡片入口（评论分析、产品生图、图片策划、变体规划，均标记「尚未开放」）；卡片搜索框；右上角显示当前账号与退出登录 |
+| 工作台（默认首页） | 留空的首页，功能从左侧导航进入 |
 | 账号管理（仅管理员） | 新增账号（用户名、初始密码、角色：运营成员 / 管理员）、停用 / 启用、删除；被停用账号立即退出；当前登录账号不可停用或删除自己。页面下方含「AI 接入」：选择服务商（DeepSeek 默认：`https://api.deepseek.com`，模型可选 `deepseek-flash`（V4.1 Flash，默认）/ `deepseek-v4-pro`（V4 Pro，更强）；OpenAI：`https://api.openai.com/v1` + `gpt-4o-mini`；或自定义 OpenAI 兼容地址）并填写接口密钥（AES-256-GCM 加密保存、只回显掩码、可清除）及「对话测试」验证接口连通 |
 | 系统更新（仅管理员） | 网站版本、更新状态、圆环进度与安装阶段说明、检查更新 / 下载更新 / 立即安装 / 重试、自动安装开关（每 5 分钟检查）、当前镜像版本与特性、最近备份、首次连接更新助手命令 |
 
@@ -44,7 +44,7 @@ curl -fsSL https://raw.githubusercontent.com/canmingwei27-star/Amazon-work-web/m
 
 ## Listing 生成
 
-从工作台快捷卡片或左侧「listing」进入同一二级菜单，选择「附件生成」「填写信息生成」或「listing库」。附件支持 DOCX、XLSX、CSV、TSV 和 TXT，从内容提取单个 SKU、目标站点和语言。附件页设置用于选择 Listing skill。变体短名由 AI 根据产品规格生成。确认预览稿后按 SKU 保存，也可下载双语 Listing 和独立九图策划。listing库按 SKU、变体名称及标题搜索。稿件沿用 MySQL 设置和本地 JSON 回退。
+从左侧「listing」进入二级菜单，选择「附件生成」「填写信息生成」或「listing库」。附件支持 DOCX、XLSX、CSV、TSV 和 TXT，从内容提取单个 SKU、目标站点和语言。附件页设置用于选择 Listing skill。变体短名由 AI 根据产品规格生成。确认预览稿后按 SKU 保存，也可下载双语 Listing 和独立九图策划。listing库按 SKU、变体名称及标题搜索。稿件沿用 MySQL 设置和本地 JSON 回退。
 
 左侧「skll」显示技能名称、用途、来源及状态。管理员可导入 SKILL.md、同步公开 GitHub 仓库的指定分支或删除工作台里的技能。同步以远端提交为版本依据，导入的 SKILL.md 文本用于生成规则。
 

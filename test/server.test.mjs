@@ -95,13 +95,16 @@ test('HTTP：登录、账号权限、退出与代理下 CSRF',async()=>{
  assert.equal((await saveBrand('',headers)).status,200);
  assert.deepEqual(await (await fetch(listingPreferences,{headers:memberHeaders})).json(),{brand:'Member Brand'});
  const theme=base+'/api/theme';
- const themeInput={mode:'light',kind:'static',fit:'contain',preset:'custom',color:'#203040',upload:'data:image/png;base64,iVBORw0KGgo='};
+ const themeInput={mode:'light',kind:'animated',fit:'contain',preset:'custom',color:'#203040',transparency:19,accent:'#ab51cf',upload:'data:image/png;base64,iVBORw0KGgo='};
  assert.equal((await fetch(theme)).status,401);
  const savedTheme=await fetch(theme,{method:'POST',headers:memberHeaders,body:JSON.stringify(themeInput)});
  assert.equal(savedTheme.status,200);
  const {settings}=await savedTheme.json();
  const wallpaper=theme+'/wallpaper?v='+settings.asset.id;
  assert.equal((await (await fetch(theme,{headers:memberHeaders})).json()).settings.mode,'light');
+ assert.equal((await (await fetch(theme,{headers:memberHeaders})).json()).settings.transparency,19);
+ assert.equal(settings.kind,'animated');
+ assert.equal(settings.accent,'#ab51cf');
  assert.equal((await (await fetch(theme,{headers})).json()).settings.mode,'dark');
  assert.equal((await fetch(wallpaper,{headers})).status,404);
  assert.deepEqual(Buffer.from(await (await fetch(wallpaper,{headers:memberHeaders})).arrayBuffer()),Buffer.from('iVBORw0KGgo=','base64'));

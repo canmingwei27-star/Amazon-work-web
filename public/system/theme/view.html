@@ -6,12 +6,21 @@
 <label><span class="theme-mode-preview theme-preview-light" aria-hidden="true"></span><span><input type="radio" name="mode" value="light"> 亮模式</span></label>
 <label><span class="theme-mode-preview theme-preview-dark" aria-hidden="true"></span><span><input type="radio" name="mode" value="dark" checked> 暗模式</span></label>
 </div></fieldset>
+<fieldset><legend>强调色</legend><div class="theme-accent-options">
+<label><input type="radio" name="accentMode" value="auto" checked> 从壁纸取色</label>
+<label><input type="radio" name="accentMode" value="custom"> 自定义</label>
+<label id="theme-accent-custom" hidden>颜色<input name="accent" type="color" value="#5850a8"></label>
+<span class="theme-accent-preview">选中预览</span>
+</div></fieldset>
 <fieldset><legend>壁纸</legend>
 <div class="theme-wallpaper-top">
 <div class="theme-wallpaper-current" aria-label="当前壁纸预览"></div>
 <div class="theme-wallpaper-controls">
 <div class="theme-kind-row" role="group" aria-label="壁纸类型"><strong>类型</strong><label><input type="radio" name="kind" value="static" checked> 静态</label><label><input type="radio" name="kind" value="animated"> 动态</label><label><input type="radio" name="kind" value="solid"> 纯色</label></div>
+<div class="theme-wallpaper-adjustments">
 <label id="theme-fit-control">排列<select name="fit"><option value="cover">填充屏幕</option><option value="stretch">拉伸以充满屏幕</option><option value="contain">自适应屏幕</option></select></label>
+<label class="theme-transparency" for="theme-transparency"><span>面板透明度 <output id="theme-transparency-value" for="theme-transparency">33%</output></span><input id="theme-transparency" name="transparency" type="range" min="0" max="45" step="1" value="33"></label>
+</div>
 <div id="theme-color-control" hidden>
 <div class="theme-color-options" role="group" aria-label="背景颜色">
 <strong>背景色</strong>
@@ -25,7 +34,7 @@
 </div>
 </div>
 </div>
-<p id="theme-dynamic-hint" hidden><small>动态壁纸随亮、暗模式自动切换。每张预览左半为亮色，右半为暗色。</small></p>
+<p id="theme-dynamic-hint" hidden><small>动态壁纸随亮、暗模式自动切换。每张预览左半为亮色，右半为暗色。自定义图片自动生成两种效果。</small></p>
 <div id="theme-presets" class="theme-wallpaper-presets">
 <label><span class="theme-wallpaper-thumb theme-wall-mountain"></span><span><input type="radio" name="preset" value="mountain" checked> 山路</span></label>
 <label><span class="theme-wallpaper-thumb theme-wall-midnight"></span><span><input type="radio" name="preset" value="midnight"> 午夜</span></label>

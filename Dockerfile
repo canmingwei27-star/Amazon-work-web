@@ -9,7 +9,7 @@ COPY --chown=node:node updater ./updater
 RUN mkdir /app/data /updates /backups
 RUN chown node:root /updates && chmod 0770 /updates && chmod 0700 /backups
 RUN chown node:node /app/data
-LABEL org.opencontainers.image.version="1.9.7" io.amazon-work.data-schema="1" io.amazon-work.release-notes="亮暗自适应壁纸与纯色色卡"
+LABEL org.opencontainers.image.version="1.9.8" io.amazon-work.data-schema="1" io.amazon-work.release-notes="全站主题统一、壁纸取色与工作台留空"
 USER node
 LABEL org.opencontainers.image.source="https://github.com/canmingwei27-star/Amazon-work-web"
 ENV NODE_ENV=production PORT=3000

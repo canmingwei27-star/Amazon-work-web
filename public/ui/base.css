@@ -303,11 +303,6 @@ body:not(.launcher-mode){color-scheme:dark}
 .launcher-tile svg{width:32px;height:32px;color:#9db7ff}
 .launcher-tile:disabled{opacity:.48;cursor:not-allowed}
 .launcher-tile small{font-size:11px;color:var(--d-muted);font-weight:400}
-.launcher-controls{display:flex;justify-content:flex-end;align-items:center;gap:12px;margin-bottom:14px}
-.launcher-search{background:#ffffff0e;border:1px solid var(--d-border-2);color:var(--d-ink)}
-.launcher-search:hover{background:#ffffff1c;color:#fff}
-#launcher-searchbox input{min-width:240px}
-#launcher-empty{color:var(--d-muted);text-align:center;padding:24px 0}
 @media(max-width:700px){.launcher-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.launcher-grid .launcher-tile{min-height:104px;font-size:14px;border-radius:16px}}
 
 
@@ -398,3 +393,80 @@ body{background:transparent!important}
 body.launcher-mode{background:transparent!important}
 body.launcher-mode::before{content:none!important}
 body::before{content:none!important}
+
+/* Shared site appearance. Account settings apply these tokens on the root. */
+html[data-wallpaper]{--site-wall-image:url("/ui/assets/mountain-road.jpg");--site-wall-shade:linear-gradient(#08122033,#08122033);background:var(--site-wall-shade),var(--site-wall-image) center / var(--site-wall-size,cover) no-repeat fixed,var(--site-wall-color,#142634)!important}
+html[data-wallpaper-preset=midnight],.theme-wall-midnight{--site-wall-image:linear-gradient(135deg,#0b101f,#27345e 62%,#57547a)}
+html[data-wallpaper-preset=ocean],.theme-wall-ocean{--site-wall-image:linear-gradient(135deg,#09263c,#19668a 58%,#42989d)}
+html[data-wallpaper-preset=dawn],.theme-wall-dawn{--site-wall-image:linear-gradient(148deg,#312348,#914f66 54%,#e1aa82)}
+html[data-wallpaper-preset=custom],#theme-custom-thumb{--site-wall-image:var(--site-custom-image,url("/ui/assets/mountain-road.jpg"));--wall-day:linear-gradient(#d4e7ff23,#d4e7ff23),var(--site-wall-image);--wall-night:linear-gradient(#04112f80,#04112f80),var(--site-wall-image)}
+html[data-wallpaper=solid]{background:var(--site-wall-color,#142634)!important}
+html[data-wallpaper-preset=mountain],.theme-wall-mountain{--wall-day:linear-gradient(#a2d5ff29,#d2ecff10),url("/ui/assets/mountain-road.jpg");--wall-night:linear-gradient(#040e2f98,#071a3466),url("/ui/assets/mountain-road.jpg")}
+html[data-wallpaper-preset=midnight],.theme-wall-midnight{--wall-day:radial-gradient(ellipse at 26% 18%,#e2ebf2,#91a6ce 45%,#535c9e);--wall-night:radial-gradient(ellipse at 26% 18%,#3b4e88,#202857 45%,#10152e)}
+html[data-wallpaper-preset=ocean],.theme-wall-ocean{--wall-day:radial-gradient(ellipse at 66% 30%,#b7ecf6,#528faa 61%,#305474);--wall-night:radial-gradient(ellipse at 66% 30%,#276887,#122d54 61%,#08172e)}
+html[data-wallpaper-preset=dawn],.theme-wall-dawn{--wall-day:radial-gradient(ellipse at 70% 20%,#f6dbb9,#dd9aab 58%,#ac83b5);--wall-night:radial-gradient(ellipse at 70% 20%,#684980,#332649 58%,#181a33)}
+html[data-wallpaper=animated]{--site-adaptive-wall:var(--wall-night);background:var(--site-adaptive-wall)!important;background-position:center!important;background-size:cover!important;background-repeat:no-repeat!important;background-attachment:fixed!important}
+html[data-wallpaper] body,html[data-wallpaper] body.launcher-mode{background:transparent!important}
+html[data-site-theme]{--d-panel:rgb(38 49 57 / var(--site-panel-alpha,.67))}
+html[data-site-theme] :is(section,.sf-card,.card,.form-panel,.oe-query-list,#automotive-oe-results,.sku-directory-index,#sku-directory-detail,.sku-oe-card,.listing-doc){background:var(--d-panel)}
+html[data-site-theme=light]{color-scheme:light;--site-wall-shade:linear-gradient(transparent,transparent);--d-ink:#152336;--d-ink-2:#25384d;--d-muted:#3b4d63;--d-label:#293b50;--d-border:#1a334c32;--d-border-2:#1a334c55;--d-panel:rgb(245 248 252 / var(--site-panel-alpha,.67))}
+html[data-site-theme=light][data-wallpaper=animated]{--site-adaptive-wall:var(--wall-day)}
+html[data-site-theme=light] body,html[data-site-theme=light] body:not(.launcher-mode){color-scheme:light;color:var(--d-ink)}
+html[data-site-theme=light] :is(label,small,.muted){color:var(--d-label);text-shadow:none}
+html[data-site-theme=light] :is(section,.sf-card,.card,.form-panel,.oe-query-list,#automotive-oe-results,.sku-directory-index,#sku-directory-detail,.sku-oe-card,.listing-doc){color:var(--d-ink);border-color:var(--d-border)}
+html[data-site-theme=light] :is(section,.card,.form-panel,.listing-doc) :is(h1,h2,h3,h4,h5,h6,p,li,td){color:var(--d-ink);text-shadow:none}
+html[data-site-theme=light] :is(section,.card,.form-panel,.listing-doc) th{color:var(--d-muted)}
+html[data-site-theme=light] :is(td,th){border-bottom-color:var(--d-border)}
+html[data-site-theme=light] :is(#skill-details,#password-dialog,.skill-picker-panel){background:#f1f5fa;color:var(--d-ink)}
+html[data-site-theme=light] #skill-details :is(h3,pre){color:var(--d-ink)}
+html[data-site-theme=light] :is(input,select,textarea){background:#fff;color:var(--d-ink);border-color:var(--d-border-2)}
+html[data-site-theme=light] :is(input,textarea)::placeholder{color:var(--d-muted)}
+html[data-site-theme=light] select option{background:#fff;color:var(--d-ink)}
+html[data-site-theme=light] :is(button:not(.primary):not(.active),summary){background:#eef1f8;color:var(--d-ink);border-color:var(--d-border-2);text-shadow:none}
+html[data-site-theme=light] :is(button[aria-pressed=true],button.active){color:white;background:#5b4ea0}
+html[data-site-theme=light] :is(section,.card,.form-panel,.listing-doc) a{color:#374790;text-shadow:none}
+html[data-site-theme=light] :is(body>aside>nav>button:not(.active),#page-header .user-actions button){background:transparent;color:#fff;border-color:transparent;text-shadow:0 1px 8px #000}
+html[data-site-theme=light] :is(body>aside>nav>button:not(.active),#page-header .user-actions button):hover{background:#ffffff28}
+@media(min-width:1001px){body>aside>nav>button{width:min(100%,124px);padding-inline:12px}}
+html[data-site-theme=light] .launcher-tile{background:#f7f8fbea;color:#263849;border-color:#8597b564;text-shadow:none}
+html[data-site-theme=light] :is(.oe-query-row small,#sku-directory-list small,.sku-directory-meta,#sku-directory-status,#automotive-oe-saved-status){color:inherit}
+html[data-site-theme=light] .listing-doc pre{background:#e9eef7;color:var(--d-ink)}
+html[data-site-theme=light] .skill-picker-panel{background:#f5f7fb;color:var(--d-ink)}
+html[data-site-theme=light] .skill-picker-panel :is(legend,strong,small){color:var(--d-ink)}
+html[data-site-theme] :is(section,.form-panel,.listing-doc) :is(h2,h3,h4){font-weight:650;line-height:1.32}
+html[data-site-theme] :is(p,li,td){line-height:1.48}
+html[data-site-theme] :is(td,.sku-directory-meta){font-variant-numeric:tabular-nums}
+html[data-site-theme=light] :is(section,.form-panel,.listing-doc) :is(.muted,small,[role=status]){color:var(--d-muted);text-shadow:none}
+html[data-site-theme=light] :is(section,.form-panel,.listing-doc) th{font-weight:650}
+html[data-site-theme=light] #listing-attachment-log p{background:#e8eef5;color:var(--d-ink)}
+html[data-site-theme=light] #listing-attachment-log p[data-kind=user]{background:#e8e2f7;color:#32265a}
+html[data-site-theme=light] #listing-attachment-log p[data-kind=error]{color:#862e36}
+html[data-site-theme=light] :is(.upd-ring .ring-icon,#update-progress-value){color:var(--d-ink)}
+html[data-site-theme=light] .upd-ring[data-state=done] .ring-icon{color:#1c6a58}
+html[data-site-theme=light] :is(.upd-ring[data-state=error] .ring-icon,#update-stop){color:#862e36}
+html[data-site-theme=light] .skill-actions .skill-remove{color:#862e36}
+html[data-site-theme]{--wall-label-ink:#fff;--wall-label-shadow:0 1px 2px #07111e,0 1px 7px #07111e}
+html[data-wall-contrast=light]{--wall-label-ink:#142235;--wall-label-shadow:0 1px 2px #f4f7ffbf,0 1px 6px #f4f7ffbf}
+html[data-site-theme] :is(body>aside>h2,#page-header h1,#current-user,#page-header .user-actions button,body>aside>nav>button:not(.active)){
+  color:var(--wall-label-ink);text-shadow:var(--wall-label-shadow)
+}
+html[data-site-theme] :is(#page-header .user-actions button,body>aside>nav>button:not(.active)){background:transparent;border-color:transparent}
+html[data-site-theme] :is(#page-header .user-actions button,body>aside>nav>button:not(.active)):hover{background:#ffffff26}
+html[data-site-theme] body>aside>nav>button.active{color:#fff;background:#5850a8d9;text-shadow:none}
+html[data-site-theme] :is(#accounts-panel,#updates-panel)>section{background:var(--d-panel);color:var(--d-ink)}
+html[data-site-theme=light] :is(#accounts-panel,#updates-panel)>section :is(h2,h3,h4,td,legend){color:var(--d-ink)}
+html[data-site-theme=light] :is(#accounts-panel,#updates-panel)>section :is(th,label,.caption,.muted){color:var(--d-muted)}
+html[data-site-theme=light] :is(#ai-form,#ai-chat-form) input{color:var(--d-ink);background:#f8faff;border-color:var(--d-border-2)}
+html[data-site-theme=light] #ai-clear{color:var(--d-ink);background:#eef1f8;border-color:var(--d-border-2)}
+html[data-site-theme=light] #ai-chat-reply{color:var(--d-ink);background:#e9eff8;border-color:var(--d-border-2)}
+html[data-site-theme=light] #updates-panel .notice{color:#654412;background:#f1d79e80;border-color:#a7793e66}
+html[data-site-theme=light] #updates-panel .ring-track{stroke:#26385240}
+html[data-site-theme] :is(body>aside>nav>button.active,main button.primary,main button[aria-pressed=true]){
+  color:var(--site-accent-ink,#fff);
+  background:var(--site-accent,#5850a8);
+  border-color:color-mix(in srgb,var(--site-accent,#5850a8) 78%,var(--site-accent-ink,#fff));
+  text-shadow:none
+}
+html[data-site-theme] :is(main button.primary,main button[aria-pressed=true]):hover:not(:disabled){
+  background:color-mix(in srgb,var(--site-accent,#5850a8) 88%,var(--site-accent-ink,#fff))
+}

@@ -4,7 +4,6 @@ const root = new URL('../../public/', import.meta.url);
 const views = {
   accounts: 'system/accounts/view.html',
   ai: 'system/ai/view.html',
-  launcher: 'ui/workbench.html',
   listing: 'features/listing/view.html',
   'listing-menu': 'features/listing/menu.html',
   'listing-settings': 'features/listing/attachment/settings.html',

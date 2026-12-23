@@ -1,7 +1,7 @@
 import {createHash} from 'node:crypto';
 import {readBody,sendJson} from '../../core/http.mjs';
 
-const defaults={mode:'dark',kind:'static',fit:'cover',preset:'mountain',color:'#142634',asset:null};
+const defaults={mode:'dark',kind:'static',fit:'cover',preset:'mountain',color:'#142634',transparency:33,accent:null,asset:null};
 const chunkSize=768*1024;
 const maxBytes=30*1024*1024;
 const chunkKey=(id,i)=>'theme-wall-'+id+'-'+i+'.json';
@@ -32,10 +32,12 @@ export function themeRoutes(store){
       const respond=settings=>sendJson(res,200,{settings});
       if(req.method==='GET')return respond(current);
       if(req.method!=='POST')return sendJson(res,405,{error:'不支持的方法'});
-      const {mode,kind,fit,preset,color,upload}=await readBody(req,42*1024*1024);
+      const {mode,kind,fit,preset,color,transparency=current.transparency,accent=current.accent,upload}=await readBody(req,42*1024*1024);
       if(!['system','light','dark'].includes(mode)||!['static','animated','solid'].includes(kind)||
         !['cover','stretch','contain'].includes(fit)||!['mountain','midnight','ocean','dawn','custom'].includes(preset)||
-        typeof color!=='string'||!/^#[\da-f]{6}$/i.test(color))throw new Error('主题选项无效');
+        typeof color!=='string'||!/^#[\da-f]{6}$/i.test(color)||
+        !Number.isInteger(transparency)||transparency<0||transparency>45||
+        (accent!==null&&(typeof accent!=='string'||!/^#[\da-f]{6}$/i.test(accent))))throw new Error('主题选项无效');
       let asset=current.asset;
       if(preset==='custom'&&upload!==undefined){
         const match=typeof upload==='string'&&/^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/]+={0,2})$/.exec(upload);
@@ -50,7 +52,7 @@ export function themeRoutes(store){
         asset={id,count,type:match[1],size:bytes.length};
       }
       if(preset==='custom'&&!asset)throw new Error('请先上传壁纸');
-      const settings={mode,kind,fit,preset,color,asset};
+      const settings={mode,kind,fit,preset,color,transparency,accent,asset};
       await store.writeJson(settingsKey,settings);
       respond(settings);
     }catch(error){sendJson(res,400,{error:error.message||'主题设置失败'});}

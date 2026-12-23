@@ -1,6 +1,6 @@
 # 基础 UI 与导航
 
-- `public/ui/shell.html` 是页面壳，`public/ui/navigation.js` 管理主导航和深链，`public/ui/workbench.html` 是工作台快捷访问页。应用从 `#<模块>/<子页>` 定位子功能；点击左侧模块回到二级菜单。
+- `public/ui/shell.html` 是页面壳，含留空的工作台面板。`public/ui/navigation.js` 管理主导航和深链。应用从 `#<模块>/<子页>` 定位子功能；点击左侧模块回到二级菜单。
 - 二级菜单复用 `public/ui/launcher.css` 的 `launcher-shell`、`launcher-grid`、`launcher-tile`。无搜索栏时使用 `launcher-shell--without-toolbar` 对齐首行。全局样式在 `base.css` 与主题样式中，模块专属样式放在对应功能目录。
 - 模块 HTML 片段由 `server/core/pages.mjs` 组装。JS/CSS 在 `public/ui/shell.html` 和 `server/core/assets.mjs` 登记；同源 CSP 生效。表格滚动与动效使用 `table-scroll.js` 和 `motion.js`。
 - 表单提交时禁用提交按钮，结束后恢复。账号权限由服务端检查。新增入口检查刷新、浏览器后退、窄屏和控制台错误。
