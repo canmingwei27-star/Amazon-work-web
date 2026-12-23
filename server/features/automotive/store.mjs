@@ -185,11 +185,11 @@ export class AutomotiveStore {
     const stale=Boolean(saved&&saved.signature!==source.signature);
     return {result:stale?null:(saved??null),stale};
   }
-  async saveAiCommonFitment(source,rows,missing) {
+  async saveAiCommonFitment(source,rows,missing,text='') {
     return this.mutate(async()=>{
       const latest=await this.commonFitmentSource(source.sku);
       if(latest.signature!==source.signature)throw new Error('OE 资料已变化，请重新计算。');
-      const result={signature:source.signature,rows,missing,updatedAt:new Date().toISOString()};
+      const result={signature:source.signature,rows,missing,text,updatedAt:new Date().toISOString()};
       await this.store.writeJson(key('sku-common',source.sku),result);
       return result;
     });

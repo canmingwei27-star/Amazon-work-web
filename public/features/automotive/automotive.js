@@ -6,6 +6,12 @@
   let oeQueryOpen=false;
   function showOETab(query) {
     oeQueryOpen=query;
+    document.getElementById('sku-editor-tab').setAttribute('aria-pressed','false');
+    document.getElementById('sku-directory-tab').setAttribute('aria-pressed','false');
+    document.getElementById('sku-editor').hidden=true;
+    document.getElementById('sku-skill-settings').hidden=true;
+    document.getElementById('automotive-sku-directory').hidden=true;
+    document.getElementById('sku-oe-workspace').hidden=false;
     oeEntryTab.setAttribute('aria-pressed',String(!query));
     oeSearchTab.setAttribute('aria-pressed',String(query));
     document.getElementById('oe-entry-panel').hidden=query;
@@ -17,9 +23,11 @@
   oeEntryTab.onclick=()=>showOETab(false);
   oeSearchTab.onclick=()=>showOETab(true);
   window.showAutomotivePage = route => {
+    const legacyOE=route==='oe-entry';
+    if(legacyOE)route='sku-entry';
     menu.hidden = pages.some(page=>page.dataset.automotivePage===route);
     for(const page of pages) page.hidden = page.dataset.automotivePage!==route;
-    if(route==='oe-entry')showOETab(oeQueryOpen);
+    if(legacyOE)showOETab(oeQueryOpen);
     else oeQueryOpen=false;
   };
   async function request(endpoint,query,body) {
@@ -400,6 +408,11 @@
     const navigation=document.createElement('div');
     navigation.className='sku-directory-views';
     navigation.setAttribute('role','group');
+    const toolbar=document.createElement('div');
+    toolbar.className='sku-directory-toolbar';
+    const viewActions=document.createElement('div');
+    viewActions.className='automotive-actions';
+    toolbar.append(navigation,viewActions);
     navigation.setAttribute('aria-label','套装查看方式');
     const content=document.createElement('div');
     content.className='sku-directory-content';
@@ -410,6 +423,7 @@
       button.textContent=label;
       button.onclick=()=>{
         for(const sibling of navigation.children)sibling.setAttribute('aria-pressed',String(sibling===button));
+        viewActions.replaceChildren();
         render(++current);
       };
       navigation.append(button);
@@ -426,7 +440,8 @@
       const status=document.createElement('p');
       status.setAttribute('role','status');
       const output=document.createElement('div');
-      content.replaceChildren(calculate,status,output);
+      viewActions.append(calculate);
+      content.replaceChildren(status,output);
       function show(result,stale){
         output.replaceChildren();
         if(!result){
@@ -451,10 +466,10 @@
           header.append(cell);
         }
         const body=table.createTBody();
-        for(const row of result.rows){
+        for(const {label,from,to} of result.rows){
           const item=body.insertRow();
-          item.insertCell().textContent=row.label;
-          item.insertCell().textContent=row.to===null?row.from+'–开放':row.from===row.to?row.from:row.from+'–'+row.to;
+          item.insertCell().textContent=label;
+          item.insertCell().textContent=to===null?from+'–开放':from===to?from:from+'–'+to;
         }
         output.append(table);
       }
@@ -496,7 +511,7 @@
     });
     const layout=document.createElement('div');
     layout.className='sku-directory-layout';
-    layout.append(navigation,content);
+    layout.append(toolbar,content);
     root.replaceChildren(summary,layout);
     first.click();
   }
@@ -510,6 +525,10 @@
   const directoryTab=document.getElementById('sku-directory-tab');
   const editorTab=document.getElementById('sku-editor-tab');
   function showSkuTab(showDirectory) {
+    oeEntryTab.setAttribute('aria-pressed','false');
+    oeSearchTab.setAttribute('aria-pressed','false');
+    document.getElementById('sku-oe-workspace').hidden=true;
+    document.getElementById('sku-skill-settings').hidden=false;
     editorTab.setAttribute('aria-pressed',String(!showDirectory));
     directoryTab.setAttribute('aria-pressed',String(showDirectory));
     document.getElementById('sku-editor').hidden=showDirectory;

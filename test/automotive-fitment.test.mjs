@@ -49,10 +49,12 @@ test('共同适配将实物及后台 OE 交给 AI，保存结果并识别资料�
   await catalog.saveOE({oe:'PART-B',name:'B',fitment:'BMW 325i 2003–2006'});
   await catalog.saveSku({sku:'KIT-1',oeList:'PART-A PART-B',backendOe:'SEARCH-ONLY'});
   const calls=[];
-  const route=automotiveRoutes(store,{complete:async(_,body)=>{
+  const route=automotiveRoutes(store,{complete:async(prompt,body)=>{
+    assert.match(prompt,/COMPATIBLE WITH BMW\n5 Series Sedan \(E60\)\n545i 2002–2005/);
     const data=JSON.parse(body);
     calls.push(data);
-    return {reply:JSON.stringify({rows:[{label:'BMW 325i',from:data.parts.length===2?2003:2004,to:2005}]})};
+    return {reply:JSON.stringify({text:'COMPATIBLE WITH BMW\n3 Series Sedan (E46)\n325i 2004–2005',
+      rows:[{label:'BMW 325i',from:data.parts.length===2?2003:2004,to:2005}]})};
   }},{get(){assert.fail('共同适配不读取 Skill');}});
   async function request(method,expectedStatus=200){
     let output;
@@ -70,6 +72,7 @@ test('共同适配将实物及后台 OE 交给 AI，保存结果并识别资料�
   const computed=(await request('POST')).result;
   assert.deepEqual(calls[1].parts.map(part=>[part.oe,part.backendOnly]),[['PART-A',false],['PART-B',false],['SEARCH-ONLY',true]]);
   assert.deepEqual(computed.rows,[{label:'BMW 325i',from:2004,to:2005}]);
+  assert.match(computed.text,/3 Series Sedan \(E46\)\n325i 2004–2005/);
   assert.deepEqual((await request('GET')).result,computed);
   await catalog.saveSku({sku:'KIT-1',oeList:'PART-A PART-B',backendOe:'SEARCH-ONLY',fitment:'BMW 325i 2004–2005'});
   assert.deepEqual(await request('GET'),{result:null,stale:true});

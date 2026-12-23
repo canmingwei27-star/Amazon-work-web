@@ -1,7 +1,11 @@
 <div class="automotive-page" data-automotive-page="sku-entry" hidden><a href="#automotive">← 返回汽配</a><section class="sf-card">
-<div class="form-panel-header sku-entry-heading"><h2>SKU录入</h2>
+<div class="form-panel-header sku-entry-heading"><h2>SKU</h2>
 <details id="sku-skill-settings"></details></div>
-<div class="automotive-actions"><button id="sku-editor-tab" type="button" aria-pressed="true">SKU 录入</button><button id="sku-directory-tab" type="button" aria-pressed="false">套装目录</button></div>
+<div class="automotive-actions" role="group" aria-label="SKU 工作区"><button id="sku-editor-tab" type="button" aria-pressed="true">SKU 录入</button><button id="sku-directory-tab" type="button" aria-pressed="false">套装目录</button><button id="oe-entry-tab" type="button" aria-pressed="false">OE 录入</button><button id="oe-search-tab" type="button" aria-pressed="false">OE 查询</button></div>
+<div id="sku-oe-workspace" hidden>
+<!-- view:automotive-oe-entry -->
+<!-- view:automotive-oe-search -->
+</div>
 <div id="sku-editor"><form id="automotive-sku-entry">
 <label>SKU<input name="sku" maxlength="80" required></label>
 <label>OE 数量<input id="sku-oe-count" type="number" min="1" max="30" value="1" required></label>

@@ -1,6 +1,7 @@
-export const APP_VERSION='1.9.4';
+export const APP_VERSION='1.9.5';
 
 export const RELEASES=Object.freeze({
+ '1.9.5':'SKU 与 OE 工作区合并及共同适配提示语',
  '1.9.4':'套装缩略图与 AI 共同适配',
  '1.9.3':'Listing 品牌按账号自动保存',
  '1.9.2':'套装目录双栏查看与 OE 操作按钮调整',
