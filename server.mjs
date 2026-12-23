@@ -1,6 +1,7 @@
 import {updateRoutes} from './server/system/updates/routes.mjs';
 import {skillsRoutes} from './server/system/skills/routes.mjs';
 import {listingRoutes} from './server/features/listing/routes.mjs';
+import {listingPreferences} from './server/features/listing/preferences.mjs';
 import {automotiveRoutes} from './server/features/automotive/routes.mjs';
 import {batchImageRoutes} from './server/features/automotive/batch-images.mjs';
 import {AutomotiveStore} from './server/features/automotive/store.mjs';
@@ -46,6 +47,7 @@ const {handleAuth, handleAccounts} = accountRoutes(accounts);
 const {handleAi, handleAiChat} = aiRoutes(aiSettings, aiChat);
 const automotiveCatalog = new AutomotiveStore(store);
 const {handleListing, handleListingLibrary} = listingRoutes(aiChat, skillCatalog, listingLibrary, automotiveCatalog);
+const handleListingPreferences=listingPreferences(store);
 const handleAutomotive = automotiveRoutes(store,aiChat,skillCatalog);
 const handleBatchImages = batchImageRoutes(store,automotiveCatalog,aiChat,skillCatalog);
 const handleSkills = skillsRoutes(skillCatalog,store);
@@ -109,6 +111,7 @@ async function handle(req, res) {
   if (url.pathname === '/api/listing/generate') return handleListing(req, res, user);
   if (url.pathname === '/api/listing/revise') return handleListing(req, res, user, true);
   if (url.pathname === '/api/listing/library') return handleListingLibrary(req, res, url);
+  if (url.pathname === '/api/listing/preferences') return handleListingPreferences(req,res,user);
   if (['/api/skills','/api/skills/preference'].includes(url.pathname)) return handleSkills(req, res, url, user);
   if (['/api/automotive/oe','/api/automotive/sku','/api/automotive/oe/fitment','/api/automotive/oe/image','/api/automotive/sku/image'].includes(url.pathname)) return handleAutomotive(req,res,url);
   if (['/api/automotive/batch-images','/api/automotive/batch-images/asset','/api/automotive/batch-images/copy'].includes(url.pathname)) return handleBatchImages(req,res,url);

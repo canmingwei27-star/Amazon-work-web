@@ -1,5 +1,38 @@
 (() => {
   const form = document.getElementById('listing-form');
+  const brandField = form.elements.brand;
+  const brandStatus = document.getElementById('listing-brand-status');
+  let brandEdited=false, brandPending, brandSaving=false;
+  async function requestBrand(options){
+    const response=await apiFetch('/api/listing/preferences',options);
+    const data=await response.json();
+    if(!response.ok)throw Error(data.error||'无法读取或保存品牌');
+    return data.brand;
+  }
+  requestBrand().then(brand=>{if(!brandEdited)brandField.value=brand;}).catch(error=>{
+    if(!brandEdited){brandStatus.textContent=error.message;brandStatus.hidden=false;}
+  });
+  async function saveBrand(){
+    if(brandSaving)return;
+    brandSaving=true;
+    while(brandPending!==undefined){
+      const brand=brandPending;
+      brandPending=undefined;
+      try{
+        await requestBrand({method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({brand})});
+        brandStatus.hidden=true;
+      }catch(error){
+        brandStatus.textContent='品牌未保存。'+error.message;
+        brandStatus.hidden=false;
+      }
+    }
+    brandSaving=false;
+  }
+  brandField.addEventListener('input',()=>{
+    brandEdited=true;
+    brandPending=brandField.value.trim();
+    saveBrand();
+  });
   const status = document.getElementById('listing-status');
   const contents = document.getElementById('listing-copy');
   const files = document.getElementById('listing-files');

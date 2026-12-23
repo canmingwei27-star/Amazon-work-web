@@ -85,6 +85,15 @@ test('HTTP：登录、账号权限、退出与代理下 CSRF',async()=>{
  const created=await fetch(base+'/api/accounts',{method:'POST',headers,body:JSON.stringify({username:'member',password:'member-test-password',role:'member'})});assert.equal(created.status,201);assert(!JSON.stringify(await created.json()).includes('hash'));
  const memberLogin=await fetch(base+'/api/auth/login',{method:'POST',headers:tokenHeaders,body:JSON.stringify({username:'member',password:'member-test-password'})});const memberHeaders={...tokenHeaders,Cookie:memberLogin.headers.get('set-cookie').split(';')[0]};assert.equal((await fetch(base+'/api/accounts',{headers:memberHeaders})).status,403);
  assert.equal((await (await fetch(preferenceUrl,{headers:memberHeaders})).json()).skill,'');
+ const listingPreferences=base+'/api/listing/preferences';
+ assert.equal((await fetch(listingPreferences)).status,401);
+ const saveBrand=(brand,accountHeaders)=>fetch(listingPreferences,{method:'POST',headers:accountHeaders,body:JSON.stringify({brand})});
+ assert.equal((await saveBrand('Main Brand',headers)).status,200);
+ assert.deepEqual(await (await fetch(listingPreferences,{headers:memberHeaders})).json(),{brand:''});
+ assert.equal((await saveBrand('Member Brand',memberHeaders)).status,200);
+ assert.deepEqual(await (await fetch(listingPreferences,{headers})).json(),{brand:'Main Brand'});
+ assert.equal((await saveBrand('',headers)).status,200);
+ assert.deepEqual(await (await fetch(listingPreferences,{headers:memberHeaders})).json(),{brand:'Member Brand'});
  assert.equal((await fetch(base+'/api/updates',{headers:memberHeaders})).status,403);assert.equal((await fetch(base+'/api/updates',{method:'POST',headers:{Cookie:cookie},body:'{}'})).status,403);
  assert.equal((await fetch(base+'/api/auth/logout',{method:'POST',headers})).status,200);assert.equal((await fetch(base+'/',{redirect:'manual'})).status,302);assert.equal((await fetch(base+'/api/accounts',{headers:memberHeaders})).status,403);
  }finally{child.kill();await new Promise(r=>child.once('exit',r));await rm(dir,{recursive:true,force:true});}

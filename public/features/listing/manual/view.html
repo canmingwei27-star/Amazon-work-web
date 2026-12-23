@@ -1,6 +1,6 @@
 <form id="listing-form" hidden><label>模式<select name="mode"><option value="automotive_oe" selected>汽配 OE</option><option value="standard">常规</option></select></label>
 <label>SKU<input name="sku" required maxlength="80"></label>
-<label>品牌<input name="brand" maxlength="120" placeholder="填写商品品牌（选填）"></label>
+<label>品牌<input name="brand" maxlength="120" placeholder="填写商品品牌（选填）" aria-describedby="listing-brand-status"><small id="listing-brand-status" role="status" hidden></small></label>
 <label>站点<input name="market" required maxlength="60" value="Amazon US"></label>
 <label>目标语言<input name="language" required maxlength="60" value="en-US"></label>
 <div class="listing-wide listing-manual-toggles">

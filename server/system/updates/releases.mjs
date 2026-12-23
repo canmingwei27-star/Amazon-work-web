@@ -1,6 +1,7 @@
-export const APP_VERSION='1.9.2';
+export const APP_VERSION='1.9.3';
 
 export const RELEASES=Object.freeze({
+ '1.9.3':'Listing 品牌按账号自动保存',
  '1.9.2':'套装目录双栏查看与 OE 操作按钮调整',
  '1.9.1':'紧凑 OE 查询、套装目录与 Listing 品牌',
  '1.9.0':'汽配批量图片编辑、分组 ZIP 与 SKU 图库',
