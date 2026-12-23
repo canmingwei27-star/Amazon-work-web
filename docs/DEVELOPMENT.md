@@ -17,7 +17,8 @@ docs/
 │  │  ├─ ai/                    AI 接入及模型调用
 │  │  ├─ accounts/              登录、账号与权限
 │  │  ├─ updates/               版本、更新助手和发布
-│  │  └─ skills/                skll 技能管理
+│  │  ├─ skills/                skll 技能管理
+│  │  └─ theme/                 账号级主题和壁纸
 │  └─ features/
 │     ├─ listing/               附件批量生成与变体绑定、填写信息生成、listing库
 │     └─ automotive/            OE 图文录入、车型配对、SKU 关联、批量图片与图库
@@ -33,5 +34,6 @@ docs/
 | 模型、密钥、对话接口 | [AI 接入](development/system/ai/README.md) |
 | 登录、账号、会话 | [登录与账号](development/system/accounts/README.md) |
 | GitHub 同步、技能查看 | [skll](development/system/skills/README.md) |
+| 主题模式、壁纸与账号偏好 | [主题](development/system/theme/README.md) |
 | 镜像、版本、更新助手 | [系统更新](development/system/updates/README.md) |
 | 从零部署 | [复刻手册](REBUILD.md) |

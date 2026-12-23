@@ -6,6 +6,30 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!r.ok) throw new Error(s.error || '账号操作失败');
     return s;
   };
+  const passwordDialog=$('#password-dialog'),passwordForm=$('#password-form'),passwordStatus=$('#password-status');
+  function openPassword(){
+    passwordForm.reset();
+    passwordStatus.textContent='';
+    passwordDialog.showModal();
+    passwordForm.elements.currentPassword.focus();
+  }
+  $('#change-password').onclick=openPassword;
+  $('#password-close').onclick=()=>passwordDialog.close();
+  passwordDialog.onclose=()=>passwordForm.reset();
+  passwordForm.onsubmit=async event=>{
+    event.preventDefault();
+    const {currentPassword,newPassword,confirmPassword}=Object.fromEntries(new FormData(passwordForm));
+    if(newPassword!==confirmPassword){passwordStatus.textContent='两次输入的新密码不一致。';return;}
+    const submit=passwordForm.querySelector('[type=submit]');
+    submit.disabled=true;
+    passwordStatus.textContent='正在保存密码…';
+    try{
+      await request('/api/accounts/password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({currentPassword,newPassword})});
+      passwordForm.reset();
+      passwordStatus.textContent='密码已更新，其他会话已退出。';
+    }catch(error){passwordStatus.textContent=error.message;}
+    finally{submit.disabled=false;}
+  };
 
   async function list() {
     try {
@@ -30,7 +54,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         };
         td.append(toggle);
         const del = document.createElement('button');
-        del.type = 'button'; del.textContent = '删除'; del.disabled = user.id === current?.id;
+        del.type = 'button'; del.textContent = '删除'; del.disabled = user.id === current?.id||user.protected;
+        if(user.protected)del.title='初始管理员账号不可删除';
         del.onclick = async () => {
           if (!confirm('永久删除账号 ' + user.username + '？删除后无法恢复，该账号将立即退出登录。')) return;
           del.disabled = true;
@@ -40,7 +65,13 @@ document.addEventListener('DOMContentLoaded', async () => {
             await list();
           } catch (e) { $('#account-status').textContent = e.message; del.disabled = false; }
         };
-        td.append(del); tr.append(td); $('#account-rows').append(tr);
+        td.append(del);
+        if(user.id===current?.id){
+          const password=document.createElement('button');
+          password.type='button';password.textContent='修改密码';password.onclick=openPassword;
+          td.append(password);
+        }
+        tr.append(td); $('#account-rows').append(tr);
       }
     } catch (e) { $('#account-status').textContent = e.message; }
   }

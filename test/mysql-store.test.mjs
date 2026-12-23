@@ -5,6 +5,8 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {MysqlKv, JsonStore} from '../server/system/storage/json-store.mjs';
 import {Accounts} from '../server/system/accounts/auth.mjs';
+import {themeRoutes} from '../server/system/theme/routes.mjs';
+import {AutomotiveStore} from '../server/features/automotive/store.mjs';
 
 function fakePool() {
   const rows = new Map();
@@ -21,6 +23,31 @@ function fakePool() {
     async end() {},
   };
 }
+
+test('主题壁纸与 OE 图片的内容写入 MySQL 键值表',async()=>{
+  const dir=await mkdtemp(join(tmpdir(),'workspace-images-'));
+  try{
+    const rows=new Map();
+    const mysql={enabled:true,get:async key=>rows.get(key),set:async(key,value)=>rows.set(key,value)};
+    const store=new JsonStore(dir,mysql);
+    const image='data:image/png;base64,iVBORw0KGgo=';
+    await new AutomotiveStore(store).saveOE({oe:'FIXTURE-01',name:'测试配件',image});
+    const oeKey=[...rows.keys()].find(key=>key.startsWith('auto-oe-'));
+    const {imageKey}=JSON.parse(rows.get(oeKey));
+    assert.equal(JSON.parse(rows.get(imageKey)).data,image);
+    const route=themeRoutes(store);
+    let result;
+    const req={method:'POST',async *[Symbol.asyncIterator](){
+      yield JSON.stringify({mode:'light',kind:'static',fit:'cover',preset:'custom',color:'#142634',upload:image});
+    }};
+    await route(req,{writeHead(status){assert.equal(status,200);},end(value){result=JSON.parse(value);}},
+      new URL('http://localhost/api/theme'),{id:'fixture-member',role:'member'});
+    const part=JSON.parse(rows.get('theme-wall-'+result.settings.asset.id+'-0.json'));
+    assert.equal(part.data,image.split(',')[1]);
+    const accountKey=[...rows.keys()].find(key=>key.startsWith('theme-')&&!key.startsWith('theme-wall-'));
+    assert.equal(JSON.parse(rows.get(accountKey)).asset.id,result.settings.asset.id);
+  }finally{await rm(dir,{recursive:true,force:true});}
+});
 
 test('MysqlKv: 未配置 host 时 enabled=false 且读写回退', async () => {
   const kv = new MysqlKv({host: ''});

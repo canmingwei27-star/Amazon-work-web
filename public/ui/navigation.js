@@ -6,6 +6,7 @@
   const features = {
     listing: {panel:'listing-panel', title:'listing', render:route=>window.showListingPage?.(route)},
     automotive: {panel:'automotive-panel', title:'汽配', render:route=>window.showAutomotivePage?.(route)},
+    theme: {panel:'theme-panel', title:'主题', render:()=>window.loadSiteTheme?.()},
   };
   const panels = ['launcher', ...Object.values(features).map(feature=>feature.panel), 'skills-panel', 'accounts-panel', 'updates-panel'];
 

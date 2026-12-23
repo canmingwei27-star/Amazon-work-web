@@ -12,6 +12,8 @@ export const PUBLIC_FILES = Object.freeze({
   "/ui/assets/mountain-road.jpg": "ui/assets/mountain-road.jpg"
 });
 export const PRIVATE_FILES = Object.freeze({
+  "/system/theme/theme.js": "system/theme/theme.js",
+  "/system/theme/theme.css": "system/theme/theme.css",
   "/style.css": "ui/base.css",
   "/ui/base.css": "ui/base.css",
   "/workbench-theme.css": "ui/theme.css",

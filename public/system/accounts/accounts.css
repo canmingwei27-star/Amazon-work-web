@@ -1,2 +1,6 @@
 #account-form{align-items:end}
 #account-rows button{padding:6px 10px}
+#password-dialog{width:min(420px,92vw);padding:16px;background:var(--d-panel);color:var(--d-ink);backdrop-filter:blur(18px)}
+#password-form{display:grid;gap:9px;margin:0}
+#password-form h2,#password-status{margin:0}
+.account-password-actions{display:flex;flex-wrap:wrap;gap:8px}

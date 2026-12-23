@@ -2,6 +2,7 @@ import {readBody, sendJson} from '../../core/http.mjs';
 
 export function accountRoutes(accounts) {
   const loginAttempts = new Map();
+  const passwordAttempts = new Map();
 
   async function handleAuth(req, res, isBootstrap) {
     if (req.method !== 'POST') return sendJson(res, 405, {error: '请使用 POST'});
@@ -39,5 +40,20 @@ export function accountRoutes(accounts) {
       return sendJson(res, 400, {error: e.message});
     }
   }
-  return {handleAuth, handleAccounts};
+  async function handlePassword(req,res,user){
+    if(req.method!=='POST')return sendJson(res,405,{error:'请使用 POST'});
+    const now=Date.now();
+    for(const [id,value] of passwordAttempts)if(value.until<=now)passwordAttempts.delete(id);
+    const attempt=passwordAttempts.get(user.id)||{count:0,until:now+300000};
+    if(attempt.count>=10)return sendJson(res,429,{error:'尝试过于频繁，请5分钟后再试'});
+    attempt.count++;passwordAttempts.set(user.id,attempt);
+    try{
+      const {currentPassword,newPassword}=await readBody(req,4096);
+      const token=await accounts.changePassword(req,currentPassword,newPassword);
+      passwordAttempts.delete(user.id);
+      res.setHeader('Set-Cookie',accounts.cookie(token));
+      return sendJson(res,200,{ok:true});
+    }catch(error){return sendJson(res,400,{error:error.message});}
+  }
+  return {handleAuth, handleAccounts, handlePassword};
 }

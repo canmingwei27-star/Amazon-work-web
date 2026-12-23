@@ -19,6 +19,7 @@ const views = {
   'automotive-batch-images': 'features/automotive/batch-images/view.html',
   skills: 'system/skills/view.html',
   updates: 'system/updates/view.html',
+  theme: 'system/theme/view.html',
 };
 
 export async function renderWorkbench() {

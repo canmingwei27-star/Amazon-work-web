@@ -1,1 +1,11 @@
 <div id="accounts-panel" hidden><section><h3>账号管理</h3><p class="muted">管理员可新增、停用账号；同一页面下方可配置 AI 接入密钥与对话测试。</p><form id="account-form"><label>账号<input name="username" autocomplete="off" minlength="2" maxlength="40" required></label><label>初始密码<input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label><label>角色<select name="role"><option value="member">运营成员</option><option value="admin">管理员</option></select></label><button id="account-create">新增账号</button></form><p id="account-status" role="status" aria-live="polite"></p><div class="tablewrap"><table><thead><tr><th>账号</th><th>角色</th><th>状态</th><th>操作</th></tr></thead><tbody id="account-rows"></tbody></table></div><!-- view:ai --></section></div>
+<dialog id="password-dialog" aria-labelledby="password-dialog-title">
+<form id="password-form">
+<h2 id="password-dialog-title">修改密码</h2>
+<label>当前密码<input name="currentPassword" type="password" autocomplete="current-password" maxlength="128" required></label>
+<label>新密码<input name="newPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>
+<label>确认新密码<input name="confirmPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>
+<div class="account-password-actions"><button type="submit" class="primary">保存密码</button><button type="button" id="password-close">关闭</button></div>
+<p id="password-status" role="status"></p>
+</form>
+</dialog>

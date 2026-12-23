@@ -1,0 +1,28 @@
+<div id="theme-panel" hidden>
+<section class="sf-card theme-settings">
+<form id="site-theme-form">
+<fieldset><legend>主题模式</legend><div class="theme-mode-options">
+<label><span class="theme-mode-preview theme-preview-system" aria-hidden="true"></span><span><input type="radio" name="mode" value="system"> 跟随系统</span></label>
+<label><span class="theme-mode-preview theme-preview-light" aria-hidden="true"></span><span><input type="radio" name="mode" value="light"> 亮模式</span></label>
+<label><span class="theme-mode-preview theme-preview-dark" aria-hidden="true"></span><span><input type="radio" name="mode" value="dark" checked> 暗模式</span></label>
+</div></fieldset>
+<fieldset><legend>壁纸</legend>
+<div class="theme-wallpaper-controls">
+<label>类型<select name="kind"><option value="static">静态</option><option value="animated">动态</option><option value="solid">纯色</option></select></label>
+<label id="theme-fit-control">排列<select name="fit"><option value="cover">填充屏幕</option><option value="stretch">拉伸以充满屏幕</option><option value="contain">自适应屏幕</option></select></label>
+<label id="theme-color-control" hidden>背景颜色<input name="color" type="color" value="#142634"></label>
+</div>
+<div id="theme-presets" class="theme-wallpaper-presets">
+<label><span class="theme-wallpaper-thumb theme-wall-mountain"></span><span><input type="radio" name="preset" value="mountain" checked> 山路</span></label>
+<label><span class="theme-wallpaper-thumb theme-wall-midnight"></span><span><input type="radio" name="preset" value="midnight"> 午夜</span></label>
+<label><span class="theme-wallpaper-thumb theme-wall-ocean"></span><span><input type="radio" name="preset" value="ocean"> 深海</span></label>
+<label><span class="theme-wallpaper-thumb theme-wall-dawn"></span><span><input type="radio" name="preset" value="dawn"> 晨光</span></label>
+<label id="theme-custom-option" hidden><span id="theme-custom-thumb" class="theme-wallpaper-thumb"></span><span><input type="radio" name="preset" value="custom"> 自定义</span></label>
+<button id="theme-upload" type="button">添加图片</button><input id="theme-file" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+</div>
+<p id="theme-file-hint"><small>JPG、PNG 或 WebP，最大 30 MB。</small></p>
+</fieldset>
+<div class="theme-actions"><button type="submit" class="primary" disabled>保存主题</button><button type="button" id="theme-cancel" disabled>取消预览</button></div>
+<p id="theme-status" role="status"></p>
+</form>
+</section></div>

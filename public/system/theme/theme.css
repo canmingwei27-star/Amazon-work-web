@@ -1,0 +1,43 @@
+html[data-wallpaper]{--site-wall-image:url("/ui/assets/mountain-road.jpg");--site-wall-shade:linear-gradient(#08122033,#08122033);background:var(--site-wall-shade),var(--site-wall-image) center / var(--site-wall-size,cover) no-repeat fixed,var(--site-wall-color,#142634)!important}
+html[data-wallpaper-preset=midnight],.theme-wall-midnight{--site-wall-image:linear-gradient(135deg,#0b101f,#27345e 62%,#57547a)}
+html[data-wallpaper-preset=ocean],.theme-wall-ocean{--site-wall-image:linear-gradient(135deg,#09263c,#19668a 58%,#42989d)}
+html[data-wallpaper-preset=dawn],.theme-wall-dawn{--site-wall-image:linear-gradient(148deg,#312348,#914f66 54%,#e1aa82)}
+html[data-wallpaper-preset=custom],#theme-custom-thumb{--site-wall-image:var(--site-custom-image,none)}
+html[data-wallpaper=solid]{background:var(--site-wall-color,#142634)!important}
+html[data-wallpaper=animated]{background:linear-gradient(125deg,#0b193d,#255780,#42315f,#154956) 0 30% / 260% 260% fixed!important;animation:site-wall-motion 18s ease infinite}
+@keyframes site-wall-motion{0%,100%{background-position:0 30%}50%{background-position:100% 70%}}
+@media(prefers-reduced-motion:reduce){html[data-wallpaper=animated]{animation:none}}
+html[data-wallpaper] body,html[data-wallpaper] body.launcher-mode{background:transparent!important}
+html[data-site-theme=light]{color-scheme:light;--site-wall-shade:linear-gradient(#e9edf5c9,#e9edf5c9);--d-ink:#192635;--d-ink-2:#304356;--d-muted:#526479;--d-label:#374b5f;--d-border:#1a334c26;--d-border-2:#1a334c42;--d-panel:#f5f7fbe8}
+html[data-site-theme=light][data-wallpaper=animated]{background:linear-gradient(125deg,#e0e8fd,#c4e4eb,#f3dff2,#dae9fb) 0 30% / 260% 260% fixed!important}
+html[data-site-theme=light] body,html[data-site-theme=light] body:not(.launcher-mode){color-scheme:light;color:var(--d-ink)}
+html[data-site-theme=light] :is(main>header h1,aside h2,.launcher-mode main>header h1,main>div>h2,main>div>div>h2){color:var(--d-ink);text-shadow:none}
+html[data-site-theme=light] :is(label,small,.muted){color:var(--d-label);text-shadow:none}
+html[data-site-theme=light] :is(.sf-card,.form-panel,.oe-query-list,#automotive-oe-results,.sku-directory-index,#sku-directory-detail,.sku-oe-card,.listing-doc){background:var(--d-panel);color:var(--d-ink);border-color:var(--d-border)}
+html[data-site-theme=light] :is(input,select,textarea){background:#fff;color:var(--d-ink);border-color:var(--d-border-2)}
+html[data-site-theme=light] :is(button:not(.primary):not(.active),summary){background:#eef1f8;color:var(--d-ink);border-color:var(--d-border-2);text-shadow:none}
+html[data-site-theme=light] :is(button[aria-pressed=true],button.active){color:white;background:#5b4ea0}
+html[data-site-theme=light] :is(a,aside nav button:not(.active)){color:#374790;text-shadow:none}
+html[data-site-theme=light] .launcher-tile{background:#f7f8fbea;color:#263849;border-color:#8597b564;text-shadow:none}
+html[data-site-theme=light] :is(.oe-query-row small,#sku-directory-list small,.sku-directory-meta,#sku-directory-status,#automotive-oe-saved-status){color:inherit}
+html[data-site-theme=light] .listing-doc pre{background:#e9eef7;color:var(--d-ink)}
+html[data-site-theme=light] .skill-picker-panel{background:#f5f7fb;color:var(--d-ink)}
+html[data-site-theme=light] .skill-picker-panel :is(legend,strong,small){color:var(--d-ink)}
+#theme-panel [hidden]{display:none!important}
+.theme-settings{max-width:910px}
+#site-theme-form{display:grid;gap:18px;margin:0}
+#site-theme-form fieldset{min-width:0;border:0;padding:0;margin:0}
+#site-theme-form legend{padding:0;margin-bottom:9px;font-size:16px;font-weight:650}
+.theme-mode-options,.theme-wallpaper-presets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr));gap:9px}
+.theme-mode-options label,.theme-wallpaper-presets label{display:grid;gap:5px;padding:7px;border:1px solid var(--d-border);border-radius:9px;cursor:pointer}
+.theme-mode-options label:has(:checked),.theme-wallpaper-presets label:has(:checked){border-color:#8874dd;box-shadow:0 0 0 1px #8874dd}
+.theme-mode-options label>span:last-child,.theme-wallpaper-presets label>span:last-child{display:flex;align-items:center;gap:5px}
+#site-theme-form input[type=radio]{width:15px;height:15px;padding:0;margin:0}
+.theme-mode-preview,.theme-wallpaper-thumb{display:block;aspect-ratio:16/8;border:1px solid #8896a64d;border-radius:6px}
+.theme-mode-preview{background:linear-gradient(#b5c0cc44 0 16%,transparent 16%),repeating-linear-gradient(90deg,#ffffff26 0 11%,transparent 11% 15%),#26354a}
+.theme-preview-light{background:linear-gradient(#677d9b40 0 16%,transparent 16%),repeating-linear-gradient(90deg,#b5c2d9 0 11%,transparent 11% 15%),#eaf1fa}
+.theme-preview-system{background:linear-gradient(#99aac549 0 16%,transparent 16%),repeating-linear-gradient(90deg,#9bacc84d 0 11%,transparent 11% 15%),linear-gradient(90deg,#eaf1fa 0 50%,#26354a 50%)}
+.theme-wallpaper-controls,.theme-actions{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:9px}
+.theme-wallpaper-thumb{background:var(--site-wall-image) center / cover}
+.theme-wall-mountain{--site-wall-image:url("/ui/assets/mountain-road.jpg")}
+#theme-upload{min-height:70px}#theme-status{min-height:1.2em;margin:0}
