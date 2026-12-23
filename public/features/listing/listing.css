@@ -42,6 +42,9 @@
 .listing-layout{display:grid;grid-template-columns:minmax(140px,210px) minmax(0,1fr);gap:20px;align-items:start}
 .listing-links{position:sticky;top:12px;display:flex;flex-direction:column;gap:6px}
 .listing-links a{color:inherit;padding:6px 10px;border-radius:8px}
+.listing-doc{padding:clamp(12px,1.8vw,22px);border:1px solid var(--d-border);border-radius:15px;background:color-mix(in srgb,var(--d-panel) 28%,transparent)}
+.listing-doc>:first-child{margin-top:0}
+.listing-doc>:last-child{margin-bottom:0}
 .listing-doc p,.listing-doc pre{white-space:pre-wrap;overflow-wrap:anywhere}
 .listing-doc pre{font:inherit;padding:10px;background:#111d2b;border-radius:8px}
 .listing-actions{display:flex;gap:10px;flex-wrap:wrap}

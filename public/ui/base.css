@@ -408,7 +408,7 @@ html[data-wallpaper-preset=dawn],.theme-wall-dawn{--wall-day:radial-gradient(ell
 html[data-wallpaper=animated]{--site-adaptive-wall:var(--wall-night);background:var(--site-adaptive-wall)!important;background-position:center!important;background-size:cover!important;background-repeat:no-repeat!important;background-attachment:fixed!important}
 html[data-wallpaper] body,html[data-wallpaper] body.launcher-mode{background:transparent!important}
 html[data-site-theme]{--d-panel:rgb(38 49 57 / var(--site-panel-alpha,.67))}
-html[data-site-theme] :is(section,.sf-card,.card,.form-panel,.oe-query-list,#automotive-oe-results,.sku-directory-index,#sku-directory-detail,.sku-oe-card,.listing-doc){background:var(--d-panel)}
+html[data-site-theme] :is(section,.sf-card,.card,.form-panel,.oe-query-list,#automotive-oe-results,.sku-directory-index,#sku-directory-detail,.sku-oe-card){background:var(--d-panel)}
 html[data-site-theme=light]{color-scheme:light;--site-wall-shade:linear-gradient(transparent,transparent);--d-ink:#152336;--d-ink-2:#25384d;--d-muted:#3b4d63;--d-label:#293b50;--d-border:#1a334c32;--d-border-2:#1a334c55;--d-panel:rgb(245 248 252 / var(--site-panel-alpha,.67))}
 html[data-site-theme=light][data-wallpaper=animated]{--site-adaptive-wall:var(--wall-day)}
 html[data-site-theme=light] body,html[data-site-theme=light] body:not(.launcher-mode){color-scheme:light;color:var(--d-ink)}
