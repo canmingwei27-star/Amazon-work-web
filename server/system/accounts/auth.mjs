@@ -1,6 +1,7 @@
 import {randomBytes,scrypt as derive,timingSafeEqual,createHash,randomUUID} from 'node:crypto';
 import {promisify} from 'node:util';import {mkdir,readFile,writeFile,rename} from 'node:fs/promises';import {join} from 'node:path';
 const scrypt=promisify(derive),ttl=12*60*60*1000;
+const presenceWindow=90000;
 export class Accounts{
  constructor(dir,{store=null}={}){this.dir=dir;this.store=store;this.users=[];this.sessions=new Map();this.queue=Promise.resolve();}
  async init(){let data=null;try{if(this.store){data=await this.store.readJson('users.json');}else{data=JSON.parse(await readFile(join(this.dir,'users.json'),'utf8'));}}catch(e){if(e.code!=='ENOENT')throw e;}if(data!==null){if(!Array.isArray(data.users))throw new Error('Invalid users file');this.users=data.users;}else if(process.env.DASHBOARD_USER&&process.env.DASHBOARD_PASSWORD)await this.add(process.env.DASHBOARD_USER,process.env.DASHBOARD_PASSWORD,'admin');}
@@ -13,6 +14,23 @@ export class Accounts{
  digest(token){return createHash('sha256').update(token).digest('hex');}
  cookieToken(req){return /(?:^|;\s*)sf_session=([a-f0-9]{64})(?:;|$)/.exec(req.headers.cookie??'')?.[1];}
  current(req){const token=this.cookieToken(req);if(!token)return null;const key=this.digest(token),session=this.sessions.get(key);if(!session||session.expires<Date.now()){this.sessions.delete(key);return null;}return this.safe(this.users.find(u=>u.id===session.userId&&!u.disabled));}
+ updatePresence(req,tab,sequence,open){
+  const token=this.cookieToken(req);
+  if(!token)return;
+  const session=this.sessions.get(this.digest(token));
+  if(!session||session.expires<Date.now())return;
+  const now=Date.now();
+  session.tabs??=new Map();
+  for(const [id,entry] of session.tabs)if(entry.updatedAt<now-presenceWindow)session.tabs.delete(id);
+  const previous=session.tabs.get(tab);
+  if((previous&&sequence<=previous.sequence)||(!previous&&session.tabs.size>=100))return;
+  session.tabs.set(tab,{sequence,open,updatedAt:now});
+ }
+ onlineAccountIds(){
+  const now=Date.now();
+  return new Set([...this.sessions.values()].filter(session=>session.expires>now&&
+    [...(session.tabs?.values()??[])].some(tab=>tab.open&&tab.updatedAt>=now-presenceWindow)).map(session=>session.userId));
+ }
  logout(req){const token=this.cookieToken(req);if(token)this.sessions.delete(this.digest(token));}
  cookie(token,clear=false){return `sf_session=${clear?'':token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${clear?0:ttl/1000}${process.env.COOKIE_SECURE==='true'?'; Secure':''}`;}
  async changePassword(req,currentPassword,newPassword){
@@ -30,10 +48,11 @@ export class Accounts{
    try{await this.persist();}catch(error){Object.assign(user,old);throw error;}
    for(const [key,session] of this.sessions)if(session.userId===user.id)this.sessions.delete(key);
    const token=randomBytes(32).toString('hex');
-   this.sessions.set(this.digest(token),{userId:user.id,expires:Date.now()+ttl});
+   const now=Date.now();
+   this.sessions.set(this.digest(token),{userId:user.id,expires:now+ttl});
    return token;
   });
  }
- async disable(id,disabled,actor){return this.serialize(async()=>{if(id===actor.id)throw new Error('不能停用当前登录账号');const u=this.users.find(u=>u.id===id);if(!u)throw new Error('账号不存在');const old=u.disabled;u.disabled=disabled;try{await this.persist();}catch(e){u.disabled=old;throw e;}if(disabled)for(const [key,s]of this.sessions)if(s.userId===id)this.sessions.delete(key);return this.safe(u);});}
+ async disable(id,disabled,actor){return this.serialize(async()=>{if(id===actor.id)throw new Error('不能停用当前登录账号');if(disabled&&this.protectedAccount(id))throw new Error('初始管理员账号不可停用');const u=this.users.find(u=>u.id===id);if(!u)throw new Error('账号不存在');const old=u.disabled;u.disabled=disabled;try{await this.persist();}catch(e){u.disabled=old;throw e;}if(disabled)for(const [key,s]of this.sessions)if(s.userId===id)this.sessions.delete(key);return this.safe(u);});}
  async remove(id,actor){return this.serialize(async()=>{if(id===actor.id)throw new Error('不能删除当前登录账号');if(this.protectedAccount(id))throw new Error('初始管理员账号不可删除');const index=this.users.findIndex(u=>u.id===id);if(index<0)throw new Error('账号不存在');const [u]=this.users.splice(index,1);try{await this.persist();}catch(e){this.users.splice(index,0,u);throw e;}for(const [key,s]of this.sessions)if(s.userId===id)this.sessions.delete(key);return this.safe(u);});}
 }

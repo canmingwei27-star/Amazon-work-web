@@ -44,7 +44,7 @@ const accounts = new Accounts(dataDir, {store});
 const aiSettings = new AiSettings(dataDir, {store});
 const aiChat = new AiChat(aiSettings);
 const authReady = accounts.init();
-const {handleAuth, handleAccounts, handlePassword} = accountRoutes(accounts);
+const {handleAuth, handleAccounts, handlePassword,handlePresence} = accountRoutes(accounts);
 const {handleAi, handleAiChat} = aiRoutes(aiSettings, aiChat);
 const automotiveCatalog = new AutomotiveStore(store);
 const {handleListing, handleListingLibrary} = listingRoutes(aiChat, skillCatalog, listingLibrary, automotiveCatalog);
@@ -90,7 +90,8 @@ async function handle(req, res) {
   if (url.pathname === '/api/auth/status' && req.method === 'GET') {
     return sendJson(res, 200, {user, bootstrapRequired: accounts.users.length === 0, csrfToken});
   }
-  if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !sameSecret(req.headers['x-csrf-token'] ?? '', csrfToken)) {
+  const presenceBeacon=url.pathname==='/api/accounts/presence'&&req.method==='POST'&&!req.headers['x-csrf-token'];
+  if (!presenceBeacon&&!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !sameSecret(req.headers['x-csrf-token'] ?? '', csrfToken)) {
     return sendJson(res, 403, {error: '请求校验失败，请刷新网页后重试'});
   }
   if (url.pathname === '/api/auth/login') return handleAuth(req, res, false);
@@ -109,6 +110,7 @@ async function handle(req, res) {
   }
   if (url.pathname === '/api/accounts') return handleAccounts(req, res, user);
   if (url.pathname === '/api/accounts/password') return handlePassword(req,res,user);
+  if (url.pathname === '/api/accounts/presence') return handlePresence(req,res,presenceBeacon?csrfToken:null);
   if (url.pathname === '/api/ai') return handleAi(req, res, user);
   if (url.pathname === '/api/ai/chat') return handleAiChat(req, res);
   if (url.pathname === '/api/listing/generate') return handleListing(req, res, user);

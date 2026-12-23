@@ -1,4 +1,4 @@
-import {readBody, sendJson} from '../../core/http.mjs';
+import {readBody, sendJson, sameSecret} from '../../core/http.mjs';
 
 export function accountRoutes(accounts) {
   const loginAttempts = new Map();
@@ -27,7 +27,12 @@ export function accountRoutes(accounts) {
   async function handleAccounts(req, res, user) {
     if (user.role !== 'admin') return sendJson(res, 403, {error: '仅管理员可管理账号'});
     try {
-      if (req.method === 'GET') return sendJson(res, 200, {users: accounts.users.map(u => accounts.safe(u)), currentUser: user});
+      if (req.method === 'GET') {
+        const online=user.username.toLowerCase()==='weicanming'?accounts.onlineAccountIds():null;
+        const users=accounts.users.map(u=>online&&u.id!==user.id?
+          {...accounts.safe(u),online:!u.disabled&&online.has(u.id)}:accounts.safe(u));
+        return sendJson(res,200,{users,currentUser:user});
+      }
       const input = await readBody(req);
       if (req.method === 'POST') return sendJson(res, 201, await accounts.add(input.username, input.password, input.role || 'member'));
       if (req.method === 'PATCH') {
@@ -55,5 +60,17 @@ export function accountRoutes(accounts) {
       return sendJson(res,200,{ok:true});
     }catch(error){return sendJson(res,400,{error:error.message});}
   }
-  return {handleAuth, handleAccounts, handlePassword};
+  async function handlePresence(req,res,beaconToken){
+    if(req.method!=='POST')return sendJson(res,405,{error:'请使用 POST'});
+    try{
+      const {tab,sequence,open,csrfToken}=await readBody(req,1024);
+      if(beaconToken&&(open!==false||!sameSecret(csrfToken,beaconToken)))return sendJson(res,403,{error:'请求校验失败'});
+      if(typeof tab!=='string'||!(/^[a-f0-9]{32}$/).test(tab)||!Number.isSafeInteger(sequence)||sequence<1||typeof open!=='boolean'){
+        return sendJson(res,400,{error:'网页状态无效'});
+      }
+      accounts.updatePresence(req,tab,sequence,open);
+      return sendJson(res,200,{ok:true});
+    }catch{return sendJson(res,400,{error:'网页状态无效'});}
+  }
+  return {handleAuth, handleAccounts, handlePassword,handlePresence};
 }

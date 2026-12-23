@@ -4,3 +4,5 @@
 #password-form{display:grid;gap:9px;margin:0}
 #password-form h2,#password-status{margin:0}
 .account-password-actions{display:flex;flex-wrap:wrap;gap:8px}
+.account-presence{display:inline-block;width:7px;height:7px;margin-left:8px;border-radius:50%;background:#8c9aaa;vertical-align:middle}
+.account-presence.is-online{background:#27cb72;box-shadow:0 0 0 2px #25b86626}
