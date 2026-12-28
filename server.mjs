@@ -1,3 +1,4 @@
+import {keywordRoutes} from './server/features/general/keywords.mjs';
 import {updateRoutes} from './server/system/updates/routes.mjs';
 import {skillsRoutes} from './server/system/skills/routes.mjs';
 import {listingRoutes} from './server/features/listing/routes.mjs';
@@ -53,6 +54,7 @@ const handleTheme=themeRoutes(store);
 const handleAutomotive = automotiveRoutes(store,aiChat,skillCatalog);
 const handleBatchImages = batchImageRoutes(store,automotiveCatalog,aiChat,skillCatalog);
 const handleSkills = skillsRoutes(skillCatalog,store);
+const handleKeywords = keywordRoutes(aiChat,skillCatalog,store);
 const handleUpdates = updateRoutes(updates);
 const port = Number(process.env.PORT || 3000);
 
@@ -113,6 +115,7 @@ async function handle(req, res) {
   if (url.pathname === '/api/accounts/presence') return handlePresence(req,res,presenceBeacon?csrfToken:null);
   if (url.pathname === '/api/ai') return handleAi(req, res, user);
   if (url.pathname === '/api/ai/chat') return handleAiChat(req, res);
+  if (['inspect','classify','extract','preference','library'].some(part=>url.pathname==='/api/general/keywords/'+part)) return handleKeywords(req,res,url,user);
   if (url.pathname === '/api/listing/generate') return handleListing(req, res, user);
   if (url.pathname === '/api/listing/revise') return handleListing(req, res, user, true);
   if (url.pathname === '/api/listing/library') return handleListingLibrary(req, res, url);

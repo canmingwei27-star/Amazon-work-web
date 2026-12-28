@@ -1,0 +1,59 @@
+<div id="general-keywords" hidden>
+  <a href="#general">← 返回通用</a>
+  <section class="sf-card keyword-workspace">
+    <header class="form-panel-header"><h2>关键词分类</h2><details id="keyword-skill"></details></header>
+    <div class="keyword-actions keyword-view-tabs" role="group" aria-label="关键词工作区">
+      <button type="button" id="keyword-classify-tab" aria-pressed="true">关键词分类</button>
+      <button type="button" id="keyword-library-tab" aria-pressed="false">关键词库</button>
+    </div>
+    <form id="keyword-form" class="keyword-stack">
+      <div class="form-panel keyword-grid">
+        <div><label for="keyword-file">关键词原表</label>
+          <div class="paste-image keyword-upload" id="keyword-paste" tabindex="0" aria-label="Excel 文件粘贴区">
+            <button type="button" id="keyword-file-button">选择文件</button><small>或点击此处后按 Ctrl+V 粘贴 Excel（.xlsx，最多 5 MB）</small>
+          </div>
+          <input id="keyword-file" type="file" accept=".xlsx" hidden>
+          <small id="keyword-file-status" role="status"></small>
+          <label id="keyword-sheet-field" hidden>工作表<select id="keyword-sheet"></select></label>
+        </div>
+        <label>目标站点<input id="keyword-market" placeholder="例如：美国站" maxlength="60" required><small id="keyword-market-status" role="status">输入后自动保存，下次沿用。</small></label>
+      </div>
+      <div class="form-panel keyword-stack">
+        <header class="form-panel-header"><h3>产品信息</h3>
+          <div class="keyword-actions" role="group" aria-label="产品信息填写方式">
+            <button type="button" id="keyword-fill" aria-pressed="true">分项填写</button>
+            <button type="button" id="keyword-raw-tab" aria-pressed="false">粘贴原文</button>
+          </div>
+        </header>
+        <label>产品名称<input id="keyword-product-name" maxlength="120" placeholder="例如：户外蜂鸟喂食器" required></label>
+        <div id="keyword-structured" class="keyword-stack">
+          <div id="keyword-fields" class="keyword-grid"></div>
+          <div id="keyword-custom" class="keyword-stack"></div>
+          <div class="keyword-actions">
+            <button type="button" id="keyword-add">＋ 添加属性</button>
+            <button type="button" id="keyword-summary">生成资料摘要</button>
+          </div>
+          <textarea id="keyword-summary-output" rows="5" aria-label="资料摘要" readonly hidden></textarea>
+        </div>
+        <div id="keyword-raw-panel" class="keyword-stack" hidden>
+          <textarea id="keyword-raw" rows="7" maxlength="14000" aria-label="产品资料原文" placeholder="粘贴产品说明或供应商资料"></textarea>
+          <div class="keyword-actions"><button id="keyword-extract" type="button">提取到表单</button></div>
+        </div>
+        <small id="keyword-facts-status" role="status"></small>
+      </div>
+      <div class="keyword-actions keyword-submit"><p id="keyword-status" role="status"></p><button type="submit" id="keyword-run" class="primary">开始分类</button></div>
+    </form>
+    <div class="form-panel keyword-stack" id="keyword-library" hidden>
+      <header class="form-panel-header"><h3 id="keyword-library-title">产品列表</h3><button type="button" id="keyword-library-back" hidden>返回产品列表</button></header>
+      <p role="status" id="keyword-library-status"></p>
+      <div class="keyword-table" id="keyword-products"><table><thead><tr><th>产品</th><th>词库文件</th><th>操作</th></tr></thead><tbody id="keyword-product-list"></tbody></table></div>
+      <div class="keyword-table" id="keyword-product-history" hidden><table><thead><tr><th>文件</th><th>站点</th><th>关键词</th><th>待确认</th><th>分类时间</th><th>操作</th></tr></thead><tbody id="keyword-library-list"></tbody></table></div>
+    </div>
+    <div class="form-panel keyword-stack" id="keyword-result" hidden>
+      <header class="form-panel-header"><h3>分类结果</h3><button type="button" id="keyword-download">下载 Excel</button></header>
+      <p id="keyword-result-count"></p>
+      <label>预览筛选<select id="keyword-filter"><option value="">全部词性</option></select></label>
+      <div class="keyword-table"><table><thead><tr><th>原表行号</th><th>关键词</th><th>关键词翻译</th><th>词性</th></tr></thead><tbody id="keyword-preview"></tbody></table></div>
+    </div>
+  </section>
+</div>

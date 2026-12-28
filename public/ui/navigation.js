@@ -4,6 +4,7 @@
   const home = document.getElementById('tab-launcher');
   const features = {
     listing: {panel:'listing-panel', title:'listing', render:route=>window.showListingPage?.(route)},
+    general: {panel:'general-panel', title:'通用', render:route=>window.showGeneralPage?.(route)},
     automotive: {panel:'automotive-panel', title:'汽配', render:route=>window.showAutomotivePage?.(route)},
     theme: {panel:'theme-panel', title:'主题', render:()=>window.loadSiteTheme?.()},
   };
