@@ -21,7 +21,10 @@ test('关键词分类按行写回，重复词仅判断一次，结果可从关�
   sheet.getCell('D2').numFmt='0.00%';
   sheet.getCell('B1').font={bold:true};
   sheet.autoFilter='A1:D6';
-  workbook.addWorksheet('其他').addRow(['保留','001']);
+  const other=workbook.addWorksheet('其他');
+  other.addRow(['保留','001']);
+  const picture=workbook.addImage({extension:'png',base64:'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j5XcAAAAASUVORK5CYII='});
+  other.addImage(picture,'C1:D2');
   const file=Buffer.from(await workbook.xlsx.writeBuffer()).toString('base64');
   const values=new Map();
   const store={
@@ -66,4 +69,5 @@ test('关键词分类按行写回，重复词仅判断一次，结果可从关�
   assert.equal(out.getColumn(5).width,25);
   assert.equal(out.getCell('C1').font.bold,true);
   assert.equal(exported.getWorksheet('其他').getCell('B1').value,'001');
+  assert.equal(exported.getWorksheet('其他').getImages().length,1);
 });

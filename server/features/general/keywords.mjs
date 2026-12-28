@@ -57,13 +57,16 @@ function insertionColumn(workbook,target) {
   const col=target.translation+1;
   if(cellText(target.sheet.getCell(target.row,col))==='词性')return {col,insert:false};
   // ExcelJS cannot retarget formulas and workbook features affected by a column insertion.
-  const complex=workbook.worksheets.some(sheet=>{
+  // Formulas can refer across sheets. Drawings and row layouts are local to the edited sheet.
+  const formulas=workbook.worksheets.some(sheet=>{
     let formulas=false;
     sheet.eachRow(row=>row.eachCell(cell=>{if(cell.formula)formulas=true;}));
-    return formulas||sheet.model.merges.length||sheet.getTables().length||sheet.getImages().length||
-      Object.keys(sheet.dataValidations.model).length||sheet.conditionalFormattings.length;
+    return formulas;
   });
-  if(complex||workbook.definedNames.model.length)throw Error('此工作簿含公式、合并单元格或其他依赖列位置的内容。请先用 Excel 在「关键词翻译」右侧插入「词性」列，再上传。');
+  const {sheet}=target;
+  const localLayout=sheet.model.merges.length||sheet.getTables().length||sheet.getImages().length||
+    Object.keys(sheet.dataValidations.model).length||sheet.conditionalFormattings.length;
+  if(formulas||localLayout||workbook.definedNames.model.length)throw Error('此工作簿含公式、合并单元格或其他依赖列位置的内容。请先用 Excel 在「关键词翻译」右侧插入「词性」列，再上传。');
   return {col,insert:true};
 }
 
