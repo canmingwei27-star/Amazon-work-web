@@ -15,6 +15,8 @@ test('关键词分类按行写回，重复词仅判断一次，结果可从关�
     ['rivet gun','铆钉枪',null,0.1],
     [null,null,'保留原数据'],
   ]);
+  // 数字表头和数值关键词必须能与文本表头共存。
+  sheet.getCell('F1').value=2026;
   sheet.getColumn(4).width=25;
   sheet.getCell('D2').numFmt='0.00%';
   sheet.getCell('B1').font={bold:true};
@@ -56,7 +58,7 @@ test('关键词分类按行写回，重复词仅判断一次，结果可从关�
   const exported=new ExcelJS.Workbook();
   await exported.xlsx.load(Buffer.from(result.file,'base64'));
   const out=exported.getWorksheet('关键词数据');
-  assert.deepEqual(out.getRow(1).values.slice(1),['关键词','关键词翻译','词性','AC推荐词','流量占比']);
+  assert.deepEqual(out.getRow(1).values.slice(1),['关键词','关键词翻译','词性','AC推荐词','流量占比',,2026]);
   assert.equal(out.getRow(4).hasValues,false);
   assert.equal(out.getCell('D3').value,'原始值 2');
   assert.equal(out.getCell('E2').value,0.3);

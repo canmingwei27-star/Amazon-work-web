@@ -25,11 +25,15 @@ function checkContainer(bytes) {
   }
 }
 
+function cellText(cell) {
+  return String(cell.text ?? '').trim();
+}
+
 function findSheets(workbook) {
   return workbook.worksheets.flatMap(sheet=>{
     for(let n=1;n<=Math.min(30,sheet.rowCount);n++){
       const columns=new Map();
-      sheet.getRow(n).eachCell((cell,col)=>columns.set(cell.text.trim(),col));
+      sheet.getRow(n).eachCell((cell,col)=>columns.set(cellText(cell),col));
       if(columns.has('关键词')&&columns.has('关键词翻译')){
         return [{sheet,row:n,keyword:columns.get('关键词'),translation:columns.get('关键词翻译')}];
       }
@@ -42,7 +46,7 @@ function scanRows(target) {
   const rows=[];
   target.sheet.eachRow((row,n)=>{
     if(n<=target.row)return;
-    rows.push({row:n,word:row.getCell(target.keyword).text.trim(),translation:row.getCell(target.translation).text.trim()});
+    rows.push({row:n,word:cellText(row.getCell(target.keyword)),translation:cellText(row.getCell(target.translation))});
   });
   if(!rows.length)throw Error('工作表没有关键词数据');
   if(rows.length>2000||rows.some(r=>r.word.length>350||r.translation.length>350))throw Error('每次最多处理 2,000 行，每个关键词及翻译最多 350 字符');
@@ -51,7 +55,7 @@ function scanRows(target) {
 
 function insertionColumn(workbook,target) {
   const col=target.translation+1;
-  if(target.sheet.getCell(target.row,col).text.trim()==='词性')return {col,insert:false};
+  if(cellText(target.sheet.getCell(target.row,col))==='词性')return {col,insert:false};
   // ExcelJS cannot retarget formulas and workbook features affected by a column insertion.
   const complex=workbook.worksheets.some(sheet=>{
     let formulas=false;
