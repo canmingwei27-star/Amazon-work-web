@@ -1,7 +1,7 @@
 (() => {
   const el=id=>document.getElementById('keyword-'+id);
   const scope='/api/general/keywords/';
-  const model=createSkillPicker(el('skill'),{scope:()=> 'general-keywords',defaults:['amazon-keyword-labeling']});
+  const model=createSkillPicker(el('skill'),{scope:()=> 'general-keywords'});
   const fields=new Map([['产品名称',el('product-name')]]);
   const hints={
     '核心功能':'产品能做什么','适用对象':'人群、动物、设备或型号','使用场景':'例如户外或庭院',
@@ -17,13 +17,13 @@
   }
   let workbook, result, latest, view='classify', inspectRevision=0, running=false, viewing=0;
   let marketLoad, savedMarket, saveQueue=Promise.resolve();
-  let libraryItems=[], libraryProduct='';
+  let libraryItems=[], libraryProduct='', activeRun;
 
-  async function request(endpoint,data){
+  async function request(endpoint,data,signal){
     const options=data===undefined?{cache:'no-store'}:{
       method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),
     };
-    const response=await apiFetch(scope+endpoint,options);
+    const response=await apiFetch(scope+endpoint,{...options,signal});
     const value=await response.json();
     if(!response.ok)throw Error(value.error||'操作失败，请重试');
     return value;
@@ -190,6 +190,9 @@
     const product=el('product-name').value.trim();
     const market=el('market').value.trim();
     if(!product||!market){running=false;el('run').disabled=false;el('file-button').disabled=false;status.textContent='请填写产品名称和目标站点。';return;}
+    const controller=new AbortController();
+    activeRun=controller;
+    el('stop').hidden=false;
     const started=Date.now();
     const tick=()=>{status.textContent='正在分类并保存关键词库 · '+Math.floor((Date.now()-started)/1000)+' 秒';};
     tick();
@@ -197,13 +200,17 @@
     try{
       await saveMarket();
       const skill=await model.getSelection();
-      latest=await request('classify',{...workbook,sheet:Number(el('sheet').value),market,product,facts,skill});
+      controller.signal.throwIfAborted();
+      if(!skill){el('skill').open=true;throw Error('请在右上角 Skill 设置中选择并应用分类 Skill，再开始分类。');}
+      latest=await request('classify',{...workbook,sheet:Number(el('sheet').value),market,product,facts,skill},controller.signal);
       status.textContent=latest.libraryWarning||'分类完成，已保存到关键词库。';
       if(view==='classify')showResult(latest);
       else refreshLibrary(viewing);
-    }catch(error){status.textContent=error.message;}
-    finally{clearInterval(timer);running=false;el('run').disabled=false;el('file-button').disabled=false;}
+    }catch(error){status.textContent=controller.signal.aborted?'已停止分类。':error.message;}
+    finally{clearInterval(timer);activeRun=null;running=false;el('stop').hidden=true;el('run').disabled=false;el('file-button').disabled=false;}
   };
+
+  el('stop').onclick=()=>activeRun?.abort();
 
   function tableRow(values){
     const tr=document.createElement('tr');

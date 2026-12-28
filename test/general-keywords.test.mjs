@@ -36,7 +36,7 @@ test('关键词分类按行写回，重复词仅判断一次，结果可从关�
     assert.deepEqual(JSON.parse(input).keywords.map(([word])=>word),['plastic rivet tool','rivet gun']);
     return {reply:'["精准词","流量词/大词"]'};
   }};
-  const route=keywordRoutes(ai,{async get(){return undefined;}},store);
+  const route=keywordRoutes(ai,{async get(name){return name==='fixture'?{content:'测试规则'}:undefined;}},store);
   const server=http.createServer((req,res)=>route(req,res,new URL(req.url,'http://localhost'),{id:'test'}));
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   t.after(()=>server.close());
@@ -51,7 +51,10 @@ test('关键词分类按行写回，重复词仅判断一次，结果可从关�
   assert.equal((await request('preference')).market,'美国站');
   const {sheets}=await request('inspect',{file});
   assert.deepEqual(sheets.map(item=>item.name),['关键词数据']);
-  const result=await request('classify',{file,sheet:sheets[0].id,market:'美国站',facts:'塑料铆钉工具',product:'塑料铆钉工具',name:'原始关键词.xlsx'});
+  const missing=await fetch(base+'classify',{method:'POST',body:'{}'});
+  assert.equal(missing.status,400);
+  assert.match((await missing.json()).error,/Skill/);
+  const result=await request('classify',{file,sheet:sheets[0].id,market:'美国站',facts:'塑料铆钉工具',product:'塑料铆钉工具',skill:'fixture',name:'原始关键词.xlsx'});
   assert.equal(result.name,'原始关键词_已分类.xlsx');
   assert.deepEqual(result.preview.map(({row,tag})=>[row,tag]),[[2,'精准词'],[3,'精准词'],[5,'流量词/大词'],[6,'待确认']]);
   const record=(await request('library')).items[0];

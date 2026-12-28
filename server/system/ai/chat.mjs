@@ -21,11 +21,11 @@ export class AiChat {
     return this.request([{role: 'user', content: text}]);
   }
 
-  async complete(system, input) {
-    return this.request([{role: 'system', content: system}, {role: 'user', content: input}], 120000);
+  async complete(system, input, signal) {
+    return this.request([{role: 'system', content: system}, {role: 'user', content: input}], 120000, signal);
   }
 
-  async request(messages, timeoutMs = this.timeoutMs) {
+  async request(messages, timeoutMs = this.timeoutMs, signal) {
     const secret = await this.settings.secret();
     if (!secret || !secret.apiKey) throw new Error('尚未配置 AI 接口密钥，请先在 AI 接入中保存');
     const url = this.buildUrl(secret.endpoint);
@@ -37,7 +37,7 @@ export class AiChat {
         method: 'POST',
         headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + secret.apiKey},
         body: JSON.stringify({model: secret.model || (String(secret.endpoint).includes('deepseek') ? 'deepseek-flash' : 'gpt-4o-mini'), messages}),
-        signal: controller.signal,
+        signal: signal ? AbortSignal.any([signal,controller.signal]) : controller.signal,
       });
     } catch (error) {
       if (error?.name === 'AbortError') throw new Error('AI 请求超时，请检查网络或接口地址');
