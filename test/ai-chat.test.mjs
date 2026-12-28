@@ -56,3 +56,28 @@ test('DeepSeek：地址 https://api.deepseek.com 与默认模型 deepseek-flash'
   assert.equal(called.body.model, 'deepseek-flash');
   assert.equal(called.init.headers.Authorization, 'Bearer sk-deepseek-test');
 }));
+
+test('全局停止取消活动请求，旧任务不能继续发起新请求',async()=>{
+  let upstreamCalls=0;
+  let onStart;
+  const started=new Promise(resolve=>{onStart=resolve;});
+  const chat=new AiChat({secret:async()=>({apiKey:'fixture',endpoint:'https://example.test'})},{
+    fetchImpl:async(_url,{signal})=>{
+      upstreamCalls++;
+      if(upstreamCalls>1)return Response.json({choices:[{message:{content:'新任务'}}]});
+      onStart();
+      return new Promise((_,reject)=>signal.addEventListener('abort',()=>reject(signal.reason),{once:true}));
+    },
+  });
+  const run=chat.withOperation(async()=>{
+    await assert.rejects(chat.send('进行中'),/管理员停止/);
+    await assert.rejects(chat.send('旧任务下一批'),/管理员停止/);
+  });
+  await started;
+  assert.equal(chat.status().active,1);
+  assert.equal(chat.stopAll().stopped,1);
+  await run;
+  assert.equal(chat.status().active,0);
+  assert.equal(upstreamCalls,1);
+  assert.equal((await chat.withOperation(()=>chat.send('新任务'))).reply,'新任务');
+});

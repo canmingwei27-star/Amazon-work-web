@@ -114,6 +114,12 @@ async function handle(req, res) {
   if (url.pathname === '/api/accounts/password') return handlePassword(req,res,user);
   if (url.pathname === '/api/accounts/presence') return handlePresence(req,res,presenceBeacon?csrfToken:null);
   if (url.pathname === '/api/ai') return handleAi(req, res, user);
+  if (url.pathname === '/api/ai/runtime') {
+    if (req.method === 'GET') return sendJson(res,200,{...aiChat.status(),canStop:user.role==='admin'});
+    if (req.method !== 'POST') return sendJson(res,405,{error:'不支持的方法'});
+    if (user.role !== 'admin') return sendJson(res,403,{error:'仅管理员可强制停止 AI'});
+    return sendJson(res,200,aiChat.stopAll());
+  }
   if (url.pathname === '/api/ai/chat') return handleAiChat(req, res);
   if (['inspect','classify','extract','preference','library'].some(part=>url.pathname==='/api/general/keywords/'+part)) return handleKeywords(req,res,url,user);
   if (url.pathname === '/api/listing/generate') return handleListing(req, res, user);
@@ -136,7 +142,7 @@ async function handle(req, res) {
 }
 
 const server = http.createServer((req, res) => {
-  handle(req, res).catch(() => {
+  aiChat.withOperation(()=>handle(req, res)).catch(() => {
     if (!res.headersSent) sendJson(res, 500, {error: '服务器处理失败，请检查配置与磁盘权限'});
     else res.end();
   });

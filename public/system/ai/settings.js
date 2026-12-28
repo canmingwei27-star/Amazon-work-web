@@ -36,6 +36,39 @@ document.addEventListener('DOMContentLoaded', async () => {
   };
 
 
+  let polling=false, stopping=false;
+  async function refreshRuntime(){
+    if(polling||document.hidden)return;
+    polling=true;
+    try{
+      const {active,canStop}=await request('/api/ai/runtime',{cache:'no-store'});
+      const label=active?'AI 运行中 · '+active+' 个请求':'AI 空闲';
+      $('ai-runtime-status').textContent=label;
+      $('ai-runtime-indicator').textContent=label;
+      $('ai-runtime-indicator').hidden=!active;
+      $('ai-runtime-stop').hidden=!canStop;
+      $('ai-runtime-stop').disabled=!active||stopping;
+    }catch{
+      $('ai-runtime-status').textContent='暂时无法读取 AI 运行状态';
+      $('ai-runtime-indicator').hidden=true;
+      $('ai-runtime-stop').disabled=true;
+    }finally{polling=false;}
+  }
+
+  $('ai-runtime-stop').onclick=async()=>{
+    if(stopping||!confirm('停止全站当前的 AI 请求？这会影响其他正在使用 AI 的成员。'))return;
+    stopping=true;
+    $('ai-runtime-stop').disabled=true;
+    try{
+      const {stopped}=await request('/api/ai/runtime',{method:'POST'});
+      $('ai-runtime-action').textContent=stopped?'已向 '+stopped+' 个运行中的请求发出停止指令。':'当前没有进行中的 AI 请求。';
+    }catch(error){$('ai-runtime-action').textContent=error.message;}
+    finally{stopping=false;refreshRuntime();}
+  };
+  refreshRuntime();
+  setInterval(refreshRuntime,2000);
+  document.addEventListener('visibilitychange',refreshRuntime);
+
   async function refresh() {
     try {
       const info = await request('/api/ai');
