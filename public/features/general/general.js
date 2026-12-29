@@ -55,9 +55,10 @@
 
   window.showGeneralPage=route=>{
     const show=route==='keywords';
-    document.getElementById('general-menu').hidden=show||route==='images';
+    document.getElementById('general-menu').hidden=show||route==='images'||route==='roots';
     document.getElementById('general-keywords').hidden=!show;
     document.getElementById('general-images').hidden=route!=='images';
+    document.getElementById('general-roots').hidden=route!=='roots';
     if(show)loadMarket();
   };
 
@@ -205,7 +206,8 @@
       controller.signal.throwIfAborted();
       if(!skill){el('skill').open=true;throw Error('请在右上角 Skill 设置中选择并应用分类 Skill，再开始分类。');}
       latest=await request('classify',{...workbook,sheet:Number(el('sheet').value),market,product,facts,skill},controller.signal);
-      status.textContent=latest.libraryWarning||'分类完成，已保存到关键词库。';
+      const summary='已处理 '+latest.rows+' 行，补译 '+latest.translated+' 行，待确认 '+latest.pending+' 行。';
+      status.textContent=summary+(latest.libraryWarning||'已保存到关键词库。');
       if(view==='classify')showResult(latest);
       else refreshLibrary(viewing);
     }catch(error){status.textContent=controller.signal.aborted?'已停止分类。':error.message;}
@@ -272,15 +274,142 @@
     }finally{el('filter').disabled=false;}
   };
   el('filter').onchange=renderRows;
-  el('download').onclick=()=>{
-    if(!result)return;
-    const bytes=Uint8Array.fromBase64(result.file);
+  function downloadWorkbook(workbook){
+    if(!workbook)return;
+    const bytes=Uint8Array.fromBase64(workbook.file);
     const url=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
     const link=document.createElement('a');
     link.href=url;
-    link.download=result.name;
+    link.download=workbook.name;
     link.click();
     setTimeout(()=>URL.revokeObjectURL(url),30000);
+  }
+  el('download').onclick=()=>downloadWorkbook(result);
+
+  const roots=id=>document.getElementById('roots-'+id);
+  const rootSkill=createSkillPicker(roots('skill'),{scope:()=> 'general-roots',defaults:['amazon-keyword-root-analysis']});
+  const rootQueue=[];
+  let rootBusy=false;
+
+  function renderRootQueue(){
+    roots('queue').hidden=!rootQueue.length;
+    roots('run').disabled=rootBusy||rootQueue.some(entry=>entry.loading)||!rootQueue.some(entry=>entry.data&&!entry.result);
+    roots('file-button').disabled=roots('library-add').disabled=rootBusy;
+    roots('items').replaceChildren(...rootQueue.map((entry,index)=>{
+      const tr=document.createElement('tr');
+      tr.insertCell().textContent=entry.name;
+      const sheetCell=tr.insertCell();
+      if(entry.sheets?.length>1){
+        const select=document.createElement('select');
+        select.setAttribute('aria-label',entry.name+' 的关键词工作表');
+        select.replaceChildren(...entry.sheets.map(sheet=>new Option(sheet.name,sheet.id)));
+        select.value=entry.data.sheet;
+        select.disabled=rootBusy||Boolean(entry.result);
+        select.onchange=()=>{entry.data.sheet=Number(select.value);};
+        sheetCell.append(select);
+      }else sheetCell.textContent=entry.sheets?.[0]?.name??'—';
+      tr.insertCell().textContent=entry.status;
+      const actions=tr.insertCell();
+      if(entry.result){
+        const download=document.createElement('button');
+        download.type='button';
+        download.textContent='下载 Excel';
+        download.onclick=()=>downloadWorkbook(entry.result);
+        actions.append(download);
+      }
+      const remove=document.createElement('button');
+      remove.type='button';
+      remove.textContent='移除';
+      remove.disabled=rootBusy;
+      remove.onclick=()=>{rootQueue.splice(index,1);renderRootQueue();};
+      actions.append(remove);
+      return tr;
+    }));
+  }
+
+  async function addRootWorkbook(name,load){
+    const entry={name,loading:true,status:'正在读取工作表…'};
+    rootQueue.push(entry);
+    renderRootQueue();
+    try{
+      const file=await load();
+      const {sheets}=await request('inspect',{file});
+      entry.sheets=sheets;
+      entry.data={name,file,sheet:sheets[0].id};
+      entry.status='待分析';
+    }catch(error){entry.status=error.message;}
+    entry.loading=false;
+    renderRootQueue();
+  }
+
+  function addRootFiles(files){
+    if(rootBusy)return;
+    for(const file of files)addRootWorkbook(file.name,async()=>{
+      if(!/\.xlsx$/i.test(file.name)||file.size>5*1024*1024)throw Error('请选择 5 MB 以内的 .xlsx 文件');
+      return new Uint8Array(await file.arrayBuffer()).toBase64();
+    });
+  }
+  roots('file-button').onclick=()=>roots('file').click();
+  roots('file').onchange=()=>{
+    addRootFiles(roots('file').files);
+    roots('file').value='';
+  };
+  roots('paste').onpaste=event=>{
+    event.preventDefault();
+    const files=Array.from(event.clipboardData?.files??[]);
+    if(files.length)addRootFiles(files);
+    else roots('status').textContent='剪贴板里没有 Excel 文件，可点击「选择 Excel」上传。';
+  };
+  roots('library-button').onclick=async()=>{
+    roots('library').hidden=!roots('library').hidden;
+    if(roots('library').hidden)return;
+    roots('library-add').disabled=true;
+    try{
+      const {items}=await request('library');
+      roots('library-files').replaceChildren(...items.map(item=>{
+        const option=new Option(item.product+' · '+item.name,item.id);
+        option.dataset.name=item.name;
+        return option;
+      }));
+      roots('status').textContent=items.length?'':'关键词库暂无表格。';
+    }catch(error){roots('status').textContent=error.message;}
+    finally{roots('library-add').disabled=rootBusy;}
+  };
+  roots('library-add').onclick=()=>{
+    for(const option of roots('library-files').selectedOptions){
+      addRootWorkbook(option.dataset.name,async()=>(await request('library?id='+encodeURIComponent(option.value))).file);
+    }
+    roots('library').hidden=true;
+  };
+  roots('form').onsubmit=async event=>{
+    event.preventDefault();
+    if(roots('run').disabled)return;
+    rootBusy=true;
+    renderRootQueue();
+    try{
+      const skill=await rootSkill.getSelection();
+      if(!skill)throw Error('请先同步 Car-parts 仓库，并选择词根分析 Skill。');
+      const facts=roots('facts').value;
+      const pending=rootQueue.filter(entry=>entry.data&&!entry.result);
+      roots('status').textContent='正在分析 '+pending.length+' 份表格…';
+      let next=0;
+      async function analyze(){
+        while(next<pending.length){
+          const entry=pending[next++];
+          entry.status='正在分析…';
+          renderRootQueue();
+          try{
+            entry.result=await request('roots',{...entry.data,facts,skill});
+            entry.status='已回填 '+entry.result.rootCount+' 条词根';
+          }catch(error){entry.status=error.message;}
+          renderRootQueue();
+        }
+      }
+      await Promise.all(Array.from({length:Math.min(2,pending.length)},analyze));
+      const success=pending.filter(entry=>entry.result).length;
+      roots('status').textContent='本批完成 '+success+' / '+pending.length+' 份表格。';
+    }catch(error){roots('status').textContent=error.message;}
+    finally{rootBusy=false;renderRootQueue();}
   };
 
   const productName=item=>item.product||'未归档产品';

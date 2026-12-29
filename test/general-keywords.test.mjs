@@ -10,7 +10,7 @@ test('关键词分类按行写回，重复词仅判断一次，结果可从关�
   sheet.addRows([
     ['关键词','关键词翻译','AC推荐词','流量占比'],
     ['plastic rivet tool','塑料铆钉工具','原始值',0.3],
-    ['plastic rivet tool','塑料铆钉工具','原始值 2',0.2],
+    ['plastic rivet tool','N/A','原始值 2',0.2],
     [],
     ['rivet gun','铆钉枪',null,0.1],
     [null,null,'保留原数据'],
@@ -25,6 +25,9 @@ test('关键词分类按行写回，重复词仅判断一次，结果可从关�
   other.addRow(['保留','001']);
   const picture=workbook.addImage({extension:'png',base64:'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j5XcAAAAASUVORK5CYII='});
   other.addImage(picture,'C1:D2');
+  const roots=workbook.addWorksheet('Unique Words');
+  roots.addRows([['词语','出现频次','百分比'],['rivet',3,0.5],['gun',1,0.25],['blue',1,0.25]]);
+  roots.getCell('A2').font={italic:true};
   const file=Buffer.from(await workbook.xlsx.writeBuffer()).toString('base64');
   const values=new Map();
   const store={
@@ -33,10 +36,17 @@ test('关键词分类按行写回，重复词仅判断一次，结果可从关�
     async namesStartingWith(prefix){return [...values.keys()].filter(key=>key.startsWith(prefix));},
   };
   const ai={async complete(_system,input){
-    assert.deepEqual(JSON.parse(input).keywords.map(([word])=>word),['plastic rivet tool','rivet gun']);
-    return {reply:'["精准词","流量词/大词"]'};
+    const data=JSON.parse(input);
+    if(data.roots){
+      assert.deepEqual(data.roots.map(([word])=>word),['rivet','gun','blue']);
+      return {reply:'[["品类","铆钉"],["品类","铆钉枪"],["颜色","蓝色"]]'};
+    }
+    assert.deepEqual(data.keywords,[['plastic rivet tool','塑料铆钉工具',true],['rivet gun','铆钉枪',false]]);
+    return {reply:'[["精准词","塑料铆钉安装工具"],["流量词/大词",null]]'};
   }};
-  const route=keywordRoutes(ai,{async get(name){return name==='fixture'?{content:'测试规则'}:undefined;}},store);
+  const route=keywordRoutes(ai,{async get(name){
+    if(name==='fixture'||name==='amazon-keyword-root-analysis')return {content:'测试规则'};
+  }},store);
   const server=http.createServer((req,res)=>route(req,res,new URL(req.url,'http://localhost'),{id:'test'}));
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   t.after(()=>server.close());
@@ -67,6 +77,19 @@ test('关键词分类按行写回，重复词仅判断一次，结果可从关�
   assert.deepEqual(out.getRow(1).values.slice(1),['关键词','关键词翻译','词性','AC推荐词','流量占比',,2026]);
   assert.equal(out.getRow(4).hasValues,false);
   assert.equal(out.getCell('D3').value,'原始值 2');
+  assert.equal(out.getCell('B2').value,'塑料铆钉工具');
+  assert.equal(out.getCell('B3').value,'塑料铆钉安装工具');
+  assert.equal(result.translated,1);
+  assert.equal(exported.getWorksheet('Unique Words').getCell('D1').value,null);
+  const analyzed=await request('roots',{file:result.file,sheet:sheets[0].id,name:result.name,skill:'amazon-keyword-root-analysis'});
+  assert.equal(analyzed.rootCount,3);
+  const rootWorkbook=new ExcelJS.Workbook();
+  await rootWorkbook.xlsx.load(Buffer.from(analyzed.file,'base64'));
+  const exportedRoots=rootWorkbook.getWorksheet('Unique Words');
+  assert.deepEqual(exportedRoots.getRow(2).values.slice(1),['rivet',3,0.5,'品类','精准词词根','铆钉']);
+  assert.equal(exportedRoots.getCell('E3').value,null);
+  assert.equal(exportedRoots.getCell('E4').value,'未收录');
+  assert.equal(exportedRoots.getCell('D2').font.italic,true);
   assert.equal(out.getCell('E2').value,0.3);
   assert.equal(out.getCell('E2').numFmt,'0.00%');
   assert.equal(out.getColumn(5).width,25);

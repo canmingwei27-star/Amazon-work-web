@@ -1,8 +1,8 @@
-#general-keywords .keyword-workspace,.keyword-stack{display:grid;gap:16px}
-#general-keywords>a{display:inline-block;margin-bottom:14px}
+#general-keywords .keyword-workspace,#general-roots .keyword-workspace,.keyword-stack{display:grid;gap:16px}
+#general-keywords>a,#general-roots>a{display:inline-block;margin-bottom:14px}
 .keyword-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px}
 .keyword-grid label,.keyword-grid select,.keyword-grid input:not([type=file]),.keyword-stack textarea{display:block;width:100%}
-#general-keywords [hidden]{display:none!important}
+#general-keywords [hidden],#general-roots [hidden]{display:none!important}
 #general-images [hidden]{display:none!important}
 #general-image-overview,#general-image-notes{white-space:pre-wrap}
 .keyword-grid small{display:block;margin-top:6px}
@@ -16,4 +16,16 @@
 .keyword-table{overflow:auto;max-height:380px}
 .keyword-table table{width:100%}
 .keyword-table th,.keyword-table td{text-align:left;padding:8px 10px}
+.roots-workspace{grid-template-columns:minmax(0,3fr) minmax(0,2fr);align-items:start}
+#roots-form{margin:0}
+.roots-workspace .form-panel-header h3,#roots-queue .form-panel-header h3{font-size:16px}
+.roots-workspace p{margin:0}
+.roots-workspace .keyword-upload{width:100%;margin-top:0}
+.roots-table table{table-layout:fixed}
+.roots-table th,.roots-table td{white-space:normal;overflow-wrap:anywhere}
+.roots-table th:first-child{width:40%}
+.roots-table th:last-child{width:18%}
+.roots-table select{width:100%;min-width:0}
+.roots-table button{white-space:nowrap}
+@media(max-width:660px){.roots-workspace{grid-template-columns:1fr}.roots-table table{min-width:480px}}
 @media(max-width:660px){.keyword-grid{grid-template-columns:1fr}.keyword-custom-row{grid-template-columns:1fr 1fr}.keyword-custom-row button{grid-column:2;justify-self:end}}

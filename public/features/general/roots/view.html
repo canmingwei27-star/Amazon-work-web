@@ -1,0 +1,41 @@
+<div id="general-roots" hidden>
+  <a href="#general">← 返回通用</a>
+  <section class="sf-card keyword-workspace">
+    <header class="form-panel-header"><h2>词根分析</h2><details id="roots-skill"></details></header>
+    <form id="roots-form" class="keyword-stack">
+      <div class="keyword-grid roots-workspace">
+        <div class="form-panel keyword-stack">
+          <header class="form-panel-header"><h3>添加表格</h3></header>
+          <div class="paste-image keyword-upload" id="roots-paste" tabindex="0" aria-label="Excel 文件粘贴区">
+            <button id="roots-file-button" type="button">选择 Excel</button>
+            <small>可多选，或点击此处后粘贴 Excel 文件。每份最多 5 MB。</small>
+          </div>
+          <input id="roots-file" type="file" accept=".xlsx" multiple hidden>
+          <div class="keyword-actions">
+            <button type="button" id="roots-library-button">从关键词库调用</button>
+          </div>
+        </div>
+        <div class="form-panel keyword-stack">
+          <header class="form-panel-header"><h3>怎么用</h3></header>
+          <p class="caption">添加一份或多份已打标的关键词表。每份 Excel 须包含 <strong>Unique Words</strong> 工作表。右上角可选择「词根分析」Skill。</p>
+          <p class="caption">分析结果按原顺序写入 D–F 列，包含属性、关键词性和中文翻译。完成后可逐份下载。</p>
+          <label>产品资料（选填）<textarea id="roots-facts" rows="3" maxlength="14000" placeholder="补充本批表格共用的品类、用途或适用场景"></textarea></label>
+        </div>
+      </div>
+      <div id="roots-library" class="form-panel keyword-stack" hidden>
+        <label>关键词库<select id="roots-library-files" multiple size="5"></select></label>
+        <div class="keyword-actions"><button id="roots-library-add" type="button">添加所选表格</button></div>
+      </div>
+      <div class="form-panel keyword-stack" id="roots-queue" hidden>
+        <header class="form-panel-header"><h3>本批表格</h3></header>
+        <div class="keyword-table roots-table">
+          <table><thead><tr><th>表格</th><th>关键词工作表</th><th>状态</th><th>操作</th></tr></thead><tbody id="roots-items"></tbody></table>
+        </div>
+      </div>
+      <div class="keyword-actions keyword-submit">
+        <p class="caption" id="roots-status" role="status"></p>
+        <button id="roots-run" type="submit" class="primary" disabled>开始分析</button>
+      </div>
+    </form>
+  </section>
+</div>

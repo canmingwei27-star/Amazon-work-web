@@ -124,7 +124,7 @@ async function handle(req, res) {
   }
   if (url.pathname === '/api/ai/chat') return handleAiChat(req, res);
   if (['/api/general/images/plan','/api/general/images/generate'].includes(url.pathname)) return handleImages(req,res,url.pathname.split('/').at(-1));
-  if (['inspect','classify','extract','preference','library','upload','labels'].some(part=>url.pathname==='/api/general/keywords/'+part)) return handleKeywords(req,res,url,user);
+  if (['inspect','classify','extract','preference','library','upload','labels','roots'].some(part=>url.pathname==='/api/general/keywords/'+part)) return handleKeywords(req,res,url,user);
   if (url.pathname === '/api/listing/generate') return handleListing(req, res, user);
   if (url.pathname === '/api/listing/revise') return handleListing(req, res, user, true);
   if (url.pathname === '/api/listing/library') return handleListingLibrary(req, res, url);

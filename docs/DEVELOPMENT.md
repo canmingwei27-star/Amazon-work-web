@@ -20,7 +20,7 @@ docs/
 │  │  ├─ skills/                skll 技能管理
 │  │  └─ theme/                 账号级主题和壁纸
 │  └─ features/
-│     ├─ general/               关键词分类、关键词库、图片生成
+│     ├─ general/               关键词分类、关键词库、词根分析、图片生成
 │     ├─ listing/               附件批量生成与变体绑定、填写信息生成、listing库
 │     └─ automotive/            OE 图文录入、车型配对、SKU 关联、批量图片与图库
 └─ REBUILD.md                   全新环境复刻
@@ -28,7 +28,7 @@ docs/
 
 | 改动范围 | 按需打开 |
 |---|---|
-| 关键词分类、原表上传和关键词库 | [通用](development/features/general/README.md) |
+| 关键词分类、原表上传、关键词库和词根分析 | [通用](development/features/general/README.md) |
 | Listing 和 A+ 图片策划、生成与下载 | [通用](development/features/general/README.md#图片生成) |
 | 基础界面、导航、卡片 | [基础 UI](development/ui/README.md) |
 | Listing 附件批量生成、实时状态、资料更正、变体绑定、填写生成和库 | [listing](development/features/listing/README.md) |
