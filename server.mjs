@@ -1,4 +1,5 @@
 import {keywordRoutes} from './server/features/general/keywords.mjs';
+import {imageRoutes} from './server/features/general/images.mjs';
 import {updateRoutes} from './server/system/updates/routes.mjs';
 import {skillsRoutes} from './server/system/skills/routes.mjs';
 import {listingRoutes} from './server/features/listing/routes.mjs';
@@ -55,6 +56,7 @@ const handleAutomotive = automotiveRoutes(store,aiChat,skillCatalog);
 const handleBatchImages = batchImageRoutes(store,automotiveCatalog,aiChat,skillCatalog);
 const handleSkills = skillsRoutes(skillCatalog,store);
 const handleKeywords = keywordRoutes(aiChat,skillCatalog,store);
+const handleImages = imageRoutes(aiChat,aiSettings,skillCatalog);
 const handleUpdates = updateRoutes(updates);
 const port = Number(process.env.PORT || 3000);
 
@@ -121,6 +123,7 @@ async function handle(req, res) {
     return sendJson(res,200,aiChat.stopAll());
   }
   if (url.pathname === '/api/ai/chat') return handleAiChat(req, res);
+  if (['/api/general/images/plan','/api/general/images/generate'].includes(url.pathname)) return handleImages(req,res,url.pathname.split('/').at(-1));
   if (['inspect','classify','extract','preference','library','upload','labels'].some(part=>url.pathname==='/api/general/keywords/'+part)) return handleKeywords(req,res,url,user);
   if (url.pathname === '/api/listing/generate') return handleListing(req, res, user);
   if (url.pathname === '/api/listing/revise') return handleListing(req, res, user, true);

@@ -1,0 +1,36 @@
+<section id="general-images" hidden>
+  <header>
+    <a href="#general">返回通用</a>
+    <h2>图片生成</h2>
+  </header>
+  <form id="general-image-form" class="sf-card keyword-stack">
+    <label for="general-image-type">图片类型</label>
+    <select id="general-image-type" name="type">
+      <option value="listing">Listing 主图和副图</option>
+      <option value="regular">普通 A+</option>
+      <option value="premium">高级 A+（桌面和移动端）</option>
+    </select>
+    <label for="general-image-details">产品资料</label>
+    <textarea id="general-image-details" name="details" rows="5" maxlength="10000" required placeholder="产品名称、实际规格、卖点、使用场景和包装清单"></textarea>
+    <label for="general-image-evidence">竞品和评论资料（选填）</label>
+    <textarea id="general-image-evidence" name="evidence" rows="3" maxlength="10000" placeholder="粘贴竞品文案、评论摘录或关键词"></textarea>
+    <label for="general-image-reference">产品参考图（选填，最大 5 MB）</label>
+    <input id="general-image-reference" name="reference" type="file" accept="image/png,image/jpeg,image/webp">
+    <div><button type="submit">策划图位</button></div>
+  </form>
+  <p id="general-image-status" role="status"></p>
+  <section id="general-image-plan" class="sf-card keyword-stack" hidden>
+    <h3>图片策划</h3>
+    <p id="general-image-overview"></p>
+    <label for="general-image-slot">图位</label>
+    <select id="general-image-slot"></select>
+    <p id="general-image-notes"></p>
+    <label for="general-image-prompt">生成提示词</label>
+    <textarea id="general-image-prompt" rows="6" maxlength="10000"></textarea>
+    <div><button id="general-image-generate" type="button">生成当前图位</button></div>
+    <figure id="general-image-result" hidden>
+      <img id="general-image-preview" alt="" style="max-width:100%;height:auto">
+      <figcaption><a id="general-image-download">下载 PNG</a></figcaption>
+    </figure>
+  </section>
+</section>

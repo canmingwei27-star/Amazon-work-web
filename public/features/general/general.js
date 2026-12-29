@@ -55,8 +55,9 @@
 
   window.showGeneralPage=route=>{
     const show=route==='keywords';
-    document.getElementById('general-menu').hidden=show;
+    document.getElementById('general-menu').hidden=show||route==='images';
     document.getElementById('general-keywords').hidden=!show;
+    document.getElementById('general-images').hidden=route!=='images';
     if(show)loadMarket();
   };
 

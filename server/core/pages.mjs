@@ -13,6 +13,7 @@ const views = {
   general: 'features/general/view.html',
   'general-menu': 'features/general/menu.html',
   'general-keywords': 'features/general/keywords/view.html',
+  'general-images': 'features/general/images/view.html',
   automotive: 'features/automotive/view.html',
   'automotive-menu': 'features/automotive/menu.html',
   'automotive-oe-entry': 'features/automotive/oe-entry/view.html',

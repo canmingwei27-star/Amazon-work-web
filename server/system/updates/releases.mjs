@@ -1,6 +1,7 @@
-export const APP_VERSION='1.9.10';
+export const APP_VERSION='1.9.11';
 
 export const RELEASES=Object.freeze({
+ '1.9.11':'通用模块新增 Listing 与 A+ 图片策划和生成',
  '1.9.10':'网页在线状态与首位管理员保护',
  '1.9.9':'优化 Listing 预览圆角与留白',
  '1.9.8':'全站主题统一、壁纸取色与工作台留空',

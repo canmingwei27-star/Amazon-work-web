@@ -11,3 +11,9 @@
 - 工作簿包含公式、合并单元格等依赖位置的内容时，先在 Excel 中手动插入「词性」列，服务随后直接写入该列。ExcelJS 支持范围以外的高级工作簿对象无法保证完整往返。
 
 定向验证：`node --test test/general-keywords.test.mjs test/ui-contract.test.mjs test/server.test.mjs`。
+
+## 图片生成
+
+在「通用 → 图片生成」填写产品资料，可附竞品或评论资料及一张产品参考图。策划支持 Listing MAIN/PT01–PT06、普通 A+ 和高级 A+ 桌面及移动配对。可编辑每个图位的提示词、单独生成、预览与下载 PNG。浏览器按目标尺寸等比缩放并在需要时补白。
+
+策划使用「AI 接入」的对话模型，上传参考图时要求模型支持视觉输入。同步 Car-parts 后会读取 `amazon-image-generation` 技能内容。生成使用 OpenAI 兼容的 `/images/generations`，附图时使用 `/images/edits`，接口须返回 `b64_json`。默认沿用 AI 接入的地址和密钥，模型默认为 `gpt-image-1`。服务端可配置 `IMAGE_API_ENDPOINT`、`IMAGE_API_KEY`、`IMAGE_API_MODEL`。
