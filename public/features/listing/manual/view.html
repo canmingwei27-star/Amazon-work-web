@@ -1,26 +1,74 @@
-<form id="listing-form" hidden><label>模式<select name="mode"><option value="automotive_oe" selected>汽配 OE</option><option value="standard">常规</option></select></label>
+<form id="listing-form" hidden>
+<fieldset class="listing-manual-group listing-manual-settings listing-wide">
+<legend>生成设置</legend>
+<label class="listing-wide">模式<select name="mode"><option value="automotive_oe" selected>汽配 OE</option><option value="standard">常规</option></select></label>
 <label>SKU<input name="sku" required maxlength="80"></label>
 <label>品牌<input name="brand" maxlength="120" placeholder="填写商品品牌（选填）" aria-describedby="listing-brand-status"><small id="listing-brand-status" role="status" hidden></small></label>
 <label>站点<input name="market" required maxlength="60" value="Amazon US"></label>
 <label>目标语言<input name="language" required maxlength="60" value="en-US"></label>
-<div class="listing-wide listing-manual-toggles">
+<div class="listing-manual-toggles">
 <label class="form-toggle"><input type="checkbox" name="parent">父体（共用文案）</label>
 <label class="form-toggle"><input type="checkbox" name="useInstructions">填写生成指令</label>
 <label class="form-toggle" id="listing-sku-fitment-option"><input type="checkbox" name="useSkuFitment">使用套装级适配车型</label>
 <label id="listing-generation-instructions" hidden>生成指令<textarea name="instructions" maxlength="4000" placeholder="选填，例如：五点优先突出主配件，避免重复描述" disabled></textarea></label>
 </div>
+</fieldset>
 <div id="listing-manual-input" class="listing-wide">
 <p id="listing-automotive-sku" role="status">输入 SKU 后自动读取汽配资料。</p>
 <div id="listing-manual-fields" hidden>
-<label>商品资料与已确认适配<textarea name="facts" required maxlength="14000" placeholder="品牌、类目、规格、套装配件、车型、年款及底盘"></textarea></label>
-<div class="listing-manual-options">
-<label>竞品资料<textarea name="competitors" maxlength="6000" placeholder="粘贴竞品标题、亮点和五点"></textarea></label>
-<label>关键词与词根<textarea name="keywords" maxlength="6000"></textarea></label>
-<label>后台专用 OE<textarea name="backendOe" maxlength="250" placeholder="空格或换行分隔"></textarea></label>
-<label>补充禁词<textarea name="forbidden" maxlength="3000" placeholder="一行一个"></textarea></label>
+<fieldset class="listing-manual-group listing-product-fields">
+<legend>本品资料</legend>
+<label>产品名称<input name="productName" maxlength="300" placeholder="例如：水槽置物架"></label>
+<label>商品类目<input name="productCategory" maxlength="300" placeholder="例如：厨房收纳"></label>
+<label>核心功能<textarea name="productFeatures" maxlength="3000" placeholder="产品能做什么"></textarea></label>
+<label>适用对象<textarea name="productAudience" maxlength="3000" placeholder="适用人群、设备或型号"></textarea></label>
+<label>使用场景<textarea name="productUsage" maxlength="3000" placeholder="适用地点、环境或用途"></textarea></label>
+<label>规格与属性<textarea name="productSpecs" maxlength="3000" placeholder="材质、尺寸、颜色、容量或型号"></textarea></label>
+<label>包装内容<textarea name="productPackage" maxlength="3000" placeholder="主商品、件数及配件"></textarea></label>
+<label>不支持的功能与使用限制<textarea name="productLimits" maxlength="3000" placeholder="例如：不适用直径小于 30 cm 的水槽"></textarea></label>
+<div id="listing-product-attributes" class="listing-wide" hidden></div>
+<div class="listing-wide"><button type="button" id="listing-add-product-attribute">添加属性</button></div>
+<template id="listing-product-attribute-template">
+<div class="listing-product-attribute">
+<label>属性名称<input name="attributeName" maxlength="80" placeholder="例如：安装方式"></label>
+<label>属性值<input name="attributeValue" maxlength="500" placeholder="例如：免打孔"></label>
+<button type="button" aria-label="移除此属性">移除</button>
+</div>
+</template>
+<details class="listing-wide">
+<summary>粘贴本品资料</summary>
+<textarea name="facts" aria-label="粘贴本品资料" maxlength="14000" placeholder="粘贴完整资料，或补充上方未覆盖的信息"></textarea>
+</details>
+</fieldset>
+<div class="listing-reference-fields">
+<fieldset class="listing-manual-group">
+<legend>关键词库与词根</legend>
+<input type="file" id="listing-keyword-table" accept=".xlsx,.csv,.tsv" aria-label="上传关键词库与词根表" aria-describedby="listing-keyword-table-status">
+<small id="listing-keyword-table-status" role="status">使用同一个 XLSX、CSV 或 TSV 文件。</small>
+<details>
+<summary>粘贴关键词与词根</summary>
+<textarea name="keywords" aria-label="粘贴关键词与词根" maxlength="6000" placeholder="粘贴表格单元格，或补充关键词、词根及其标签"></textarea>
+</details>
+</fieldset>
+<fieldset class="listing-manual-group">
+<legend>竞品资料</legend>
+<input type="file" id="listing-competitor-table" accept=".xlsx,.csv,.tsv" aria-label="上传竞品信息表" aria-describedby="listing-competitor-table-status">
+<small id="listing-competitor-table-status" role="status">使用独立的 XLSX、CSV 或 TSV 文件。</small>
+<details>
+<summary>粘贴竞品资料</summary>
+<textarea name="competitors" aria-label="粘贴竞品资料" maxlength="6000" placeholder="粘贴竞品标题、亮点和五点"></textarea>
+</details>
+</fieldset>
+<details class="listing-manual-group">
+<summary>补充禁词</summary>
+<textarea name="forbidden" aria-label="补充禁词" maxlength="3000" placeholder="一行一个"></textarea>
+</details>
 </div>
 </div>
+<div class="listing-manual-actions">
 <button type="submit" class="primary">生成 Listing</button>
+<p id="listing-manual-status" role="status"></p>
+</div>
 </div>
 
 </form>

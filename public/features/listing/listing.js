@@ -45,6 +45,13 @@
   const selections = new Map();
   const menu = document.getElementById('listing-menu');
   const entryPage = document.getElementById('listing-entry');
+  const entryWorkArea = document.getElementById('listing-work-area');
+  const entryInput = document.getElementById('listing-entry-input');
+  const entryPreview = document.getElementById('listing-entry-preview');
+  const manualSwitch = document.getElementById('listing-manual-switch');
+  const showInput = document.getElementById('listing-show-input');
+  const showPreview = document.getElementById('listing-show-preview');
+  const manualStatus = document.getElementById('listing-manual-status');
   const libraryPage = document.getElementById('listing-library');
   const preview = document.getElementById('listing-preview');
   const uploadPanel = document.getElementById('listing-attachment-input');
@@ -376,6 +383,19 @@
     });
     download('Image-Plan.html', [doc]);
   };
+  function setManualView(view) {
+    const manual = page === 'manual';
+    const viewing = manual && view === 'preview';
+    manualSwitch.hidden = !manual;
+    entryWorkArea.classList.toggle('listing-manual-work-area', manual);
+    entryInput.hidden = viewing;
+    entryPreview.hidden = manual && !viewing;
+    showInput.setAttribute('aria-pressed', String(!viewing));
+    showPreview.setAttribute('aria-pressed', String(viewing));
+  }
+  showInput.onclick = () => setManualView('input');
+  showPreview.onclick = () => setManualView('preview');
+
   async function generate(payload, source) {
     if (generating) throw new Error('正在生成，请等待当前请求结束');
     generating = true;
@@ -391,12 +411,42 @@
         selected = result.sku;
         render();
         status.textContent = '预览已生成，确认后可保存当前 SKU。';
+        if (source === 'manual') {
+          manualStatus.textContent = '已生成预览。';
+          setManualView('preview');
+          showPreview.focus();
+        }
       }
     } finally {
       generating = false;
     }
   }
   const manualFields=document.getElementById('listing-manual-fields');
+  const productAttributes = document.getElementById('listing-product-attributes');
+  const attributeTemplate = document.getElementById('listing-product-attribute-template');
+  const addAttribute = document.getElementById('listing-add-product-attribute');
+  addAttribute.onclick = () => {
+    const row = attributeTemplate.content.firstElementChild.cloneNode(true);
+    row.querySelector('button').onclick = () => {
+      const fallback = row.nextElementSibling?.querySelector('input') || addAttribute;
+      row.remove();
+      productAttributes.hidden = !productAttributes.childElementCount;
+      fallback.focus();
+    };
+    productAttributes.append(row);
+    productAttributes.hidden = false;
+    row.querySelector('input').focus();
+  };
+  const manualTables = [['keywordTable', 'listing-keyword-table', '关键词库与词根表'],
+    ['competitorTable', 'listing-competitor-table', '竞品信息表']].map(([key, id, label]) => {
+    const control = document.getElementById(id);
+    const feedback = document.getElementById(id + '-status');
+    const hint = feedback.textContent;
+    control.onchange = () => {
+      feedback.textContent = control.files[0] ? '生成时读取所选表格。' : hint;
+    };
+    return {key, control, feedback, label};
+  });
   const manualInstructions=document.getElementById('listing-generation-instructions');
   const skuFitmentOption=document.getElementById('listing-sku-fitment-option');
   form.elements.useInstructions.onchange=()=>{
@@ -409,7 +459,7 @@
   function syncManualMode() {
     const automotive=form.elements.mode.value==='automotive_oe';
     manualFields.hidden=automotive;
-    for(const field of manualFields.querySelectorAll('textarea'))field.disabled=automotive;
+    for(const field of manualFields.querySelectorAll('input, textarea'))field.disabled=automotive;
     skuLookupStatus.hidden=!automotive;
     skuFitmentOption.hidden=!automotive;
     form.elements.useSkuFitment.disabled=!automotive;
@@ -439,18 +489,60 @@
   form.onsubmit = async event => {
     event.preventDefault();
     const submit = form.querySelector('button[type=submit]');
-    const input = Object.fromEntries(new FormData(form));
+    const formData = new FormData(form);
+    const input = Object.fromEntries(formData);
     delete input.useInstructions;
     input.parent = input.parent === 'on';
     input.useSkuFitment = input.useSkuFitment === 'on';
     if(input.mode==='automotive_oe')input.source='automotive_sku';
     submit.disabled = true;
-    status.textContent = '正在生成 Listing…';
+    manualStatus.textContent = '正在生成 Listing…';
     try {
+      if (input.mode === 'standard') {
+        const fields = [['productName', '产品名称'], ['productCategory', '商品类目'],
+          ['productFeatures', '核心功能'], ['productAudience', '适用对象'], ['productUsage', '使用场景'],
+          ['productSpecs', '规格与属性'], ['productPackage', '包装内容'],
+          ['productLimits', '不支持的功能与使用限制'], ['facts', '粘贴的本品资料']];
+        const facts = fields.flatMap(([key, label]) => {
+          const value = input[key]?.trim();
+          delete input[key];
+          return value ? [label + '：' + value] : [];
+        });
+        const names = formData.getAll('attributeName');
+        const values = formData.getAll('attributeValue');
+        delete input.attributeName;
+        delete input.attributeValue;
+        for (const [index, rawName] of names.entries()) {
+          const name = rawName.trim();
+          const value = values[index].trim();
+          if (!name && !value) continue;
+          if (!name || !value) throw new Error('请补全自定义属性的名称和属性值');
+          facts.push('自定义属性 · ' + name + '：' + value);
+        }
+        input.facts = facts.join('\n');
+        if (!input.facts) throw new Error('请填写本品资料，或粘贴已有资料');
+        if (input.facts.length > 14000) throw new Error('本品资料合计最多 14,000 字符');
+        const selectedTables = manualTables.map(table => ({...table, file: table.control.files[0]}));
+        for (const {key, control, file, feedback, label} of selectedTables) {
+          if (!file) continue;
+          try {
+            input[key] = await window.readListingManualTable(file);
+            if (file === control.files[0]) {
+              feedback.textContent = '表格已读取。';
+            }
+          } catch (error) {
+            const message = label + '：' + (error instanceof RangeError ? '无法识别表格格式' : error.message);
+            throw new Error(message);
+          }
+        }
+      }
       input.skill=await skillPicker.getSelection('listing-manual');
       await generate(input,'manual');
     }
-    catch (error) {status.textContent = error.message;}
+    catch (error) {
+      manualStatus.textContent = error.message;
+      if (page === 'manual') setManualView('input');
+    }
     finally {submit.disabled = false;}
   };
   window.currentAttachmentSku = () => page === 'attachment' ? selected : undefined;
@@ -509,6 +601,7 @@
     libraryPage.hidden = page !== 'library';
     uploadPanel.hidden = page !== 'attachment';
     form.hidden = page !== 'manual';
+    setManualView('input');
     settings.open = false;
     settings.hidden = entryPage.hidden;
     document.getElementById('listing-entry-title').textContent = page === 'attachment' ? '附件生成' : '填写信息生成';

@@ -3,8 +3,12 @@
 <div id="listing-entry" hidden>
 <div class="listing-heading"><div><a href="#listing">← 返回 listing</a><h2 id="listing-entry-title"></h2></div><!-- view:listing-settings -->
 </div>
-<div class="listing-work-area">
-<section class="sf-card"><!-- view:listing-attachment -->
+<div id="listing-manual-switch" class="listing-manual-switch" role="group" aria-label="Listing 视图" hidden>
+<button type="button" id="listing-show-input" aria-controls="listing-entry-input" aria-pressed="true">填写信息</button>
+<button type="button" id="listing-show-preview" aria-controls="listing-entry-preview" aria-pressed="false">Listing 预览</button>
+</div>
+<div class="listing-work-area" id="listing-work-area">
+<section id="listing-entry-input" class="sf-card"><!-- view:listing-attachment -->
 <!-- view:listing-manual -->
 </section><div id="listing-entry-preview"></div></div></div>
 <!-- view:listing-library -->

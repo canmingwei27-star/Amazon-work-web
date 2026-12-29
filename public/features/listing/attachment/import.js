@@ -85,14 +85,25 @@
       }).filter(line => line.trim());
   }
 
-  async function readWorkbook(file) {
+  async function readWorkbook(file, manualTable = false) {
     const parts = await readOfficeParts(file, name =>
-      name === 'xl/sharedStrings.xml' || /^xl\/worksheets\/sheet\d+\.xml$/.test(name));
+      name === 'xl/sharedStrings.xml' || /^xl\/worksheets\/sheet\d+\.xml$/.test(name)
+      || (manualTable && ['xl/workbook.xml', 'xl/_rels/workbook.xml.rels'].includes(name)));
     const elements = (element, tag) => [...element.getElementsByTagNameNS('*', tag)];
     const text = (el, tag) => elements(el, tag).map(item => item.textContent).join('');
     const shared = parts.has('xl/sharedStrings.xml')
       ? elements(parseXml(parts.get('xl/sharedStrings.xml')), 'si').map(item => text(item, 't'))
       : [];
+    const sheetNames = new Map();
+    if (manualTable && parts.has('xl/workbook.xml') && parts.has('xl/_rels/workbook.xml.rels')) {
+      const targets = new Map(elements(parseXml(parts.get('xl/_rels/workbook.xml.rels')), 'Relationship')
+        .map(item => [item.getAttribute('Id'), item.getAttribute('Target')]));
+      for (const sheet of elements(parseXml(parts.get('xl/workbook.xml')), 'sheet')) {
+        const id = sheet.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
+        const target = targets.get(id);
+        if (target) sheetNames.set(target.startsWith('/') ? target.slice(1) : 'xl/' + target, sheet.getAttribute('name'));
+      }
+    }
     return [...parts].filter(([name]) => name.startsWith('xl/worksheets/')).flatMap(([name, source]) => {
       const rows = elements(parseXml(source), 'row').map(row => {
         const cells = [];
@@ -108,7 +119,9 @@
         }
         return cells;
       }).filter(row => row.length);
-      return [name.split('/').at(-1), ...serializeRows(rows)];
+      if (!manualTable) return [name.split('/').at(-1), ...serializeRows(rows)];
+      return rows.length ? ['工作表：' + (sheetNames.get(name) || name.split('/').at(-1)),
+        ...rows.map(row => JSON.stringify(Array.from(row, cell => cell || '')))] : [];
     });
   }
 
@@ -120,7 +133,7 @@
       row.flatMap((value, index) => value ? [(columns[index] || '列 ' + (index + 1)) + ': ' + value] : []))];
   }
 
-  async function readTextTable(file, extension) {
+  async function readTextTable(file, extension, manualTable = false) {
     if (file.size > limit) throw new Error('文本文件最多 2 MB');
     const text = (await file.text()).replace(/^\uFEFF/, '');
     if (extension === 'txt') return text.split(/\r?\n/);
@@ -140,8 +153,17 @@
     if (quoted) throw new Error('表格中的引号未闭合');
     row.push(cell.trim());
     if (row.some(Boolean)) rows.push(row);
-    return serializeRows(rows);
+    return manualTable ? rows.map(row => JSON.stringify(row)) : serializeRows(rows);
   }
+
+  window.readListingManualTable = async file => {
+    const extension = file.name.split('.').at(-1).toLowerCase();
+    if (!['xlsx', 'csv', 'tsv'].includes(extension)) throw new Error('请选择 XLSX、CSV 或 TSV 表格');
+    const rows = extension === 'xlsx' ? await readWorkbook(file, true) : await readTextTable(file, extension, true);
+    const text = rows.join('\n');
+    if (!text || text.length > 24000) throw new Error('表格为空或提取内容超过 24,000 字符，请保留相关工作表或列后重新上传');
+    return {name:file.name,text};
+  };
 
   const fileList = document.getElementById('listing-attachment-files');
   const log = document.getElementById('listing-attachment-log');
