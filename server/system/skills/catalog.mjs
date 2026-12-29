@@ -94,7 +94,12 @@ export class SkillCatalog {
     const batch = [];
     for (let i=0;i<files.length;i+=5) {
       batch.push(...await Promise.all(files.slice(i,i+5).map(async file => {
-        const content = await this.fetchText('https://raw.githubusercontent.com/'+owner+'/'+name+'/'+commit.sha+'/'+file.path, 150000);
+        if (!/^[a-f0-9]{40}$/.test(file.sha)) throw new Error('GitHub 技能文件版本无效');
+        const blob = JSON.parse(await this.fetchText(base+'/git/blobs/'+file.sha, 210000));
+        if (blob.encoding !== 'base64' || typeof blob.content !== 'string') throw new Error('GitHub 技能文件编码无效');
+        const bytes = Buffer.from(blob.content, 'base64');
+        if (bytes.length > 150000) throw new Error('GitHub 文件超过大小限制');
+        const content = bytes.toString('utf8');
         return {...skill(content,'GitHub · '+ref,file.path.split('/').at(-2) || name), revision:commit.sha, repository:owner+'/'+name};
       })));
     }
