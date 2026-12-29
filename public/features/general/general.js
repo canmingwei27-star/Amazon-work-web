@@ -18,6 +18,7 @@
   let workbook, result, latest, view='classify', inspectRevision=0, running=false, viewing=0;
   let marketLoad, savedMarket, saveQueue=Promise.resolve();
   let libraryItems=[], libraryProduct='', activeRun;
+  const draftLabels=new Map();
 
   async function request(endpoint,data,signal){
     const options=data===undefined?{cache:'no-store'}:{
@@ -224,6 +225,10 @@
   }
   function showResult(data){
     result=data;
+    draftLabels.clear();
+    el('edit-actions').hidden=view!=='library';
+    el('save-labels').disabled=true;
+    el('edit-status').textContent='';
     el('result').hidden=false;
     el('result-count').textContent=data.name+' · '+data.rows+' 行 · '+data.pending+' 待确认';
     el('filter').replaceChildren(new Option('全部词性',''),...Object.entries(data.counts).map(([tag,count])=>new Option(tag+' ('+count+')',tag)));
@@ -231,8 +236,40 @@
   }
   function renderRows(){
     const tag=el('filter').value;
-    el('preview').replaceChildren(...result.preview.filter(item=>!tag||item.tag===tag).map(item=>tableRow([item.row,item.word,item.translation,item.tag])));
+    el('preview').replaceChildren(...result.preview.filter(item=>!tag||item.tag===tag).map(item=>{
+      if(view!=='library')return tableRow([item.row,item.word,item.translation,item.tag]);
+      const select=document.createElement('select');
+      select.setAttribute('aria-label','第 '+item.row+' 行词性');
+      select.replaceChildren(...Object.keys(result.counts).map(label=>new Option(label,label)));
+      select.value=draftLabels.get(item.row)||item.tag;
+      select.onchange=()=>{
+        if(select.value===item.tag)draftLabels.delete(item.row);
+        else draftLabels.set(item.row,select.value);
+        el('save-labels').disabled=!draftLabels.size;
+        el('edit-status').textContent=draftLabels.size?'待保存 '+draftLabels.size+' 行':'';
+      };
+      return tableRow([item.row,item.word,item.translation,select]);
+    }));
   }
+  el('save-labels').onclick=async()=>{
+    const id=result.id, revision=viewing;
+    el('save-labels').disabled=true;
+    el('preview').querySelectorAll('select').forEach(select=>select.disabled=true);
+    el('filter').disabled=true;
+    try{
+      const data=await request('labels',{id,changes:[...draftLabels].map(([row,tag])=>({row,tag}))});
+      const current=libraryItems.find(item=>item.id===id);
+      if(current)current.pending=data.pending;
+      if(latest?.id===id)latest=data;
+      if(viewing===revision&&result.id===id){
+        renderLibrary();
+        showResult(data);
+        el('edit-status').textContent='已保存，下载的 Excel 已更新。';
+      }
+    }catch(error){
+      if(viewing===revision){el('edit-status').textContent=error.message;renderRows();el('save-labels').disabled=!draftLabels.size;}
+    }finally{el('filter').disabled=false;}
+  };
   el('filter').onchange=renderRows;
   el('download').onclick=()=>{
     if(!result)return;
@@ -301,4 +338,50 @@
       renderLibrary();
     }catch(error){if(viewing===revision)status.textContent=error.message;}
   }
+
+  let uploadSource, uploadRevision=0;
+  const uploadForm=el('library-upload');
+  const uploadButton=uploadForm.querySelector('button[type=submit]');
+  el('upload-file').onchange=async()=>{
+    const revision=++uploadRevision, file=el('upload-file').files[0];
+    uploadSource=null;
+    el('upload-sheet-field').hidden=true;
+    if(!file)return;
+    uploadButton.disabled=true;
+    el('upload-status').textContent='正在读取工作表…';
+    try{
+      if(!/\.xlsx$/i.test(file.name)||file.size>5*1024*1024)throw Error('请选择 5 MB 以内的 .xlsx 文件');
+      const bytes=new Uint8Array(await file.arrayBuffer());
+      const data={file:bytes.toBase64(),name:file.name};
+      const {sheets}=await request('inspect',data);
+      if(revision!==uploadRevision)return;
+      uploadSource=data;
+      el('upload-sheet').replaceChildren(...sheets.map(sheet=>new Option(sheet.name,sheet.id)));
+      el('upload-sheet-field').hidden=sheets.length<2;
+      el('upload-status').textContent='可以上传到词库。';
+    }catch(error){if(revision===uploadRevision)el('upload-status').textContent=error.message;}
+    finally{if(revision===uploadRevision)uploadButton.disabled=false;}
+  };
+  uploadForm.onsubmit=async event=>{
+    event.preventDefault();
+    if(!uploadSource||uploadButton.disabled)return;
+    uploadButton.disabled=true;
+    el('upload-file').disabled=true;
+    el('upload-status').textContent='正在上传到词库…';
+    try{
+      const data=await request('upload',{...uploadSource,sheet:Number(el('upload-sheet').value),
+        product:el('upload-product').value,market:el('upload-market').value});
+      uploadForm.reset();
+      uploadSource=null;
+      el('upload-sheet-field').hidden=true;
+      el('upload-status').textContent='已上传 '+data.rows+' 行。';
+      if(view==='library'){
+        libraryProduct=productKey(data);
+        const revision=++viewing;
+        await refreshLibrary(revision);
+        if(viewing===revision)showResult(data);
+      }
+    }catch(error){el('upload-status').textContent=error.message;}
+    finally{el('upload-file').disabled=false;uploadButton.disabled=false;}
+  };
 })();

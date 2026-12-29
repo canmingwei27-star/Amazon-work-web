@@ -1,5 +1,7 @@
 # 通用
 
+关键词库支持手动上传 Excel 并按产品归档。已有词性会保留，缺少的词性标为待确认。进入词库预览后可以筛选并逐行修订，再一次保存到对应 Excel。这两个操作无需调用 AI。
+
 左侧「通用」进入二级菜单，选择「关键词分类」。深链为 `#general/keywords`。页面在 `public/features/general/`，服务在 `server/features/general/keywords.mjs`。
 
 - 选择或粘贴卖家精灵 .xlsx，预先识别含「关键词」及「关键词翻译」的工作表。浏览器仅在剪贴板提供文件时支持文件粘贴。

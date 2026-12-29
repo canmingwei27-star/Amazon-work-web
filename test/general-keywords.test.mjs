@@ -73,4 +73,12 @@ test('关键词分类按行写回，重复词仅判断一次，结果可从关�
   assert.equal(out.getCell('C1').font.bold,true);
   assert.equal(exported.getWorksheet('其他').getCell('B1').value,'001');
   assert.equal(exported.getWorksheet('其他').getImages().length,1);
+  const imported=await request('upload',{file:result.file,product:'手动上传',market:'美国站',name:'外部词库.xlsx'});
+  assert.equal(imported.preview[0].tag,'精准词');
+  const edited=await request('labels',{id:imported.id,changes:[{row:6,tag:'相关词'}]});
+  assert.equal(edited.pending,0);
+  assert.equal((await request('library?id='+imported.id)).preview.at(-1).tag,'相关词');
+  const corrected=new ExcelJS.Workbook();
+  await corrected.xlsx.load(Buffer.from(edited.file,'base64'));
+  assert.equal(corrected.getWorksheet('关键词数据').getCell('C6').value,'相关词');
 });

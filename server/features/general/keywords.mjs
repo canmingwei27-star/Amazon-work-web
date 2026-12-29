@@ -132,6 +132,16 @@ export function keywordRoutes(aiChat,catalog,store) {
       }
       if(req.method!=='POST')return sendJson(res,405,{error:'仅支持 POST'});
       const body=await readBody(req,7*1024*1024);
+      const editing=url.pathname.endsWith('/labels');
+      const importing=url.pathname.endsWith('/upload');
+      let saved;
+      if(editing){
+        if(!/^[a-f0-9]{24}$/.test(body.id??''))throw Error('记录编号无效');
+        saved=await store.readJson('kw-data-'+body.id+'.json');
+        if(!saved)throw Error('未找到关键词表');
+        if(!Array.isArray(body.changes)||!body.changes.length||body.changes.length>2000||
+          body.changes.some(item=>!Number.isInteger(item?.row)||!tags.includes(item.tag)))throw Error('词性修改格式无效');
+      }
       if(url.pathname.endsWith('/extract')){
         const raw=String(body.raw??'').trim().slice(0,14000);
         if(!raw)throw Error('请粘贴产品信息');
@@ -144,22 +154,32 @@ export function keywordRoutes(aiChat,catalog,store) {
       const selected=typeof body.skill==='string'?body.skill.trim():'';
       const skill=classify&&selected?await catalog.get(selected):null;
       if(classify&&!skill)throw Error('请先在右上角选择并应用有效的分类 Skill');
-      const bytes=Buffer.from(String(body.file??''),'base64');
-      if(!bytes.length||bytes.length>maxFile)throw Error('请选择 5 MB 以内的 .xlsx 文件');
+      const bytes=Buffer.from(String(saved?.file??body.file??''),'base64');
+      if(!bytes.length||(!editing&&bytes.length>maxFile))throw Error('请选择 5 MB 以内的 .xlsx 文件');
       checkContainer(bytes);
       const workbook=new ExcelJS.Workbook();
       await workbook.xlsx.load(bytes);
       const matches=findSheets(workbook);
       if(!matches.length)throw Error('找不到同时包含「关键词」和「关键词翻译」的工作表');
       if(url.pathname.endsWith('/inspect'))return sendJson(res,200,{sheets:matches.map(({sheet,row})=>({id:sheet.id,name:sheet.name,rows:sheet.rowCount-row}))});
-      const target=matches.find(({sheet})=>sheet.id===body.sheet)||(matches.length===1&&body.sheet==null?matches[0]:null);
+      const target=matches.find(({sheet})=>saved?sheet.name===saved.sheet:sheet.id===body.sheet)||(matches.length===1&&body.sheet==null?matches[0]:null);
       if(!target)throw Error('请选择要分类的工作表');
-      const market=String(body.market??'').trim(), facts=String(body.facts??'').trim();
-      if(!market||market.length>60||!facts||facts.length>14000)throw Error('请填写目标站点和本品资料（最多 14,000 字）');
-      const product=String(body.product??'').trim().replace(/\s+/g,' ');
+      const market=String(saved?.market??body.market??'').trim(), facts=String(body.facts??'').trim();
+      if(!market||market.length>60||(classify&&(!facts||facts.length>14000)))throw Error(classify?'请填写目标站点和本品资料（最多 14,000 字）':'请填写目标站点（最多 60 字）');
+      const product=String(saved?.product??body.product??'').trim().replace(/\s+/g,' ');
       if(!product||product.length>120)throw Error('请填写产品名称（最多 120 字）');
       const rows=scanRows(target);
       const position=insertionColumn(workbook,target);
+      if(importing||editing){
+        const changes=new Map((body.changes??[]).map(({row,tag})=>[row,tag]));
+        for(const row of rows){
+          const existing=position.insert?'':cellText(target.sheet.getCell(row.row,position.col));
+          if(existing&&!tags.includes(existing))throw Error('第 '+row.row+' 行词性无法识别：'+existing);
+          row.tag=changes.get(row.row)||existing||'待确认';
+          changes.delete(row.row);
+        }
+        if(changes.size)throw Error('部分修改行不在关键词表内');
+      }else{
       const unique=new Map(rows.filter(row=>row.word).map(row=>[row.word,row]));
       const source=[...unique.values()];
       const labels=new Map();
@@ -190,17 +210,19 @@ export function keywordRoutes(aiChat,catalog,store) {
       }
       controller.signal.throwIfAborted();
       for(const row of rows)row.tag=labels.get(row.word)||'待确认';
+      }
       writeLabels(target,position,rows);
       const output=await workbook.xlsx.writeBuffer();
       if(controller.signal.aborted||res.destroyed)return;
-      const id=randomBytes(12).toString('hex');
-      const name=String(body.name||'关键词').replace(/[\\/:*?"<>|]/g,'_').replace(/\.xlsx$/i,'').slice(0,180)+'_已分类.xlsx';
-      const meta={id,name,product,market,sheet:target.sheet.name,created:new Date().toISOString(),rows:rows.length,pending:rows.filter(row=>row.tag==='待确认').length};
+      const id=saved?.id??randomBytes(12).toString('hex');
+      const name=saved?.name??(String(body.name||'关键词').replace(/[\\/:*?"<>|]/g,'_').replace(/\.xlsx$/i,'').slice(0,180)+(importing?'':'_已分类')+'.xlsx');
+      const meta={id,name,product,market,sheet:target.sheet.name,created:saved?.created??new Date().toISOString(),rows:rows.length,pending:rows.filter(row=>row.tag==='待确认').length};
       const result={...meta,file:Buffer.from(output).toString('base64'),preview:rows,counts:Object.fromEntries(tags.map(tag=>[tag,rows.filter(row=>row.tag===tag).length]))};
       try{
         await store.writeJson('kw-data-'+id+'.json',result);
         await store.writeJson('kw-meta-'+id+'.json',meta);
       }catch{
+        if(importing||editing)throw Error('关键词库保存失败，请重试');
         result.libraryWarning='关键词库保存失败，请先下载本次结果。';
       }
       sendJson(res,200,result);
