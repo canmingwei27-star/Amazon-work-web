@@ -65,6 +65,10 @@ export function automotiveRoutes(store,ai,skills) {
         await catalog.mutate(()=>catalog.deleteOE(url.searchParams.get('oe')));
         return sendJson(res,200,{ok:true});
       }
+      if(req.method==='DELETE'&&url.pathname==='/api/automotive/sku'){
+        await catalog.mutate(()=>catalog.deleteSku(url.searchParams.get('sku'),url.searchParams.get('updatedAt')));
+        return sendJson(res,200,{ok:true});
+      }
       if (req.method === 'GET') {
         if(!url.searchParams.has('sku')){
           const page=Math.max(1,Number.parseInt(url.searchParams.get('page'),10)||1);

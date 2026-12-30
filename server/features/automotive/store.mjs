@@ -100,7 +100,7 @@ export class AutomotiveStore {
     const skus = await this.store.namesStartingWith('auto-sku-');
     for(const skuKey of skus.filter(name=>/^auto-sku-[A-Za-z0-9_-]{43}\.json$/.test(name))) {
       const sku = await this.store.readJson(skuKey);
-      if(sku?.oeList.some(part=>lookup(part)===oe) || sku?.backendOe?.some(part=>lookup(part)===oe)) {
+      if(!sku?.deleted&&(sku?.oeList?.some(part=>lookup(part)===oe) || sku?.backendOe?.some(part=>lookup(part)===oe))) {
         throw new Error('该 OE 已关联 SKU '+sku.sku+'，请先解除关联');
       }
     }
@@ -113,6 +113,11 @@ export class AutomotiveStore {
   }
   async saveSku(input) {
     const sku = field(input?.sku,'SKU',80,true);
+    const id=key('sku',sku);
+    if(input.expectedUpdatedAt!==undefined){
+      const current=await this.store.readJson(id);
+      if(!current||current.deleted||(current.updatedAt??null)!==input.expectedUpdatedAt)throw new Error('套装已变更，请从目录重新打开后编辑');
+    }
     const values = field(input?.oeList,'关联 OE',2400,true).split(/[\s,，、;；]+/).filter(Boolean);
     const parts = new Map();
     for(const value of values){
@@ -136,13 +141,26 @@ export class AutomotiveStore {
       fitment:field(input?.fitment,'套装车型适配资料',12000),
       notes:field(input?.notes,'备注',2000),series:field(input?.series,'套装系列',120),
       launchCycle:field(input?.launchCycle,'上架周期',60),updatedAt:new Date().toISOString()};
-    const id=key('sku',sku);
     await this.saveRecord('sku',id,entry,input.image);
     return {...this.summary(entry),partNames:Object.fromEntries(links.map(item=>[item.oe,item.name])),common:commonFitment(links)};
   }
+  async deleteSku(value,expectedUpdatedAt) {
+    const sku=field(value,'SKU',80,true);
+    const id=key('sku',sku);
+    const current=await this.store.readJson(id);
+    if(!current)return;
+    if(!current.deleted){
+      if(expectedUpdatedAt!==null&&(current.updatedAt??'')!==expectedUpdatedAt)throw new Error('套装已变更，请刷新目录后再删除');
+      await this.store.writeJson(id,{deleted:true});
+    }
+    if(this.export){
+      try{await this.export.write('sku',id.slice('auto-sku-'.length,-5),null);}
+      catch{throw new Error('套装已删除，但台账刷新失败，请重试删除');}
+    }
+  }
   async getSku(sku) {
     const record = await this.store.readJson(key('sku',field(sku,'SKU',80,true)));
-    if(!record)return null;
+    if(!record||record.deleted)return null;
     const links=await Promise.all(record.oeList.map(oe=>this.store.readJson(key('oe',lookup(oe)))));
     return {...this.summary(record),partNames:Object.fromEntries(links.filter(Boolean).map(item=>[item.oe,item.name])),
       common:commonFitment(links.map((item,index)=>item||{oe:record.oeList[index],fitment:''}))};
@@ -167,7 +185,7 @@ export class AutomotiveStore {
   async commonFitmentSource(value) {
     const sku=field(value,'SKU',80,true);
     const record=await this.store.readJson(key('sku',sku));
-    if(!record)throw new Error('未找到该 SKU');
+    if(!record||record.deleted)throw new Error('未找到该 SKU');
     const parts=new Map(record.oeList.map(oe=>[lookup(oe),{oe,backendOnly:false}]));
     for(const oe of record.backendOe??[]){
       if(!parts.has(lookup(oe)))parts.set(lookup(oe),{oe,backendOnly:true});

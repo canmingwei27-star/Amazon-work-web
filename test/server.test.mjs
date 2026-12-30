@@ -76,6 +76,22 @@ test('HTTP：登录、账号权限、退出与代理下 CSRF',async()=>{
  assert.deepEqual(filtered.items.map(item=>item.sku),['KIT-3']);
  const details=await (await fetch(skuDirectory+'?sku=KIT-3',{headers})).json();
  assert.equal(details.parts[0].quantity,2);
+ const editKit={sku:'KIT-3',name:'更新套装',oeList:'ABC-001*3',expectedUpdatedAt:details.updatedAt};
+ const editSku=data=>fetch(skuDirectory,{method:'POST',headers,body:JSON.stringify(data)});
+ const editResponse=await editSku(editKit);
+ assert.equal(editResponse.status,200);
+ const edited=await editResponse.json();
+ assert.equal(edited.parts[0].quantity,3);
+ assert.equal((await editSku(editKit)).status,400);
+ const deleteSku=updatedAt=>fetch(skuDirectory+'?'+new URLSearchParams({sku:'KIT-3',updatedAt}),{method:'DELETE',headers});
+ assert.equal((await deleteSku(details.updatedAt)).status,400);
+ assert.equal((await deleteSku(edited.updatedAt)).status,200);
+ assert.equal((await deleteSku(edited.updatedAt)).status,200);
+ assert.equal((await fetch(skuDirectory+'?sku=KIT-3',{headers})).status,404);
+ assert.equal((await fetch(skuDirectory+'/common-fitment?sku=KIT-3',{headers})).status,400);
+ assert.equal((await editSku({...editKit,expectedUpdatedAt:edited.updatedAt})).status,400);
+ assert.equal((await (await fetch(skuDirectory,{headers})).json()).total,1);
+ assert.equal((await (await fetch(base+'/api/automotive/oe?oe=ABC-001',{headers})).json()).item.oe,'ABC-001');
  assert.equal((await fetch(base+'/api/automotive/oe?q=ABC-001')).status,401);
  for(const p of ['/','/api.js','/style.css','/launcher.css','/launcher.js','/accounts.js','/updates.js','/motion.js','/table-scroll.js'])assert.equal((await fetch(base+p,{headers})).status,200,p);
  for(const p of ['/fitment','/fitment.js','/fitment-data.js']){const r=await fetch(base+p,{headers});assert.equal(r.status,404,p);}

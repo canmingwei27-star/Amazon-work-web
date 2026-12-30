@@ -30,11 +30,11 @@
     if(legacyOE)showOETab(oeQueryOpen);
     else oeQueryOpen=false;
   };
-  async function request(endpoint,query,body) {
+  async function request(endpoint,query,body,method) {
     const suffix = query ? '?' + new URLSearchParams(query) : '';
     const response = await apiFetch('/api/automotive/'+endpoint+suffix,body ? {
       method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),
-    } : {});
+    } : {method});
     const result = await response.json();
     if(!response.ok) throw new Error(result.error || '请求失败');
     return result;
@@ -378,7 +378,41 @@
     summary.className='sku-directory-summary';
     const identity=document.createElement('div');
     identity.append(heading,details);
-    summary.append(identity);
+    const actions=document.createElement('div');
+    actions.className='automotive-actions';
+    const edit=document.createElement('button');
+    edit.type='button';
+    edit.textContent='编辑套装';
+    edit.onclick=()=>{
+      showSkuTab(false);
+      sku.execute(async()=>{
+        const fresh=await request('sku',{sku:record.sku});
+        populateSkuForm(fresh);
+        setSkuEdit(fresh);
+        sku.form.elements.name.focus();
+        return '正在编辑套装 '+fresh.sku;
+      });
+    };
+    const remove=document.createElement('button');
+    remove.type='button';
+    remove.textContent='删除套装';
+    remove.onclick=async()=>{
+      if(!confirm('删除套装 '+record.sku+'？关联的 OE 资料会保留。'))return;
+      const revision=directoryRevision;
+      remove.disabled=edit.disabled=true;
+      try{
+        await request('sku',{sku:record.sku,updatedAt:record.updatedAt??''},null,'DELETE');
+        if(directoryRevision===revision){
+          directorySku='';
+          await loadDirectoryPage(directoryPage);
+        }
+      }catch(error){
+        if(directoryRevision===revision)directoryStatus.textContent=error.message;
+        remove.disabled=edit.disabled=false;
+      }
+    };
+    actions.append(edit,remove);
+    summary.append(identity,actions);
     const list=document.createElement('table');
     const header=list.createTHead().insertRow();
     for(const label of ['OE 号','配件名称','数量']){
@@ -457,21 +491,9 @@
           output.append(note);
         }
         if(!result.rows.length)return;
-        const table=document.createElement('table');
-        const header=table.createTHead().insertRow();
-        for(const label of ['车型','年款']){
-          const cell=document.createElement('th');
-          cell.scope='col';
-          cell.textContent=label;
-          header.append(cell);
-        }
-        const body=table.createTBody();
-        for(const {label,from,to} of result.rows){
-          const item=body.insertRow();
-          item.insertCell().textContent=label;
-          item.insertCell().textContent=to===null?from+'–开放':from===to?from:from+'–'+to;
-        }
-        output.append(table);
+        const text=result.text?.trim();
+        if(text)output.append(fitmentMarkdown(text));
+        else status.textContent='此结果没有分组文本，请重新计算共同适配。';
       }
       async function load(generate){
         calculate.disabled=true;
@@ -508,6 +530,12 @@
       };
       select.onchange=load;
       load();
+    });
+    option('套装备注',()=>{
+      const notes=document.createElement('p');
+      notes.className='sku-directory-notes';
+      notes.textContent=record.notes?.trim()||'暂无套装备注。';
+      content.replaceChildren(notes);
     });
     const layout=document.createElement('div');
     layout.className='sku-directory-layout';
@@ -553,6 +581,8 @@
     try{
       const {items,total,size}=await request('sku',{q:directoryQuery,page});
       if(revision!==directoryRevision)return;
+      const lastPage=Math.max(1,Math.ceil(total/size));
+      if(page>lastPage)return loadDirectoryPage(lastPage);
       directoryPage=page;
       for(const item of items){
         const button=document.createElement('button');
@@ -726,6 +756,7 @@
     while(skuRows.children.length<count)addSkuRow();
     syncSkuCount();
   };
+  let editingSku=null;
   const sku = handler('automotive-sku-entry',async input => {
     const rows=[...skuRows.children].map(row=>({
       oe:row.querySelector('[data-oe]').value.trim(),
@@ -739,12 +770,13 @@
     if(!parts.length)throw new Error('请至少填写一个实物配件 OE');
     const record=await request('sku',null,{
       ...input,
+      expectedUpdatedAt:editingSku?.updatedAt,
       oeList:parts.map(row=>row.oe+'*'+row.quantity).join('\n'),
       mainOe:parts.filter(row=>row.main).map(row=>row.oe).join(','),
       backendOe:rows.filter(row=>row.backend).map(row=>row.oe).join(','),
       image:await skuPhoto.value(),
     });
-    skuPhoto.restore(record.sku,record.hasImage);
+    resetSkuForm();
     showDirectory(record);
     try{
       const {stale}=await request('sku/common-fitment',{sku:record.sku});
@@ -758,6 +790,31 @@
     return '已保存 SKU '+record.sku;
   });
   const skuPhoto = imageInput('sku',sku.form);
+  const skuLoad=document.getElementById('automotive-sku-load');
+  const skuCancel=document.getElementById('sku-edit-cancel');
+  function setSkuEdit(record){
+    editingSku=record?{updatedAt:record.updatedAt??null}:null;
+    sku.form.elements.sku.readOnly=Boolean(record);
+    skuLoad.hidden=Boolean(record);
+    skuCancel.hidden=!record;
+    document.getElementById('sku-save').textContent=record?'保存修改':'保存 SKU';
+  }
+  function resetSkuForm(){
+    setSkuEdit(null);
+    sku.form.reset();
+    skuRows.replaceChildren();
+    skuCards.replaceChildren();
+    skuDrafts.clear();
+    skuCount.max=30;
+    addSkuRow();
+    syncSkuCount();
+    for(const name of ['showFitment','showNotes','useInstructions'])sku.form.elements[name].onchange();
+    skuPhoto.restore('',false);
+  }
+  skuCancel.onclick=()=>{
+    resetSkuForm();
+    directoryTab.click();
+  };
   const skuProcess=document.getElementById('sku-fitment-process');
   for(const label of sku.form.querySelectorAll('[data-sku-expand]')){
     const toggle=sku.form.elements[label.dataset.skuExpand];
@@ -777,28 +834,33 @@
     fields.fitment.value=result.fitment;
     return '整理完成，请核对后保存 SKU。';
   });
-  document.getElementById('automotive-sku-load').onclick = () => {
+  function populateSkuForm(entry){
+    const form=sku.form;
+    form.elements.sku.value=entry.sku;
+    form.elements.name.value=entry.name??'';
+    const parts=entry.parts || entry.oeList.map(oe=>({oe,quantity:1}));
+    const rows=[...parts,...(entry.backendOe || []).map(oe=>({oe,backend:true}))];
+    skuRows.replaceChildren();
+    skuCount.max=Math.max(30,rows.length);
+    for(const row of rows)addSkuRow(row);
+    if(!rows.length)addSkuRow();
+    syncSkuCount();
+    form.elements.notes.value=entry.notes??'';
+    form.elements.fitment.value=entry.fitment??'';
+    form.elements.showFitment.checked=Boolean(entry.fitment);
+    form.elements.showNotes.checked=Boolean(entry.notes);
+    form.elements.useInstructions.checked=false;
+    form.elements.instructions.value='';
+    for(const name of ['showFitment','showNotes','useInstructions'])form.elements[name].onchange();
+    form.elements.series.value=entry.series??'';
+    form.elements.launchCycle.value=entry.launchCycle??'';
+    skuPhoto.restore(entry.sku,entry.hasImage);
+  }
+  skuLoad.onclick = () => {
     if(!sku.form.elements.sku.reportValidity())return;
-    sku.execute(async (input,form) => {
+    sku.execute(async input => {
       const entry = await request('sku',{sku:input.sku});
-      form.elements.name.value=entry.name;
-      const parts=entry.parts || entry.oeList.map(oe=>({oe,quantity:1}));
-      const rows=[...parts,...(entry.backendOe || []).map(oe=>({oe,backend:true}))];
-      skuRows.replaceChildren();
-      skuCount.max=Math.max(30,rows.length);
-      for(const row of rows)addSkuRow(row);
-      if(!rows.length)addSkuRow();
-      syncSkuCount();
-      form.elements.notes.value=entry.notes;
-      form.elements.fitment.value=entry.fitment??'';
-      form.elements.showFitment.checked=Boolean(entry.fitment);
-      form.elements.showNotes.checked=Boolean(entry.notes);
-      form.elements.useInstructions.checked=false;
-      form.elements.instructions.value='';
-      for(const name of ['showFitment','showNotes','useInstructions'])form.elements[name].onchange();
-      form.elements.series.value=entry.series??'';
-      form.elements.launchCycle.value=entry.launchCycle??'';
-      skuPhoto.restore(entry.sku,entry.hasImage);
+      populateSkuForm(entry);
       showDirectory(entry);
       return '已读取 SKU '+entry.sku;
     });
