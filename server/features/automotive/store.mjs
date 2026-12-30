@@ -194,6 +194,29 @@ export class AutomotiveStore {
     }
     return {items:matches.slice((page-1)*size,page*size),total:matches.length,page,size};
   }
+  async renameSeries(oldValue,newValue) {
+    const previous=field(oldValue,'原套装系列',120,true);
+    const next=field(newValue,'套装系列',120,true);
+    const keys=(await this.store.namesStartingWith('auto-sku-')).filter(name=>/^auto-sku-[A-Za-z0-9_-]{43}\.json$/.test(name));
+    let count=0;
+    for(const id of keys){
+      const record=await this.store.readJson(id);
+      if(!record||record.deleted||record.series!==previous)continue;
+      const updated={...record,series:next,updatedAt:new Date().toISOString()};
+      await this.saveRecord('sku',id,updated);
+      count++;
+    }
+    return {count};
+  }
+  async renamePart(value,name) {
+    const oe=oeNumber(value);
+    const id=key('oe',lookup(oe));
+    const record=await this.store.readJson(id);
+    if(!record||record.deleted)throw new Error('未找到该 OE');
+    const updated={...record,name:field(name,'零件名称',120,true),updatedAt:new Date().toISOString()};
+    await this.saveRecord('oe',id,updated);
+    return this.summary(updated);
+  }
   async commonFitmentSource(value) {
     const sku=field(value,'SKU',80,true);
     const record=await this.store.readJson(key('sku',sku));

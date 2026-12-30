@@ -6,6 +6,13 @@ export function automotiveRoutes(store,ai,skills) {
   return async function handleAutomotive(req,res,url) {
     const oe = url.pathname === '/api/automotive/oe';
     try {
+      if(url.pathname==='/api/automotive/sku'&&req.method==='PATCH'){
+        const input=await readBody(req,4096);
+        const result=await catalog.mutate(()=>input.series!==undefined
+          ?catalog.renameSeries(input.series,input.name)
+          :catalog.renamePart(input.oe,input.name));
+        return sendJson(res,200,result);
+      }
       const imageRoute = /^\/api\/automotive\/(oe|sku)\/image$/.exec(url.pathname);
       if (imageRoute) {
         const kind = imageRoute[1];

@@ -33,11 +33,22 @@
   async function request(endpoint,query,body,method) {
     const suffix = query ? '?' + new URLSearchParams(query) : '';
     const response = await apiFetch('/api/automotive/'+endpoint+suffix,body ? {
-      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),
+      method:method||'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),
     } : {method});
     const result = await response.json();
     if(!response.ok) throw new Error(result.error || '请求失败');
     return result;
+  }
+  function enableNameEditing(element,value,save){
+    element.title='双击修改名称';
+    element.ondblclick=async event=>{
+      event.preventDefault();
+      event.stopPropagation();
+      const next=prompt('修改名称',value);
+      if(next===null||next.trim()===value)return;
+      try{await save(next.trim());}
+      catch(error){alert(error.message);}
+    };
   }
   function handler(id,run) {
     const form = document.getElementById(id);
@@ -434,7 +445,14 @@
         if(location.hash==='#automotive/oe-entry')showOETab(true);
       };
       item.insertCell().append(link);
-      item.insertCell().textContent=(record.partNames?.[part.oe]||'')+(part.main?'（主配件）':'');
+      const nameCell=item.insertCell();
+      const name=document.createElement('span');
+      name.textContent=record.partNames?.[part.oe]||'';
+      enableNameEditing(name,name.textContent,async next=>{
+        await request('sku',null,{oe:part.oe,name:next},'PATCH');
+        await loadDirectorySku(record.sku);
+      });
+      nameCell.append(name,part.main?'（主配件）':'');
       item.insertCell().textContent=part.quantity;
     }
     const backend=document.createElement('p');
@@ -592,6 +610,10 @@
           const details=document.createElement('details');
           const title=document.createElement('summary');
           title.textContent=group.series+' · '+group.items.length+' 个 SKU';
+          enableNameEditing(title,group.series,async next=>{
+            await request('sku',null,{series:group.series,name:next},'PATCH');
+            await loadDirectoryPage(directoryPage);
+          });
           details.append(title);
           details.open=group.items.some(item=>item.sku===selected);
           directoryList.append(details);
