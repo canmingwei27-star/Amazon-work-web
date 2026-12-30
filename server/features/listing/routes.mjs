@@ -8,6 +8,7 @@ export function listingRoutes(aiChat, skillCatalog, listingLibrary, automotiveCa
   async function readAutomotiveSku(body) {
     const record=await automotiveCatalog.getSku(body.sku);
     if(!record)throw new Error('汽配库中没有这个 SKU，请先在汽配模块保存。');
+    if(body.series && record.series !== body.series)throw new Error('SKU 不属于所选套装系列：'+record.sku);
     const parts=record.parts || record.oeList.map(oe=>({oe,quantity:1}));
     const rows=record.common.rows.map(({label,from,to})=>label+' '+(to===null?from+'–开放':from===to?from:from+'–'+to));
     const useSkuFitment=body.useSkuFitment===true;
@@ -23,7 +24,7 @@ export function listingRoutes(aiChat, skillCatalog, listingLibrary, automotiveCa
       (useSkuFitment?'SKU 已录入的套装级适配车型：\n':'已确认的套装共同适配：\n')+fitment,
     ].filter(Boolean).join('\n\n');
     return listingInput({mode:'automotive_oe',sku:record.sku,brand:body.brand,market:body.market,language:body.language,
-      parent:body.parent,facts,backendOe:record.backendOe,skill:body.skill,instructions:body.instructions});
+      parent:body.parent,parentSku:body.parentSku,facts,backendOe:record.backendOe,skill:body.skill,instructions:body.instructions});
   }
 
   async function generate(input, emit = () => {}) {
@@ -92,6 +93,29 @@ export function listingRoutes(aiChat, skillCatalog, listingLibrary, automotiveCa
       let input;
       try {
         const body = await readBody(req, 512 * 1024);
+        if (body?.mode==='automotive_oe' && body.source==='automotive_variants') {
+          const {skus,series}=body;
+          const parentSku=typeof body.parentSku==='string'?body.parentSku.trim():'';
+          if (!Array.isArray(skus)||skus.length<2||skus.length>8||
+              skus.some(sku=>typeof sku!=='string'||!sku.trim()||sku.length>80)||
+              typeof series!=='string'||series.length>120||
+              !parentSku||parentSku.length>80||/[\r\n]/.test(parentSku)) {
+            throw new Error('请选择 2–8 个子体 SKU 并填写有效父体 SKU');
+          }
+          const children=await Promise.all(skus.map(sku=>readAutomotiveSku({...body,sku,parentSku,parent:false})));
+          const keys=[parentSku,...children.map(child=>child.sku)].map(sku=>sku.normalize('NFKC').toLowerCase());
+          if(new Set(keys).size!==keys.length)throw new Error('父体和子体 SKU 必须各不相同');
+          const records=[];
+          for(const child of children) {
+            if(res.destroyed)return;
+            records.push(await generate(child));
+          }
+          const facts='用户已确认这些 SKU 属于同一变体组。只写各子体共有事实。禁止将任何子体独有的件号、件数、配件或适配写进父体。\n'+
+            records.map(({sku,draft})=>[sku,draft.main.text,...draft.bullets.map(item=>item.text)].join('\n')).join('\n\n');
+          if(res.destroyed)return;
+          const parent=await generate(listingInput({...children[0],sku:parentSku,parent:true,facts,backendOe:[]}));
+          return sendJson(res,200,{records:[parent,...records]});
+        }
         if (body?.attachment && String(req.headers.accept).includes('application/x-ndjson')) {
           return await streamAttachment(res,body.attachment);
         }

@@ -10,11 +10,25 @@
 <label class="form-toggle"><input type="checkbox" name="parent">父体（共用文案）</label>
 <label class="form-toggle"><input type="checkbox" name="useInstructions">填写生成指令</label>
 <label class="form-toggle" id="listing-sku-fitment-option"><input type="checkbox" name="useSkuFitment">使用套装级适配车型</label>
+<label class="form-toggle" id="listing-variant-option"><input type="checkbox" id="listing-use-variants">生成变体组</label>
 <label id="listing-generation-instructions" hidden>生成指令<textarea name="instructions" maxlength="4000" placeholder="选填，例如：五点优先突出主配件，避免重复描述" disabled></textarea></label>
 </div>
 </fieldset>
 <div id="listing-manual-input" class="listing-wide">
 <p id="listing-automotive-sku" role="status">输入 SKU 后自动读取汽配资料。</p>
+<fieldset id="listing-variant-fields" class="listing-manual-group" hidden>
+<legend>套装变体</legend>
+<label>父体 SKU<input id="listing-variant-parent" maxlength="80"></label>
+<label>搜索套装系列、SKU 或名称<input id="listing-variant-query" maxlength="80"></label>
+<div class="listing-actions">
+<button type="button" id="listing-variant-search">搜索套装</button>
+<button type="button" id="listing-variant-next" hidden>下一页</button>
+</div>
+<label id="listing-variant-series-field" hidden>套装系列<select id="listing-variant-series"><option value="">所有匹配系列</option></select></label>
+<div id="listing-variant-results"></div>
+<div id="listing-variant-selected" class="listing-actions" aria-label="已选子体"></div>
+<small id="listing-variant-status" role="status">请选择同一变体组的 2–8 个 SKU。</small>
+</fieldset>
 <div id="listing-manual-fields" hidden>
 <fieldset class="listing-manual-group listing-product-fields">
 <legend>本品资料</legend>

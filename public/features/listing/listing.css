@@ -63,6 +63,9 @@
 .listing-manual-actions button[type="submit"]{min-width:min(100%,180px);min-height:44px}
 #listing-manual-status{margin:0;overflow-wrap:anywhere}
 #listing-manual-status:empty{display:none}
+#listing-variant-fields{margin-bottom:16px}
+#listing-variant-results{display:grid;gap:8px;max-height:320px;overflow:auto}
+#listing-variant-results label{justify-content:flex-start;overflow-wrap:anywhere}
 @container (min-width:370px){
   .listing-manual-settings,.listing-product-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
   .listing-product-attribute{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}

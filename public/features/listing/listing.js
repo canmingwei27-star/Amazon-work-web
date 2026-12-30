@@ -52,6 +52,7 @@
   const showInput = document.getElementById('listing-show-input');
   const showPreview = document.getElementById('listing-show-preview');
   const manualStatus = document.getElementById('listing-manual-status');
+  let manualBatch = [];
   const libraryPage = document.getElementById('listing-library');
   const preview = document.getElementById('listing-preview');
   const uploadPanel = document.getElementById('listing-attachment-input');
@@ -208,10 +209,10 @@
       return;
     }
     contents.replaceChildren(documentFor(entry, true, activeTab));
-    if (page === 'attachment') {
+    if (page === 'attachment' || (page === 'manual' && manualBatch.includes(selected))) {
       const switcher = node('div');
       switcher.className = 'listing-batch-switch';
-      for (const sku of orderedAttachmentSkus()) {
+      for (const sku of page === 'manual' ? manualBatch : orderedAttachmentSkus()) {
         const item = products.get(sku);
         const button = node('button',sku+(item.input.parent ? ' · 父体' : ''));
         button.type = 'button';
@@ -220,6 +221,8 @@
         switcher.append(button);
       }
       if (switcher.children.length>1) contents.prepend(switcher);
+    }
+    if (page === 'attachment') {
       document.dispatchEvent(new CustomEvent('listing-attachment-selection',{detail:{sku:selected}}));
       const metadata = document.getElementById('listing-attachment-meta');
       metadata.replaceChildren(...[['站点',entry.input.market],['SKU',entry.input.sku],
@@ -405,10 +408,13 @@
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || '生成失败');
-      workspaceDrafts.get(source).set(result.sku, {input:result.input, draft:result.draft});
-      selections.set(source,result.sku);
+      const records = result.records || [result];
+      for (const record of records) workspaceDrafts.get(source).set(record.sku, {input:record.input, draft:record.draft});
+      if (source === 'manual') manualBatch = result.records ? records.map(record=>record.sku) : [];
+      const sku = records[0].sku;
+      selections.set(source,sku);
       if (page === source) {
-        selected = result.sku;
+        selected = sku;
         render();
         status.textContent = '预览已生成，确认后可保存当前 SKU。';
         if (source === 'manual') {
@@ -455,15 +461,94 @@
     form.elements.instructions.disabled=!enabled;
   };
   const skuLookupStatus=document.getElementById('listing-automotive-sku');
+  const variantToggle=document.getElementById('listing-use-variants');
+  const variantFields=document.getElementById('listing-variant-fields');
+  const variantParent=document.getElementById('listing-variant-parent');
+  const variantQuery=document.getElementById('listing-variant-query');
+  const variantResults=document.getElementById('listing-variant-results');
+  const variantSelected=document.getElementById('listing-variant-selected');
+  const variantStatus=document.getElementById('listing-variant-status');
+  const variantNext=document.getElementById('listing-variant-next');
+  const variantSeries=document.getElementById('listing-variant-series');
+  const chosenSkus=new Map();
+  let searchPage=1, searchedQuery='', searchRequest=0, variantItems=[];
+  function renderVariantChoices(){
+    variantSelected.replaceChildren(...Array.from(chosenSkus.keys(),sku=>{
+      const remove=node('button',sku+' ×');
+      remove.type='button';
+      remove.setAttribute('aria-label','移除 '+sku);
+      remove.onclick=()=>{chosenSkus.delete(sku);renderVariantChoices();variantQuery.focus();};
+      return remove;
+    }));
+    const visibleItems=variantItems.filter(item=>!variantSeries.value||item.series===variantSeries.value);
+    variantResults.replaceChildren(...visibleItems.map(item=>{
+      const label=node('label');
+      label.className='form-toggle';
+      const checkbox=node('input');
+      checkbox.type='checkbox';
+      checkbox.checked=chosenSkus.has(item.sku);
+      checkbox.disabled=!checkbox.checked&&(chosenSkus.size>=8||
+        [...chosenSkus.values()].some(series=>(series||item.series)&&item.series!==series));
+      checkbox.onchange=()=>{
+        if(checkbox.checked)chosenSkus.set(item.sku,item.series||'');
+        else chosenSkus.delete(item.sku);
+        renderVariantChoices();
+        [...variantResults.querySelectorAll('input')][visibleItems.indexOf(item)]?.focus();
+      };
+      label.append(checkbox,[item.sku,item.name,item.series].filter(Boolean).join(' · '));
+      return label;
+    }));
+    variantStatus.textContent='已选 '+chosenSkus.size+' 个子体（需要 2–8 个）';
+  }
+  async function searchVariants(query, number){
+    const token=++searchRequest;
+    variantNext.hidden=true;
+    variantStatus.textContent='正在搜索套装…';
+    try{
+      const response=await apiFetch('/api/automotive/sku?'+new URLSearchParams({q:query,page:number}));
+      const result=await response.json();
+      if(token!==searchRequest)return;
+      if(!response.ok)throw Error(result.error||'搜索套装失败');
+      searchedQuery=query;
+      variantItems=result.items;
+      const series=[...new Set(variantItems.map(item=>item.series).filter(Boolean))];
+      const previous=variantSeries.value;
+      variantSeries.replaceChildren(new Option('所有匹配系列',''),...series.map(value=>new Option(value,value)));
+      if(series.includes(previous))variantSeries.value=previous;
+      document.getElementById('listing-variant-series-field').hidden=!series.length;
+      searchPage=number;
+      renderVariantChoices();
+      if(!variantItems.length)variantStatus.textContent='没有匹配的套装 SKU。';
+      variantNext.hidden=number*result.size>=result.total;
+    }catch(error){if(token===searchRequest)variantStatus.textContent=error.message;}
+  }
+  document.getElementById('listing-variant-search').onclick=()=>searchVariants(variantQuery.value.trim(),1);
+  variantNext.onclick=()=>searchVariants(searchedQuery,searchPage+1);
+  variantSeries.onchange=renderVariantChoices;
+  variantQuery.onkeydown=event=>{
+    if(event.key==='Enter'){event.preventDefault();searchVariants(variantQuery.value.trim(),1);}
+  };
+  variantToggle.onchange=()=>{
+    lookupManualSku();
+    if(variantToggle.checked&&!variantItems.length)searchVariants('',1);
+  };
   let skuLookupRequest=0;
   function syncManualMode() {
     const automotive=form.elements.mode.value==='automotive_oe';
     manualFields.hidden=automotive;
     for(const field of manualFields.querySelectorAll('input, textarea'))field.disabled=automotive;
-    skuLookupStatus.hidden=!automotive;
+    const variants=automotive&&variantToggle.checked;
+    document.getElementById('listing-variant-option').hidden=!automotive;
+    variantFields.hidden=!variants;
+    variantParent.required=variants;
+    form.elements.sku.disabled=variants;
+    form.elements.sku.closest('label').hidden=variants;
+    form.elements.parent.disabled=variants;
+    form.elements.parent.closest('label').hidden=variants;
+    skuLookupStatus.hidden=!automotive||variants;
     skuFitmentOption.hidden=!automotive;
     form.elements.useSkuFitment.disabled=!automotive;
-    return automotive;
+    return automotive&&!variants;
   }
   async function lookupManualSku() {
     const token=++skuLookupRequest;
@@ -498,6 +583,13 @@
     submit.disabled = true;
     manualStatus.textContent = '正在生成 Listing…';
     try {
+      if (input.mode==='automotive_oe' && variantToggle.checked) {
+        if(chosenSkus.size<2)throw Error('请至少选择两个子体 SKU');
+        input.source='automotive_variants';
+        input.skus=[...chosenSkus.keys()];
+        input.series=[...chosenSkus.values()].find(Boolean)||'';
+        input.parentSku=variantParent.value.trim();
+      }
       if (input.mode === 'standard') {
         const fields = [['productName', '产品名称'], ['productCategory', '商品类目'],
           ['productFeatures', '核心功能'], ['productAudience', '适用对象'], ['productUsage', '使用场景'],

@@ -99,6 +99,36 @@ test('汽配手填模式由服务端读取 SKU 并使用套装共同适配', asy
   assert.match((await generate('UNKNOWN',400)).error,/没有这个 SKU/);
 });
 
+test('汽配变体组绑定父体并按 SKU 分别生成', async () => {
+  const catalog={async getSku(sku){
+    return {sku,series:sku==='OTHER'?'other':'kit',oeList:[sku],backendOe:[],common:{rows:[]}};
+  }};
+  const calls=[];
+  const ai={async complete(_,body){
+    const input=JSON.parse(body);
+    calls.push(input);
+    return {reply:JSON.stringify(sample(input.parent))};
+  }};
+  const {handleListing}=listingRoutes(ai,{get:async()=>null},null,catalog);
+  async function request(skus,status){
+    const body={mode:'automotive_oe',source:'automotive_variants',series:'kit',parentSku:'FAMILY',market:'US',language:'en-US',skus};
+    const req={method:'POST',headers:{},async *[Symbol.asyncIterator](){yield JSON.stringify(body);}};
+    let response;
+    await handleListing(req,{writeHead(code){assert.equal(code,status);},end(raw){response=JSON.parse(raw);}}, {id:'test'});
+    return response;
+  }
+  await request(['PART-A','OTHER'],400);
+  await request(['PART-A','FAMILY'],400);
+  assert.equal(calls.length,0);
+  const {records}=await request(['PART-A','PART-B'],200);
+  assert.deepEqual(records.map(({sku,input})=>[sku,input.parent,input.parentSku]),[
+    ['FAMILY',true,''],['PART-A',false,'FAMILY'],['PART-B',false,'FAMILY'],
+  ]);
+  assert.match(calls[0].facts,/PART-A/);
+  assert.doesNotMatch(calls[0].facts,/PART-B/);
+  assert.equal(records[0].draft.qa.length,0);
+});
+
 test('附件流依次报告阶段，并交付绑定父体及两份子体', async () => {
   const ai = {async complete(_,body) {
     if (body.startsWith('SKU:')) return {reply:JSON.stringify({sku:body.slice(5),market:'US',language:'en-US'})};
