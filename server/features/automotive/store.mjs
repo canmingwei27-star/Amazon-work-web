@@ -165,7 +165,7 @@ export class AutomotiveStore {
     return {...this.summary(record),partNames:Object.fromEntries(links.filter(Boolean).map(item=>[item.oe,item.name])),
       common:commonFitment(links.map((item,index)=>item||{oe:record.oeList[index],fitment:''}))};
   }
-  async searchSkus(query, page = 1) {
+  async searchSkus(query, page = 1, grouped = false) {
     const term=lookup(field(query,'搜索关键词',80));
     const keys=(await this.store.namesStartingWith('auto-sku-')).filter(name=>/^auto-sku-[A-Za-z0-9_-]{43}\.json$/.test(name));
     const matches=[];
@@ -173,13 +173,25 @@ export class AutomotiveStore {
       const records=await Promise.all(keys.slice(i,i+20).map(name=>this.store.readJson(name)));
       for(const record of records){
         if(!record||record.deleted||typeof record.sku!=='string')continue;
-        const {sku,name='',updatedAt=''}=record;
-        if(lookup(sku).includes(term)||lookup(name).includes(term))matches.push({sku,name,updatedAt,hasImage:Boolean(record.image||record.imageKey)});
+        const {sku,name='',series='',updatedAt=''}=record;
+        if(lookup(sku).includes(term)||lookup(name).includes(term)||(series&&lookup(series).includes(term)))matches.push({sku,name,series,updatedAt,hasImage:Boolean(record.image||record.imageKey)});
       }
     }
     matches.sort((a,b)=>Number(lookup(b.sku)===term)-Number(lookup(a.sku)===term)||
       b.updatedAt.localeCompare(a.updatedAt)||a.sku.localeCompare(b.sku));
     const size=30;
+    if(grouped){
+      const order=new Intl.Collator('zh-CN',{numeric:true,sensitivity:'base'});
+      const groups=new Map();
+      for(const item of matches.sort((a,b)=>order.compare(a.sku,b.sku))){
+        const series=typeof item.series==='string'?item.series.trim():'';
+        const groupKey=series?'series:'+lookup(series):'sku:'+item.sku;
+        if(!groups.has(groupKey))groups.set(groupKey,{series,items:[]});
+        groups.get(groupKey).items.push(item);
+      }
+      const entries=[...groups.values()];
+      return {groups:entries.slice((page-1)*size,page*size),total:entries.length,skuTotal:matches.length,page,size};
+    }
     return {items:matches.slice((page-1)*size,page*size),total:matches.length,page,size};
   }
   async commonFitmentSource(value) {

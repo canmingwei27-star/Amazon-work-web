@@ -43,6 +43,9 @@
 #sku-directory-search{grid-template-columns:minmax(0,1fr) max-content;gap:6px;margin:0 0 8px}
 #sku-directory-status{font-size:12px;color:#d4dfe9}
 #sku-directory-list{display:grid;gap:5px;margin:8px 0;max-height:min(47vh,460px);overflow:auto}
+#sku-directory-list details{min-width:0}
+#sku-directory-list summary{cursor:pointer;padding:9px;overflow-wrap:anywhere}
+#sku-directory-list details button{width:100%;margin:4px 0}
 #sku-directory-list button{display:flex;justify-content:space-between;align-items:center;gap:7px;min-width:0;text-align:left;padding:8px 9px}
 #sku-directory-list button>span{min-width:0}
 #sku-directory-list img{flex:none;width:44px;height:36px;object-fit:contain;background:#f5f7fa;border-radius:5px}

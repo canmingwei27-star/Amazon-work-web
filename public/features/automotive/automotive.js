@@ -366,7 +366,7 @@
   }
   function showDirectory(record){
     directorySku=record.sku;
-    for(const button of directoryList.children)button.setAttribute('aria-pressed',String(button.dataset.sku===record.sku));
+    for(const button of directoryList.querySelectorAll('[data-sku]'))button.setAttribute('aria-pressed',String(button.dataset.sku===record.sku));
     const root=directoryDetail;
     const parts=record.parts || record.oeList.map(oe=>({oe,quantity:1}));
     const heading=document.createElement('h3');
@@ -579,12 +579,25 @@
     directoryPrev.disabled=true;
     directoryNext.disabled=true;
     try{
-      const {items,total,size}=await request('sku',{q:directoryQuery,page});
+      const {groups,total,skuTotal,size}=await request('sku',{q:directoryQuery,page,grouped:'1'});
       if(revision!==directoryRevision)return;
       const lastPage=Math.max(1,Math.ceil(total/size));
       if(page>lastPage)return loadDirectoryPage(lastPage);
       directoryPage=page;
-      for(const item of items){
+      const items=groups.flatMap(group=>group.items);
+      const selected=items.some(item=>item.sku===directorySku)?directorySku:items[0]?.sku;
+      for(const group of groups){
+        let parent=directoryList;
+        if(group.series){
+          const details=document.createElement('details');
+          const title=document.createElement('summary');
+          title.textContent=group.series+' · '+group.items.length+' 个 SKU';
+          details.append(title);
+          details.open=group.items.some(item=>item.sku===selected);
+          directoryList.append(details);
+          parent=details;
+        }
+        for(const item of group.items){
         const button=document.createElement('button');
         button.type='button';
         button.dataset.sku=item.sku;
@@ -597,15 +610,15 @@
         button.append(label);
         if(item.hasImage)button.append(skuDirectoryPhoto(item));
         button.onclick=()=>loadDirectorySku(item.sku);
-        directoryList.append(button);
+        parent.append(button);
+        }
       }
       directoryPages.hidden=total<=size;
       directoryPrev.disabled=page<=1;
       directoryNext.disabled=page*size>=total;
-      directoryStatus.textContent=total?'共 '+total+' 条 SKU · 第 '+page+' / '+Math.ceil(total/size)+' 页':
+      directoryStatus.textContent=total?'共 '+skuTotal+' 条 SKU · 第 '+page+' / '+Math.ceil(total/size)+' 页':
         directoryQuery?'没有匹配的 SKU。':'暂无已保存的 SKU。';
       if(items.length){
-        const selected=items.some(item=>item.sku===directorySku)?directorySku:items[0].sku;
         await loadDirectorySku(selected,revision);
       }else directoryDetail.replaceChildren();
     }catch(error){
