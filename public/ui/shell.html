@@ -4,11 +4,20 @@
     <header class="workbench-bar">
       <div id="workbench-brand"></div>
       <div class="workbench-bar-actions">
+        <label class="workbench-skin-control">皮肤 <select id="workbench-skin" aria-label="工作台皮肤"><option value="classic">原版</option><option value="bubbles">聊天气泡</option></select></label>
         <button type="button" id="workbench-history-toggle" aria-expanded="false" aria-controls="workbench-history">会话历史</button>
         <button type="button" id="workbench-profile-open">昵称与头像</button>
         <details id="workbench-account"><summary>账号</summary></details>
       </div>
     </header>
+    <details class="workbench-running">
+      <summary id="workbench-running-title">运行任务 · 暂无任务</summary>
+      <div class="workbench-running-content">
+        <div id="workbench-running-list"></div>
+        <div id="workbench-listing-reviews"></div>
+        <p id="workbench-runtime-feedback" role="status"></p>
+      </div>
+    </details>
     <div class="workbench-history" id="workbench-history" role="region" aria-label="会话列表" hidden>
       <button type="button" class="primary" id="workbench-new-chat">＋ 新聊天</button>
       <details open>
@@ -29,8 +38,10 @@
         <form id="workbench-chat-form">
           <textarea id="workbench-chat-input" aria-label="任务说明" maxlength="4000" rows="3" placeholder="问大肥鱼，或交给它一个运营任务…"></textarea>
           <div id="workbench-attachments" class="workbench-attachments" hidden></div>
+          <label id="workbench-web-fields" hidden>联网关键词<input id="workbench-web-query" maxlength="400" placeholder="只填写要发给搜索服务的关键词"></label>
           <div class="workbench-composer-actions">
             <button type="button" id="workbench-attach" title="可拖入或粘贴文件">＋ 附件</button>
+            <button type="button" id="workbench-web-toggle" aria-expanded="false" aria-controls="workbench-web-fields" hidden>联网核对</button>
             <input type="file" id="workbench-files" multiple hidden>
             <label>模型 <select id="workbench-model" aria-label="模型"><option value="">系统默认</option></select></label>
             <label>权限 <select id="workbench-permission" aria-label="权限"><option value="read">只读</option><option value="confirm">执行前确认</option><option value="full">完整权限</option></select></label>
@@ -44,12 +55,7 @@
         </div>
       </div>
     </div>
-    <details class="workbench-running">
-      <summary id="workbench-running-title">运行任务</summary>
-      <div id="workbench-running-list"></div>
-      <div id="workbench-listing-reviews"></div>
-      <p id="workbench-runtime-feedback" role="status"></p>
-    </details>
+    <button type="button" id="workbench-resize" aria-label="调整工作台大小" title="拖动调整大小，方向键微调，双击恢复默认"></button>
   </div>
   <dialog id="workbench-delete-dialog" aria-labelledby="workbench-delete-title" aria-describedby="workbench-delete-description">
     <form method="dialog">
