@@ -285,6 +285,12 @@
     setTimeout(()=>URL.revokeObjectURL(url),30000);
   }
   el('download').onclick=()=>downloadWorkbook(result);
+  el('use-in-listing').onclick=()=>{
+    if(!result?.file)return;
+    const bytes=Uint8Array.fromBase64(result.file);
+    const file=new File([bytes],result.name,{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+    window.useKeywordsInListing?.(file);
+  };
 
   const roots=id=>document.getElementById('roots-'+id);
   const rootSkill=createSkillPicker(roots('skill'),{scope:()=> 'general-roots',defaults:['amazon-keyword-root-analysis']});

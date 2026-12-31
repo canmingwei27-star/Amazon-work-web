@@ -32,13 +32,18 @@ export function listingRoutes(aiChat, skillCatalog, listingLibrary, automotiveCa
   async function generate(input, emit = () => {}) {
     const activeSkill = input.skill ? await skillCatalog.get(input.skill) : await skillCatalog.get('amazon-listing-workflow');
     if (input.skill && !activeSkill) throw new Error('所选 skill 已不在技能库，请重新选择');
+    aiChat.reportProgress?.('正在生成 Listing 草稿');
     emit('generating',input.sku,activeSkill?.name || '内置规则');
-    const draft = await generateListing(aiChat,input,activeSkill,()=>emit('checking',input.sku));
+    const draft = await generateListing(aiChat,input,activeSkill,()=>{
+      aiChat.reportProgress?.('正在检查草稿');
+      emit('checking',input.sku);
+    });
     return {sku:input.sku,input:{...input,variant:draft.variant,skill:activeSkill?.name || '',
       skillRevision:activeSkill?.revision || ''},draft};
   }
 
   async function streamAttachment(res, body) {
+    aiChat.reportProgress?.('正在读取 Listing 附件','attachment');
     const batch = attachmentBatches(body);
     const parentSku = typeof body.parentSku === 'string' ? body.parentSku.trim() : '';
     if (parentSku.length > 80 || /[\r\n]/.test(parentSku)) throw new Error('父体 SKU 格式不正确');
@@ -47,8 +52,9 @@ export function listingRoutes(aiChat, skillCatalog, listingLibrary, automotiveCa
     const records = [];
     let total = batch.length;
     for (const item of batch) {
-      if (res.destroyed) break;
+      if (res.destroyed || aiChat.operationSignal?.aborted) break;
       try {
+        aiChat.reportProgress?.('正在读取 Listing 附件');
         send({type:'progress',stage:'reading',sku:item.label});
         const input = await readListingAttachment(aiChat,item);
         if (item.expectedSku && item.expectedSku !== input.sku) throw new Error('识别出的 SKU 与附件标注不一致');
@@ -62,7 +68,7 @@ export function listingRoutes(aiChat, skillCatalog, listingLibrary, automotiveCa
         records.push(result);
       } catch (error) {send({type:'item-error',sku:item.label,message:error.message});}
     }
-    if (parentSku && records.length === batch.length && records.length > 1 && !records.some(record=>record.input.parent) && !res.destroyed) {
+    if (parentSku && records.length === batch.length && records.length > 1 && !records.some(record=>record.input.parent) && !res.destroyed && !aiChat.operationSignal?.aborted) {
       total++;
       try {
         const base = records[0].input;
@@ -77,6 +83,7 @@ export function listingRoutes(aiChat, skillCatalog, listingLibrary, automotiveCa
         send({type:'draft',result});
       } catch (error) {send({type:'item-error',sku:parentSku,message:error.message});}
     }
+    if(records.length<total)aiChat.markFailed?.();
     send({type:'done',completed:records.length,total,parentSku});
     res.end();
   }
@@ -121,7 +128,10 @@ export function listingRoutes(aiChat, skillCatalog, listingLibrary, automotiveCa
         if (body?.attachment && String(req.headers.accept).includes('application/x-ndjson')) {
           return await streamAttachment(res,body.attachment);
         }
-        if(body?.attachment)input=await readListingAttachment(aiChat,body.attachment);
+        if(body?.attachment){
+          aiChat.reportProgress?.('正在读取 Listing 附件','attachment');
+          input=await readListingAttachment(aiChat,body.attachment);
+        }
         else if(body?.mode==='automotive_oe'&&body.source==='automotive_sku')input=await readAutomotiveSku(body);
         else input=listingInput(body);
       }

@@ -12,6 +12,7 @@ export const PUBLIC_FILES = Object.freeze({
   "/ui/assets/mountain-road.jpg": "ui/assets/mountain-road.jpg"
 });
 export const PRIVATE_FILES = Object.freeze({
+  "/ui/assets/big-fish-avatar.png": "ui/assets/big-fish-avatar.png",
   "/features/general/general.js": "features/general/general.js",
   "/features/general/images/images.js": "features/general/images/images.js",
   "/features/general/general.css": "features/general/general.css",

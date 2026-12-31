@@ -1,4 +1,50 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';import {spawn} from 'node:child_process';import {mkdtemp,readFile,rm} from 'node:fs/promises';import {tmpdir} from 'node:os';import {join} from 'node:path';
+import {createServer} from 'node:http';
+
+async function verifyWorkbenchRuntime(base,admin,owner){
+ const provider=createServer((req,res)=>{req.resume();res.flushHeaders();});
+ await new Promise(resolve=>provider.listen(0,'127.0.0.1',resolve));
+ const streamAbort=new AbortController();
+ const deadline=AbortSignal.timeout(5000);
+ const post=(path,headers,body)=>fetch(base+path,{method:'POST',headers,body:JSON.stringify(body),signal:deadline});
+ try{
+   const endpoint='http://127.0.0.1:'+provider.address().port;
+   assert.equal((await post('/api/ai',admin,{endpoint,model:'test-model',apiKey:'test-key'})).status,200);
+   const stream=await fetch(base+'/api/ai/runtime/events',{headers:owner,signal:AbortSignal.any([streamAbort.signal,deadline])});
+   assert.match(stream.headers.get('content-type'),/text\/event-stream/);
+   const reader=stream.body.pipeThrough(new TextDecoderStream()).getReader();
+   let buffer='';
+   async function findTask(predicate){
+     for(;;){
+       const boundary=buffer.indexOf('\n\n');
+       if(boundary>=0){
+         const frame=buffer.slice(0,boundary);
+         buffer=buffer.slice(boundary+2);
+         if(frame.startsWith('data: ')){
+           const match=JSON.parse(frame.slice(6)).tasks.find(predicate);
+           if(match)return match;
+         }
+       }else{
+         const {done,value}=await reader.read();
+         assert(!done,'Task stream ended before the expected update');
+         buffer+=value;
+       }
+     }
+   }
+   const imageRequest=post('/api/general/images/generate',owner,{type:'listing',slot:'MAIN',prompt:'Test product'});
+   const task=await findTask(item=>item.path==='/api/general/images/generate'&&item.phase==='正在生成图片');
+   assert.equal(task.state,'进行中');
+   assert.equal((await post('/api/ai/runtime',owner,{})).status,403);
+   assert.deepEqual(await (await post('/api/ai/runtime',owner,{id:task.id})).json(),{stopped:1});
+   assert.equal((await imageRequest).status,400);
+   assert.equal((await findTask(item=>item.id===task.id&&item.state==='已停止')).id,task.id);
+ }finally{
+   streamAbort.abort();
+   await fetch(base+'/api/ai',{method:'DELETE',headers:admin});
+   provider.closeAllConnections();
+   await new Promise(resolve=>provider.close(resolve));
+ }
+}
 test('HTTP：登录、账号权限、退出与代理下 CSRF',async()=>{
  const dir=await mkdtemp(join(tmpdir(),'sellfox-http-'));const child=spawn(process.execPath,['server.mjs'],{cwd:new URL('../',import.meta.url),env:{...process.env,PORT:'0',DATA_DIR:dir,DASHBOARD_USER:'tester',DASHBOARD_PASSWORD:'test-password',SELLFOX_MCP_KEY:''},stdio:['ignore','pipe','pipe']});
  try{
@@ -100,6 +146,7 @@ test('HTTP：登录、账号权限、退出与代理下 CSRF',async()=>{
  assert.equal((await fetch(base+'/api/fitment',{headers})).status,404);assert.equal((await fetch(base+'/api/settings',{headers})).status,404);assert.equal((await fetch(base+'/api/workspace',{headers})).status,404);assert.equal((await fetch(base+'/api/integration',{headers})).status,404);
  const created=await fetch(base+'/api/accounts',{method:'POST',headers,body:JSON.stringify({username:'member',password:'member-test-password',role:'member'})});assert.equal(created.status,201);assert(!JSON.stringify(await created.json()).includes('hash'));
  const memberLogin=await fetch(base+'/api/auth/login',{method:'POST',headers:tokenHeaders,body:JSON.stringify({username:'member',password:'member-test-password'})});const memberHeaders={...tokenHeaders,Cookie:memberLogin.headers.get('set-cookie').split(';')[0]};assert.equal((await fetch(base+'/api/accounts',{headers:memberHeaders})).status,403);
+ await verifyWorkbenchRuntime(base,headers,memberHeaders);
  assert.equal((await (await fetch(preferenceUrl,{headers:memberHeaders})).json()).skill,'');
  const listingPreferences=base+'/api/listing/preferences';
  assert.equal((await fetch(listingPreferences)).status,401);
@@ -124,6 +171,12 @@ test('HTTP：登录、账号权限、退出与代理下 CSRF',async()=>{
  assert.equal((await (await fetch(theme,{headers})).json()).settings.mode,'dark');
  assert.equal((await fetch(wallpaper,{headers})).status,404);
  assert.deepEqual(Buffer.from(await (await fetch(wallpaper,{headers:memberHeaders})).arrayBuffer()),Buffer.from('iVBORw0KGgo=','base64'));
+ const {upload:themeUpload,...themeFields}=themeInput;
+ for(const [transparency,status] of [[100,200],[101,400]]){
+   const update=await fetch(theme,{method:'POST',headers:memberHeaders,body:JSON.stringify({...themeFields,transparency})});
+   assert.equal(update.status,status);
+ }
+ assert.equal((await (await fetch(theme,{headers:memberHeaders})).json()).settings.transparency,100);
  assert.equal((await fetch(base+'/api/updates',{headers:memberHeaders})).status,403);assert.equal((await fetch(base+'/api/updates',{method:'POST',headers:{Cookie:cookie},body:'{}'})).status,403);
  const adminId=(await (await fetch(base+'/api/accounts',{headers})).json()).currentUser.id;
  assert.equal((await fetch(base+'/api/accounts',{method:'POST',headers,body:JSON.stringify({username:'weicanming',password:'second-admin-password',role:'admin'})})).status,201);

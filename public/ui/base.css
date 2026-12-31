@@ -326,7 +326,7 @@ main>header small,main>header p.muted{color:#e6eefb}
 #logout:hover,.user-actions button:hover{background:#ffffff20}
 #connection,.tag{background:#1fd0a433;color:#c9ffe9;border:1px solid #1fd0a455;text-shadow:none}
 main{padding-top:28px}
-section,.card,.task-card,.grid>section,.kanban section,.kanban>section{background:#263139ab;border:1px solid #ffffff18;border-radius:22px;box-shadow:0 12px 34px #02081259;color:#fff;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
+section,.card,.task-card,.grid>section,.kanban section,.kanban>section{background:#263139ab;border:1px solid #ffffff18;border-radius:22px;box-shadow:0 12px 34px #02081259;color:#fff;backdrop-filter:blur(var(--site-panel-blur,22px));-webkit-backdrop-filter:blur(var(--site-panel-blur,22px))}
 section h2,section h3,section h4,.card h2,.card h3,.task-card h4,.grid>section h2{color:#fff}
 section p,.card p,.task-card p,muted,.muted,.caption,small{color:#dfe8f7}
 label{color:#e3ebfa;text-shadow:0 1px 6px #000}
@@ -409,6 +409,7 @@ html[data-wallpaper=animated]{--site-adaptive-wall:var(--wall-night);background:
 html[data-wallpaper] body,html[data-wallpaper] body.launcher-mode{background:transparent!important}
 html[data-site-theme]{--d-panel:rgb(38 49 57 / var(--site-panel-alpha,.67))}
 html[data-site-theme] :is(section,.sf-card,.card,.form-panel,.oe-query-list,#automotive-oe-results,.sku-directory-index,#sku-directory-detail,.sku-oe-card){background:var(--d-panel)}
+html[data-panel-clear] :is(section,.sf-card,.card,.form-panel,.oe-query-list,#automotive-oe-results,.sku-directory-index,#sku-directory-detail,.sku-oe-card){box-shadow:none}
 html[data-site-theme=light]{color-scheme:light;--site-wall-shade:linear-gradient(transparent,transparent);--d-ink:#152336;--d-ink-2:#25384d;--d-muted:#3b4d63;--d-label:#293b50;--d-border:#1a334c32;--d-border-2:#1a334c55;--d-panel:rgb(245 248 252 / var(--site-panel-alpha,.67))}
 html[data-site-theme=light][data-wallpaper=animated]{--site-adaptive-wall:var(--wall-day)}
 html[data-site-theme=light] body,html[data-site-theme=light] body:not(.launcher-mode){color-scheme:light;color:var(--d-ink)}

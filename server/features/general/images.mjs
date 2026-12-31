@@ -17,6 +17,7 @@ export function imageRoutes(aiChat, settings, catalog, fetcher = globalThis.fetc
       const image = typeof reference === 'string' && /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(reference);
       if (reference && (!image || Buffer.byteLength(image[2], 'base64') > 5 * 1024 * 1024)) throw new Error('参考图须为 5 MB 以内的 PNG、JPEG 或 WebP');
       if (action === 'plan') {
+        aiChat.reportProgress?.('正在策划图位');
         if (typeof details !== 'string' || !details.trim() || details.length > 10000 || (evidence && (typeof evidence !== 'string' || evidence.length > 10000))) {
           throw new Error('请填写产品资料，产品资料和竞品资料各限 10000 字');
         }
@@ -64,12 +65,17 @@ ${skill?.content || ''}
         delete headers['Content-Type'];
       }
       const url = endpoint.replace(/\/+$/, '').replace(/\/(chat\/completions|images\/(generations|edits))$/, '');
+      aiChat.reportProgress?.('正在生成图片');
       const response = await fetcher(url + '/images/' + (image ? 'edits' : 'generations'), {
         method: 'POST', headers, body, redirect: 'error',
-        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(180000)]),
-      }).catch(() => { throw new Error('无法连接图片接口或生成超时，请检查图片 API 配置'); });
+        signal: AbortSignal.any([controller.signal, aiChat.operationSignal, AbortSignal.timeout(180000)].filter(Boolean)),
+      }).catch(() => {
+        aiChat.operationSignal?.throwIfAborted();
+        throw new Error('无法连接图片接口或生成超时，请检查图片 API 配置');
+      });
       if (!response.ok) throw new Error('图片接口返回错误 ' + response.status);
       const data = await response.json().catch(() => null);
+      aiChat.operationSignal?.throwIfAborted();
       const encoded = data?.data?.[0]?.b64_json;
       if (typeof encoded !== 'string' || encoded.length > 24_000_000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) {
         throw new Error('图片接口未返回有效的 PNG 数据');

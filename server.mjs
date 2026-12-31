@@ -70,6 +70,40 @@ function securityHeaders() {
   };
 }
 
+const trackedAiRoutes = new Map([
+  ['/api/ai/chat', (req,res)=>handleAiChat(req,res)],
+  ['/api/workbench/chat', (req,res,user)=>handleWorkbenchChat(req,res,user)],
+  ['/api/listing/generate', (req,res,user)=>handleListing(req,res,user)],
+  ['/api/listing/revise', (req,res,user)=>handleListing(req,res,user,true)],
+  ...['plan','generate'].map(action=>['/api/general/images/'+action,(req,res)=>handleImages(req,res,action)]),
+  ...['classify','roots','extract'].map(action=>['/api/general/keywords/'+action,(req,res,user,url)=>handleKeywords(req,res,url,user)]),
+]);
+
+function streamAiRuntime(req,res) {
+  res.writeHead(200,{
+    'Content-Type':'text/event-stream; charset=utf-8',
+    'Cache-Control':'no-cache, no-transform',
+    'X-Accel-Buffering':'no',
+  });
+  let last='';
+  const send=(heartbeat=false)=>{
+    const current=accounts.current(req);
+    if(!current){res.end();return;}
+    const next=JSON.stringify(aiChat.runtime(current));
+    if(next===last&&!heartbeat)return;
+    if(res.writableNeedDrain){res.end();return;}
+    if(next===last)res.write(': heartbeat\n\n');
+    else {
+      last=next;
+      res.write('data: '+next+'\n\n');
+    }
+  };
+  const unsubscribe=aiChat.subscribe(send);
+  const heartbeat=setInterval(()=>send(true),15000);
+  res.once('close',()=>{clearInterval(heartbeat);unsubscribe();});
+  send();
+}
+
 async function serveStatic(res, file, cacheControl) {
   try {
     const data = await readFile(new URL('./public/' + file, import.meta.url));
@@ -116,15 +150,25 @@ async function handle(req, res) {
   if (url.pathname === '/api/accounts/password') return handlePassword(req,res,user);
   if (url.pathname === '/api/accounts/presence') return handlePresence(req,res,presenceBeacon?csrfToken:null);
   if (url.pathname === '/api/ai') return handleAi(req, res, user);
+  if (url.pathname === '/api/ai/runtime/events' && req.method === 'GET') return streamAiRuntime(req,res);
   if (url.pathname === '/api/ai/runtime') {
-    if (req.method === 'GET') return sendJson(res,200,{...aiChat.status(),canStop:user.role==='admin',
-      ...(user.role==='admin'?{tasks:aiChat.details()}: {})});
+    if (req.method === 'GET') return sendJson(res,200,aiChat.runtime(user));
     if (req.method !== 'POST') return sendJson(res,405,{error:'不支持的方法'});
-    if (user.role !== 'admin') return sendJson(res,403,{error:'仅管理员可强制停止 AI'});
     try {
       const input=req.headers['content-type']?.includes('application/json')?await readBody(req,4096):null;
-      return sendJson(res,200,input?.id?aiChat.stopTask(input.id):aiChat.stopAll());
+      if(input?.id){
+        if(typeof input.id!=='string')return sendJson(res,400,{error:'任务 ID 无效'});
+        return sendJson(res,200,aiChat.stopTask(input.id,user));
+      }
+      if(user.role!=='admin')return sendJson(res,403,{error:'仅管理员可停止全站 AI 任务'});
+      return sendJson(res,200,aiChat.stopAll());
     } catch { return sendJson(res,400,{error:'停止请求格式无效'}); }
+  }
+  const tracked=trackedAiRoutes.get(url.pathname);
+  if(req.method==='POST'&&tracked){
+    const taskId=String(req.headers['x-workbench-task']||'');
+    return aiChat.withOperation(()=>tracked(req,res,user,url),url.pathname,
+      /^[a-f0-9-]{36}$/.test(taskId)?taskId:'',{response:res,ownerId:user.id});
   }
   if(url.pathname==='/api/ai/balance'){
     if(user.role!=='admin')return sendJson(res,403,{error:'仅管理员可查看余额'});
@@ -156,9 +200,7 @@ async function handle(req, res) {
 }
 
 const server = http.createServer((req, res) => {
-  const taskId=String(req.headers['x-workbench-task']||'');
-  aiChat.withOperation(()=>handle(req, res),String(req.url||'').split('?')[0],
-    /^[a-f0-9-]{36}$/.test(taskId)?taskId:'').catch(() => {
+  aiChat.withOperation(()=>handle(req,res),String(req.url||'').split('?')[0]).catch(() => {
     if (!res.headersSent) sendJson(res, 500, {error: '服务器处理失败，请检查配置与磁盘权限'});
     else res.end();
   });

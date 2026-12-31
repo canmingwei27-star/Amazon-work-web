@@ -1,19 +1,72 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>赛狐 · 亚马逊运营中心</title><link rel="stylesheet" href="/ui/base.css"><script src="/ui/api.js" defer></script><script src="/system/skills/picker.js" defer></script><script src="/ui/paste-image.js" defer></script><script src="/system/accounts/accounts.js" defer></script><script src="/system/updates/updates.js" defer></script><script src="/system/ai/settings.js" defer></script><script src="/ui/table-scroll.js" defer></script><script src="/ui/motion.js" defer></script><link rel="stylesheet" href="/features/general/general.css"><script src="/features/general/general.js" defer></script><script src="/ui/navigation.js" defer></script><link rel="stylesheet" href="/ui/launcher.css"><link rel="stylesheet" href="/features/listing/listing.css"><script src="/features/listing/attachment/import.js" defer></script><script src="/features/listing/listing.js" defer></script><script src="/system/skills/skills.js" defer></script><link rel="stylesheet" href="/system/skills/skills.css"><link rel="stylesheet" href="/system/accounts/accounts.css"><link rel="stylesheet" href="/system/ai/ai.css"><link rel="stylesheet" href="/system/updates/updates.css"><link rel="stylesheet" href="/features/automotive/automotive.css"><script src="/features/automotive/automotive.js" defer></script><link rel="stylesheet" href="/features/automotive/batch-images/batch-images.css"><script src="/features/automotive/batch-images/batch-images.js" defer></script><link rel="stylesheet" href="/system/theme/theme.css"><script src="/system/theme/theme.js" defer></script><script src="/features/general/images/images.js" defer></script></head><body class="launcher-mode"><aside><h2>◈ 运营中心</h2><nav><button type="button" id="tab-launcher" class="active">工作台</button><button type="button" id="tab-listing">listing</button><button type="button" id="tab-general">通用</button><button type="button" id="tab-automotive">汽配</button><button type="button" id="tab-theme">主题</button><button type="button" id="tab-skills">skll</button><button type="button" id="tab-accounts" hidden>账号管理</button><button type="button" id="tab-updates" hidden>系统更新</button></nav></aside><main><header id="page-header"><div><h1>运营工作台</h1></div><div class="user-actions"><span id="current-user"></span><button type="button" id="change-password">修改密码</button><button type="button" id="logout">退出登录</button></div></header>
 <div id="launcher">
-  <section class="sf-card workbench-chat" aria-labelledby="workbench-chat-title">
-    <h2 id="workbench-chat-title">工作台对话</h2>
-    <form id="workbench-chat-form">
-      <label for="workbench-chat-input">任务说明</label>
-      <textarea id="workbench-chat-input" maxlength="4000" rows="3" required placeholder="例如：查找 SKU ABC123 的 Listing，或打开汽配 SKU 管理"></textarea>
-      <button type="submit" class="primary">整理任务</button>
-    </form>
-    <p id="workbench-chat-status" role="status"></p>
-    <div id="workbench-task-list"></div>
-    <section class="workbench-running" aria-labelledby="workbench-running-title">
-      <h3 id="workbench-running-title">运行任务</h3>
+  <div class="workbench-layout">
+    <header class="workbench-bar">
+      <div id="workbench-brand"></div>
+      <div class="workbench-bar-actions">
+        <button type="button" id="workbench-history-toggle" aria-expanded="false" aria-controls="workbench-history">会话历史</button>
+        <button type="button" id="workbench-profile-open">昵称与头像</button>
+        <details id="workbench-account"><summary>账号</summary></details>
+      </div>
+    </header>
+    <div class="workbench-history" id="workbench-history" role="region" aria-label="会话列表" hidden>
+      <button type="button" class="primary" id="workbench-new-chat">＋ 新聊天</button>
+      <details open>
+        <summary>最近会话</summary>
+        <div id="workbench-recent"></div>
+      </details>
+      <details>
+        <summary>已归档</summary>
+        <div id="workbench-archived"></div>
+      </details>
+    </div>
+    <div class="workbench-chat" role="region" aria-label="大肥鱼对话">
+      <div class="workbench-transcript" id="workbench-transcript" hidden>
+        <div id="workbench-task-list"></div>
+      </div>
+      <div class="workbench-composer">
+        <h2 id="workbench-chat-title">今天想聊什么？</h2>
+        <form id="workbench-chat-form">
+          <textarea id="workbench-chat-input" aria-label="任务说明" maxlength="4000" rows="3" placeholder="问大肥鱼，或交给它一个运营任务…"></textarea>
+          <div id="workbench-attachments" class="workbench-attachments" hidden></div>
+          <div class="workbench-composer-actions">
+            <button type="button" id="workbench-attach" title="可拖入或粘贴文件">＋ 附件</button>
+            <input type="file" id="workbench-files" multiple hidden>
+            <label>模型 <select id="workbench-model" aria-label="模型"><option value="">系统默认</option></select></label>
+            <label>权限 <select id="workbench-permission" aria-label="权限"><option value="read">只读</option><option value="confirm">执行前确认</option><option value="full">完整权限</option></select></label>
+            <button type="submit" class="primary" disabled>发送 ↑</button>
+          </div>
+        </form>
+        <p id="workbench-chat-status" role="status"></p>
+        <div class="workbench-shortcuts" id="workbench-shortcuts">
+          <button type="button" data-prompt="请查询 SKU [填写 SKU] 的 Listing，我想检查标题和五点。">Listing 诊断</button>
+          <button type="button" data-prompt="请打开关键词分析工具，我想分析 [填写产品名称或 SKU] 的相关搜索词。">关键词分析</button>
+        </div>
+      </div>
+    </div>
+    <details class="workbench-running">
+      <summary id="workbench-running-title">运行任务</summary>
       <div id="workbench-running-list"></div>
-    </section>
-  </section>
+      <div id="workbench-listing-reviews"></div>
+      <p id="workbench-runtime-feedback" role="status"></p>
+    </details>
+  </div>
+  <dialog id="workbench-delete-dialog" aria-labelledby="workbench-delete-title" aria-describedby="workbench-delete-description">
+    <form method="dialog">
+      <h2 id="workbench-delete-title">删除会话</h2>
+      <p id="workbench-delete-description"></p>
+      <div><button value="cancel" autofocus>取消</button> <button value="delete">确认删除</button></div>
+    </form>
+  </dialog>
+  <dialog id="workbench-profile" aria-labelledby="workbench-profile-title">
+    <form id="workbench-profile-form">
+      <h2 id="workbench-profile-title">昵称与头像</h2>
+      <fieldset><legend>AI</legend><label>昵称<input name="agentName" maxlength="24"></label><label>头像<input name="agentImage" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label><label><input name="resetAgent" type="checkbox">恢复默认头像</label></fieldset>
+      <fieldset><legend>用户</legend><label>昵称<input name="userName" maxlength="24"></label><label>头像<input name="userImage" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label><label><input name="resetUser" type="checkbox">恢复默认头像</label></fieldset>
+      <p id="workbench-profile-status" role="status"></p>
+      <div><button type="button" id="workbench-profile-cancel">取消</button> <button type="submit">保存</button></div>
+    </form>
+  </dialog>
 </div>
 
 <!-- view:listing -->

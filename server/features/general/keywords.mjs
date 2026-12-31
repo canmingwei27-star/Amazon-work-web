@@ -270,6 +270,7 @@ export function keywordRoutes(aiChat,catalog,store) {
         else if(missingTranslation(existing.translation))existing.translation=row.translation;
       }
       const source=[...unique.values()];
+      aiChat.reportProgress?.('正在分类关键词');
       const labels=new Map();
       const batches=Array.from({length:Math.ceil(source.length/40)},(_,index)=>index*40);
       let nextBatch=0;
@@ -313,7 +314,9 @@ export function keywordRoutes(aiChat,catalog,store) {
       }
       writeLabels(target,position,rows);
       const output=await workbook.xlsx.writeBuffer();
+      aiChat.operationSignal?.throwIfAborted();
       if(controller.signal.aborted||res.destroyed)return;
+      aiChat.reportProgress?.('正在保存关键词表');
       const id=saved?.id??randomBytes(12).toString('hex');
       const name=saved?.name??(String(body.name||'关键词').replace(/[\\/:*?"<>|]/g,'_').replace(/\.xlsx$/i,'').slice(0,180)+(importing?'':'_已分类')+'.xlsx');
       const meta={id,name,product,market,sheet:target.sheet.name,created:saved?.created??new Date().toISOString(),rows:rows.length,pending:rows.filter(row=>row.tag==='待确认').length};

@@ -346,28 +346,62 @@
   };
   previous.onclick = () => {pageOffset = Math.max(0, pageOffset - 25); searchLibrary();};
   next.onclick = () => {pageOffset += 25; searchLibrary();};
-  save.onclick = async () => {
-    const sku = selected;
-    const entry = products.get(sku);
-    const drafts = products;
+  const workbenchReviews=new Map();
+  const reviewKey=(source,sku)=>JSON.stringify([source,sku]);
+  function publishReviews(){
+    const detail=Array.from(workbenchReviews.values(),review=>({
+      ...review,saving:revising.has(workspaceDrafts.get(review.source).get(review.sku)),
+    }));
+    window.dispatchEvent(new CustomEvent('workbench-listing-reviews',{detail}));
+  }
+  function rememberReview(taskId,source,sku){
+    if(!taskId)return;
+    const key=reviewKey(source,sku);
+    workbenchReviews.delete(key);
+    workbenchReviews.set(key,{taskId,source,sku});
+    if(workbenchReviews.size>50)workbenchReviews.delete(workbenchReviews.keys().next().value);
+    publishReviews();
+  }
+  window.openWorkbenchListingReview=(taskId,sku)=>{
+    const review=Array.from(workbenchReviews.values()).find(item=>item.taskId===taskId&&(!sku||item.sku===sku));
+    if(!review)return false;
+    selections.set(review.source,review.sku);
+    window.dispatchEvent(new CustomEvent('workbench-open-feature',{detail:'listing/'+review.source}));
+    if(review.source==='manual')setManualView('preview');
+    return true;
+  };
+  async function saveDraft(drafts,sku,source){
+    const entry=drafts.get(sku);
     if (!entry || (entry.updatedAt&&!entry.pendingFields?.size)) return;
-    if(revising.has(entry)){status.textContent='当前 SKU 正在处理，请稍候。';return;}
+    if(revising.has(entry))throw Error('当前 SKU 正在处理，请稍候。');
     revising.add(entry);
-    save.disabled = true;
+    if(products===drafts&&selected===sku)save.disabled=true;
+    publishReviews();
     try {
       const stored = await requestLibrary('', {
         method: 'POST', headers: {'Content-Type':'application/json'},
         body: JSON.stringify(entry),
       });
-      if (drafts.get(sku) === entry) drafts.set(sku, stored);
+      if (drafts.get(sku) === entry){
+        drafts.set(sku,stored);
+        workbenchReviews.delete(reviewKey(source,sku));
+      }
       if (products === drafts) status.textContent = sku + ' 已保存';
       if (page === 'library') searchLibrary();
-    } catch (error) {
-      status.textContent = error.message;
     } finally {
       revising.delete(entry);
+      publishReviews();
       render();
     }
+  }
+  window.saveWorkbenchListingReview=(taskId,sku)=>{
+    const review=Array.from(workbenchReviews.values()).find(item=>item.taskId===taskId&&item.sku===sku);
+    if(!review)throw Error('草稿已保存或不可用');
+    return saveDraft(workspaceDrafts.get(review.source),sku,review.source);
+  };
+  save.onclick = async () => {
+    try{await saveDraft(products,selected,page);}
+    catch(error){status.textContent=error.message;}
   };
   function orderedAttachmentSkus() {
     return [...attachmentBatch].sort((a,b)=>Number(Boolean(products.get(b)?.input.parent))-Number(Boolean(products.get(a)?.input.parent)));
@@ -409,7 +443,10 @@
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || '生成失败');
       const records = result.records || [result];
-      for (const record of records) workspaceDrafts.get(source).set(record.sku, {input:record.input, draft:record.draft});
+      for (const record of records) {
+        workspaceDrafts.get(source).set(record.sku, {input:record.input, draft:record.draft});
+        rememberReview(response.headers.get('X-AI-Task-Id'),source,record.sku);
+      }
       if (source === 'manual') manualBatch = result.records ? records.map(record=>record.sku) : [];
       const sku = records[0].sku;
       selections.set(source,sku);
@@ -453,6 +490,18 @@
     };
     return {key, control, feedback, label};
   });
+  window.useKeywordsInListing=file=>{
+    const {control,feedback}=manualTables[0];
+    if(control.files.length&&!confirm('替换 Listing 已选的关键词表？'))return;
+    const transfer=new DataTransfer();
+    transfer.items.add(file);
+    control.files=transfer.files;
+    window.dispatchEvent(new CustomEvent('workbench-open-feature',{detail:'listing/manual'}));
+    form.elements.mode.value='standard';
+    form.elements.mode.dispatchEvent(new Event('change'));
+    feedback.textContent='已带入关键词分类结果：'+file.name;
+    control.focus();
+  };
   const manualInstructions=document.getElementById('listing-generation-instructions');
   const skuFitmentOption=document.getElementById('listing-sku-fitment-option');
   form.elements.useInstructions.onchange=()=>{
@@ -645,11 +694,12 @@
     generating = true;
     const received = [];
     const drafts = workspaceDrafts.get('attachment');
-    let terminal;
+    let terminal,taskId;
     function receive(event) {
       if(event.type==='draft'){
         const {sku,input,draft} = event.result;
         drafts.set(sku,{input,draft});
+        rememberReview(taskId,'attachment',sku);
         if(!received.includes(sku))received.push(sku);
         attachmentBatch=received.slice();
         const previous=selections.get('attachment');
@@ -666,6 +716,7 @@
         body:JSON.stringify({attachment:{...attachment,skill:await skillPicker.getSelection('listing-attachment')}}),
       });
       if(!response.ok)throw new Error((await response.json()).error || '生成失败');
+      taskId=response.headers.get('X-AI-Task-Id');
       if(!response.headers.get('content-type')?.includes('application/x-ndjson')){
         const result=await response.json();
         receive({type:'draft',result});

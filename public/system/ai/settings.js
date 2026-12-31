@@ -37,6 +37,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 
   let polling=false, stopping=false;
+  const runtimeEvents=new EventSource('/api/ai/runtime/events');
+  const publishRuntime=detail=>window.dispatchEvent(new CustomEvent('workbench-ai-runtime',{detail}));
+  runtimeEvents.onmessage=event=>publishRuntime(JSON.parse(event.data));
+  window.addEventListener('pagehide',event=>{if(!event.persisted)runtimeEvents.close();});
   const taskRows=document.createElement('ul');
   taskRows.className='ai-runtime-tasks';
   const balanceButton=document.createElement('button');
@@ -107,7 +111,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     polling=true;
     try{
       const {active,canStop,tasks=[]}=await request('/api/ai/runtime',{cache:'no-store'});
-      window.dispatchEvent(new CustomEvent('workbench-ai-runtime',{detail:{active,canStop,tasks}}));
+      if(runtimeEvents.readyState!==EventSource.OPEN)publishRuntime({active,canStop,tasks});
       balanceButton.hidden=!canStop;
       if(!canStop)balanceStatus.textContent='';
       renderTasks(tasks);

@@ -1,6 +1,7 @@
-export const APP_VERSION='1.9.12';
+export const APP_VERSION='1.9.13';
 
 export const RELEASES=Object.freeze({
+ '1.9.13':'大肥鱼工作台、跨板块任务实时跟踪与手动介入、面板透明度和线性模糊',
  '1.9.12':'工作台对话与 AI 任务控制、实时费用和余额、Listing 变体与禁词局部修复',
  '1.9.11':'通用模块新增 Listing 与 A+ 图片策划和生成',
  '1.9.10':'网页在线状态与首位管理员保护',

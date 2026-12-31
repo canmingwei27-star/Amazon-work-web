@@ -36,7 +36,7 @@ export function themeRoutes(store){
       if(!['system','light','dark'].includes(mode)||!['static','animated','solid'].includes(kind)||
         !['cover','stretch','contain'].includes(fit)||!['mountain','midnight','ocean','dawn','custom'].includes(preset)||
         typeof color!=='string'||!/^#[\da-f]{6}$/i.test(color)||
-        !Number.isInteger(transparency)||transparency<0||transparency>45||
+        !Number.isInteger(transparency)||transparency<0||transparency>100||
         (accent!==null&&(typeof accent!=='string'||!/^#[\da-f]{6}$/i.test(accent))))throw new Error('主题选项无效');
       let asset=current.asset;
       if(preset==='custom'&&upload!==undefined){

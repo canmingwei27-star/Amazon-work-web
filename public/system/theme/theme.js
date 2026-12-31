@@ -67,7 +67,10 @@
     root.dataset.wallpaperPreset=settings.preset;
     root.style.setProperty('--site-wall-color',settings.color);
     root.style.setProperty('--site-wall-size',{cover:'cover',stretch:'100% 100%',contain:'contain'}[settings.fit]);
-    root.style.setProperty('--site-panel-alpha',String((100-settings.transparency)/100));
+    const panelAlpha=(100-settings.transparency)/100;
+    root.style.setProperty('--site-panel-alpha',String(panelAlpha));
+    root.style.setProperty('--site-panel-blur',22*panelAlpha+'px');
+    root.toggleAttribute('data-panel-clear',settings.transparency===100);
     const image=localImage||wallpaper(settings);
     if(image)root.style.setProperty('--site-custom-image','url("'+image+'")');
     else root.style.removeProperty('--site-custom-image');

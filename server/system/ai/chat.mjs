@@ -29,33 +29,87 @@ export class AiChat {
 
   #tasks = new Map();
   #recent = [];
+  #listeners = new Set();
 
-  async withOperation(run, path = '', workbenchId = '') {
+  async withOperation(run, path = '', workbenchId = '', context = null) {
     const controller = new AbortController();
-    const task = {id:randomUUID(),path,workbenchId,startedAt:null,calls:0,priced:0,cost:0,model:'',running:0,failed:false};
+    const task = {id:randomUUID(),path,workbenchId,ownerId:context?.ownerId,
+      startedAt:null,calls:0,priced:0,cost:0,model:'',running:0,failed:false};
     const signal = AbortSignal.any([this.#generation.signal,controller.signal]);
-    try { return await this.#operation.run({signal,controller,task},run); }
+    const operation = {signal,controller,task};
+    if(context){
+      context.response.setHeader('X-AI-Task-Id',task.id);
+      context.response.once('close',()=>{if(!context.response.writableFinished)controller.abort();});
+      this.#start(operation);
+    }
+    try { return await this.#operation.run(operation,run); }
+    catch(error){task.failed=true;throw error;}
     finally {
       if(task.startedAt!==null){
         this.#tasks.delete(task.id);
+        task.failed ||= (context?.response.statusCode??200)>=400;
         this.#recent.unshift({...task,state:signal.aborted?'已停止':task.failed?'有请求失败':'已完成'});
-        this.#recent.length=Math.min(this.#recent.length,20);
+        this.#recent.length=Math.min(this.#recent.length,100);
+        this.#notify();
       }
     }
+  }
+
+  #start(operation) {
+    operation.task.startedAt??=Date.now();
+    this.#tasks.set(operation.task.id,operation);
+    this.#notify();
+  }
+
+  #notify() {
+    for(const listener of this.#listeners)listener();
+  }
+
+  subscribe(listener) {
+    this.#listeners.add(listener);
+    return ()=>this.#listeners.delete(listener);
+  }
+
+  get operationSignal() {
+    return this.#operation.getStore()?.signal;
+  }
+
+  reportProgress(phase,source) {
+    const operation=this.#operation.getStore();
+    if(!operation||(operation.task.phase===phase&&!source))return;
+    operation.task.phase=phase;
+    if(source)operation.task.source=source;
+    this.#notify();
+  }
+
+  markFailed() {
+    const operation=this.#operation.getStore();
+    if(operation)operation.task.failed=true;
+  }
+
+  runtime(user) {
+    const admin=user.role==='admin';
+    const visible=task=>admin||task.ownerId===user.id;
+    const tasks=this.details(visible);
+    return {active:tasks.filter(task=>['进行中','停止中'].includes(task.state)).length,canStop:admin,tasks};
   }
 
   status() {
     return {active:this.#active.size};
   }
 
-  details() {
-    return [...Array.from(this.#tasks.values(),({task,signal})=>({...task,state:signal.aborted?'停止中':'进行中'})),...this.#recent];
+  details(visible=()=>true) {
+    const active=Array.from(this.#tasks.values(),({task,signal})=>({...task,state:signal.aborted?'停止中':'进行中'}));
+    return [...active.filter(visible),...this.#recent.filter(visible).slice(0,20)]
+      .map(({ownerId,...task})=>task);
   }
 
-  stopTask(id) {
+  stopTask(id,user) {
     const operation=this.#tasks.get(id);
     if(!operation || operation.signal.aborted)return {stopped:0};
-    operation.controller.abort(new Error('AI 任务已由管理员停止'));
+    if(user&&user.role!=='admin'&&operation.task.ownerId!==user.id)return {stopped:0};
+    operation.controller.abort(new Error(user?.role==='member'?'AI 任务已停止':'AI 任务已由管理员停止'));
+    this.#notify();
     return {stopped:1};
   }
 
@@ -73,10 +127,11 @@ export class AiChat {
   }
 
   stopAll() {
-    const stopped=this.#active.size;
+    const stopped=this.#tasks.size||this.#active.size;
     const previous=this.#generation;
     this.#generation=new AbortController();
     previous.abort(new Error('AI 请求已由管理员停止'));
+    this.#notify();
     return {stopped};
   }
 
@@ -94,11 +149,11 @@ export class AiChat {
     return this.request([{role: 'user', content: text}]);
   }
 
-  async complete(system, input, signal) {
-    return this.request([{role: 'system', content: system}, {role: 'user', content: input}], 120000, signal);
+  async complete(system, input, signal, modelOverride) {
+    return this.request([{role: 'system', content: system}, {role: 'user', content: input}], 120000, signal,modelOverride);
   }
 
-  async request(messages, timeoutMs = this.timeoutMs, signal) {
+  async request(messages, timeoutMs = this.timeoutMs, signal,modelOverride) {
     const operation=this.#operation.getStore();
     const globalStop=operation?.signal??this.#generation.signal;
     globalStop.throwIfAborted();
@@ -108,14 +163,13 @@ export class AiChat {
     signal?.throwIfAborted();
     if (!secret || !secret.apiKey) throw new Error('尚未配置 AI 接口密钥，请先在 AI 接入中保存');
     const url = this.buildUrl(secret.endpoint);
-    const model = secret.model || (String(secret.endpoint).includes('deepseek') ? 'deepseek-flash' : 'gpt-4o-mini');
+    const model = modelOverride || secret.model || (String(secret.endpoint).includes('deepseek') ? 'deepseek-flash' : 'gpt-4o-mini');
     const task=operation?.task;
     if(task){
-      task.startedAt??=Date.now();
       task.calls++;
       task.running++;
       task.model=model;
-      this.#tasks.set(task.id,operation);
+      this.#start(operation);
     }
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -152,7 +206,7 @@ export class AiChat {
       if(task)task.failed=true;
       throw error;
     } finally {
-      if(task)task.running--;
+      if(task){task.running--;this.#notify();}
       clearTimeout(timer);
       this.#active.delete(controller);
     }
