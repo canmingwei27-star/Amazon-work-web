@@ -10,7 +10,9 @@ export function listingRoutes(aiChat, skillCatalog, listingLibrary, automotiveCa
     if(!record)throw new Error('汽配库中没有这个 SKU，请先在汽配模块保存。');
     if(body.series && record.series !== body.series)throw new Error('SKU 不属于所选套装系列：'+record.sku);
     const parts=record.parts || record.oeList.map(oe=>({oe,quantity:1}));
-    const rows=record.common.rows.map(({label,from,to})=>label+' '+(to===null?from+'–开放':from===to?from:from+'–'+to));
+    const savedRows=record.savedCommonFitment?.rows;
+    const commonRows=savedRows?.length ? savedRows : record.common.rows;
+    const rows=commonRows.map(({label,from,to})=>label+' '+(to===null?from+'–开放':from===to?from:from+'–'+to));
     const useSkuFitment=body.useSkuFitment===true;
     const skuFitment=record.fitment?.trim();
     if(useSkuFitment&&!skuFitment)throw new Error('该 SKU 尚未保存套装级适配车型，请先在汽配模块录入。');

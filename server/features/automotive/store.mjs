@@ -162,8 +162,10 @@ export class AutomotiveStore {
     const record = await this.store.readJson(key('sku',field(sku,'SKU',80,true)));
     if(!record||record.deleted)return null;
     const links=await Promise.all(record.oeList.map(oe=>this.store.readJson(key('oe',lookup(oe)))));
+    const savedCommonFitment=await this.store.readJson(key('sku-common',record.sku));
     return {...this.summary(record),partNames:Object.fromEntries(links.filter(Boolean).map(item=>[item.oe,item.name])),
-      common:commonFitment(links.map((item,index)=>item||{oe:record.oeList[index],fitment:''}))};
+      common:commonFitment(links.map((item,index)=>item||{oe:record.oeList[index],fitment:''})),
+      savedCommonFitment:savedCommonFitment??null};
   }
   async searchSkus(query, page = 1, grouped = false) {
     const term=lookup(field(query,'搜索关键词',80));
