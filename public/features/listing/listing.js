@@ -399,12 +399,12 @@
   showInput.onclick = () => setManualView('input');
   showPreview.onclick = () => setManualView('preview');
 
-  async function generate(payload, source) {
+  async function generate(payload, source, workbenchId) {
     if (generating) throw new Error('正在生成，请等待当前请求结束');
     generating = true;
     try {
       const response = await apiFetch('/api/listing/generate', {
-        method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload),
+        method:'POST', headers:{'Content-Type':'application/json',...(workbenchId?{'X-Workbench-Task':workbenchId}:{})}, body:JSON.stringify(payload),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || '生成失败');
@@ -573,6 +573,8 @@
   syncManualMode();
   form.onsubmit = async event => {
     event.preventDefault();
+    const workbenchId=form.dataset.workbenchTask;
+    delete form.dataset.workbenchTask;
     const submit = form.querySelector('button[type=submit]');
     const formData = new FormData(form);
     const input = Object.fromEntries(formData);
@@ -629,7 +631,7 @@
         }
       }
       input.skill=await skillPicker.getSelection('listing-manual');
-      await generate(input,'manual');
+      await generate(input,'manual',workbenchId);
     }
     catch (error) {
       manualStatus.textContent = error.message;

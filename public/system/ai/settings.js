@@ -37,15 +37,104 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 
   let polling=false, stopping=false;
+  const taskRows=document.createElement('ul');
+  taskRows.className='ai-runtime-tasks';
+  const balanceButton=document.createElement('button');
+  balanceButton.type='button';
+  balanceButton.textContent='刷新余额';
+  balanceButton.hidden=true;
+  const balanceStatus=document.createElement('p');
+  balanceStatus.setAttribute('role','status');
+  $('ai-runtime-action').after(balanceButton,balanceStatus,taskRows);
+  const taskNames={
+    '/api/ai/chat':'对话测试','/api/listing/generate':'Listing 生成','/api/listing/revise':'Listing 修改',
+    '/api/general/keywords/classify':'关键词分类','/api/general/keywords/roots':'词根分析',
+  };
+  let taskVersion='';
+  let balanceLabel='余额读取中', lastBalanceCheck=0, lastCompletedTask='';
+  let indicatorParts=[];
+  function updateIndicator(){
+    $('ai-runtime-indicator').textContent=[...indicatorParts,balanceLabel].join('  ·  ');
+  }
+  function renderTasks(tasks){
+    const version=JSON.stringify(tasks);
+    if(version===taskVersion)return;
+    taskVersion=version;
+    taskRows.replaceChildren(...tasks.map(task=>{
+      const row=document.createElement('li');
+      const summary=document.createElement('div');
+      const amount=task.priced
+        ? '已估算 '+task.priced+'/'+task.calls+' 次 · US$'+task.cost.toFixed(8)+'–'+(task.cost*2).toFixed(8)
+        : task.running?'等待用量回传':'暂无可计费用量';
+      summary.textContent=[taskNames[task.path]||task.path,task.state,new Date(task.startedAt).toLocaleTimeString(),task.model,amount].filter(Boolean).join(' · ');
+      row.append(summary);
+      if(task.state==='进行中'){
+        const stop=document.createElement('button');
+        stop.type='button';
+        stop.textContent='停止此任务';
+        stop.onclick=async()=>{
+          stop.disabled=true;
+          try {
+            const {stopped}=await request('/api/ai/runtime',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:task.id})});
+            $('ai-runtime-action').textContent=stopped?'已发送单任务停止指令。':'该任务已结束。';
+          } catch(error){$('ai-runtime-action').textContent=error.message;stop.disabled=false;}
+          finally{refreshRuntime();}
+        };
+        row.append(stop);
+      }
+      return row;
+    }));
+  }
+  async function refreshBalance(){
+    if(balanceButton.disabled)return;
+    lastBalanceCheck=Date.now();
+    balanceButton.disabled=true;
+    try {
+      const result=await request('/api/ai/balance',{cache:'no-store'});
+      balanceLabel=result.supported
+        ? result.balances.map(item=>'可用余额 '+item.currency+' '+item.total).join(' · ')||'服务商未返回余额'
+        : '当前接口不支持查询余额';
+    }catch{balanceLabel='余额暂不可用';}
+    finally{
+      balanceButton.disabled=false;
+      balanceStatus.textContent=balanceLabel;
+      updateIndicator();
+    }
+  }
+  balanceButton.onclick=refreshBalance;
   async function refreshRuntime(){
     if(polling||document.hidden)return;
     polling=true;
     try{
-      const {active,canStop}=await request('/api/ai/runtime',{cache:'no-store'});
+      const {active,canStop,tasks=[]}=await request('/api/ai/runtime',{cache:'no-store'});
+      window.dispatchEvent(new CustomEvent('workbench-ai-runtime',{detail:{active,canStop,tasks}}));
+      balanceButton.hidden=!canStop;
+      if(!canStop)balanceStatus.textContent='';
+      renderTasks(tasks);
       const label=active?'AI 运行中 · '+active+' 个请求':'AI 空闲';
       $('ai-runtime-status').textContent=label;
-      $('ai-runtime-indicator').textContent=label;
-      $('ai-runtime-indicator').hidden=!active;
+      const running=tasks.filter(task=>task.state==='进行中'||task.state==='停止中');
+      const recent=tasks.find(task=>!running.includes(task));
+      const shown=running[0]||recent;
+      indicatorParts=[label];
+      if(canStop&&shown){
+        const prefix=running.length?'当前任务':'最近任务';
+        const name=taskNames[shown.path]||shown.model||'AI';
+        const cost=shown.priced
+          ? '预估 US$'+shown.cost.toFixed(8)+'–'+(shown.cost*2).toFixed(8)
+          : shown.running?'等待用量':'暂无用量';
+        indicatorParts.push(prefix+' '+name+' '+cost);
+      }
+      if(canStop){
+        const completedTask=recent?.id||'';
+        if(Date.now()-lastBalanceCheck>=30000 ||
+          (completedTask!==lastCompletedTask&&Date.now()-lastBalanceCheck>=5000)){
+          lastCompletedTask=completedTask;
+          refreshBalance();
+        }
+        updateIndicator();
+      }else $('ai-runtime-indicator').textContent=label;
+      $('ai-runtime-indicator').hidden=!canStop&&!active;
       $('ai-runtime-stop').hidden=!canStop;
       $('ai-runtime-stop').disabled=!active||stopping;
     }catch{

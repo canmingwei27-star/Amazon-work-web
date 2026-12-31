@@ -30,7 +30,7 @@ docs/
 |---|---|
 | 关键词分类、原表上传、关键词库和词根分析 | [通用](development/features/general/README.md) |
 | Listing 和 A+ 图片策划、生成与下载 | [通用](development/features/general/README.md#图片生成) |
-| 基础界面、导航、卡片 | [基础 UI](development/ui/README.md) |
+| 基础界面、导航、卡片、工作台对话 | [基础 UI](development/ui/README.md) |
 | Listing 附件批量生成、实时状态、资料更正、变体绑定、填写生成和库 | [listing](development/features/listing/README.md) |
 | OE 图片、车型配对、汽配 SKU、批量图片与图库 | [汽配](development/features/automotive/README.md) |
 | MySQL、本地持久化 | [存储](development/system/storage/README.md) |

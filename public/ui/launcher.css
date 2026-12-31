@@ -58,3 +58,17 @@ body.launcher-mode {
   .launcher-shell {--launcher-tile-height:127px}
   .launcher-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 }
+.workbench-chat{max-width:760px;margin:clamp(20px,6vh,72px) auto;padding:clamp(16px,3vw,30px)}
+.workbench-chat h2{margin-top:0}
+#workbench-chat-form,.workbench-chat-task{display:grid;gap:10px}
+#workbench-chat-form button,.workbench-chat-task button{justify-self:end;min-height:42px}
+#workbench-chat-input,.workbench-chat-task textarea{width:100%;resize:vertical}
+#workbench-chat-status:empty,#workbench-task-list:empty{display:none}
+#workbench-task-list{display:grid;gap:14px;margin-top:18px}
+.workbench-chat-task{padding:14px;border:1px solid var(--d-border,#ffffff35);border-radius:12px;overflow-wrap:anywhere}
+.workbench-chat-task p{margin:0;white-space:pre-wrap}
+.workbench-chat-task label{display:grid;gap:4px}
+.workbench-running{margin-top:20px;border-top:1px solid var(--d-border,#ffffff35)}
+.workbench-runtime-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0}
+.workbench-runtime-row span{overflow-wrap:anywhere}
+.workbench-user-message{justify-self:end;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,var(--d-accent,#526491) 30%,transparent)}

@@ -45,6 +45,21 @@ test('后台专用 OE 只出现在 ST；QA 与九图齐全', async () => {
   assert.throws(() => validateListing({...sample(), description:pair('Use 123456 here')}, input), /后台专用/);
   assert.throws(() => validateListing({...sample(), qa:[]}, input), /qa/);
 });
+test('禁词只触发命中文字的局部修复', async () => {
+  const original={...sample(),description:pair('Check the level before installing.')};
+  let calls=0;
+  const draft=await generateListing({async complete(_,payload){
+    if(++calls===1)return {reply:JSON.stringify(original)};
+    const {repairs}=JSON.parse(payload);
+    assert.deepEqual(repairs.map(item=>item.path),[['description','text']]);
+    return {reply:JSON.stringify(['Check alignment before installing.'])};
+  }},entry({forbidden:'level'}));
+  assert.equal(calls,2);
+  assert.equal(draft.description.text,'Check alignment before installing.');
+  assert.deepEqual(draft.bullets,original.bullets);
+  assert.deepEqual(draft.main,original.main);
+});
+
 test('父体只返回共用文案', () => {
   const result = validateListing(sample(true), entry({parent:true}));
   assert.equal(result.st, '');

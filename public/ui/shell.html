@@ -1,5 +1,20 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>赛狐 · 亚马逊运营中心</title><link rel="stylesheet" href="/ui/base.css"><script src="/ui/api.js" defer></script><script src="/system/skills/picker.js" defer></script><script src="/ui/paste-image.js" defer></script><script src="/system/accounts/accounts.js" defer></script><script src="/system/updates/updates.js" defer></script><script src="/system/ai/settings.js" defer></script><script src="/ui/table-scroll.js" defer></script><script src="/ui/motion.js" defer></script><link rel="stylesheet" href="/features/general/general.css"><script src="/features/general/general.js" defer></script><script src="/ui/navigation.js" defer></script><link rel="stylesheet" href="/ui/launcher.css"><link rel="stylesheet" href="/features/listing/listing.css"><script src="/features/listing/attachment/import.js" defer></script><script src="/features/listing/listing.js" defer></script><script src="/system/skills/skills.js" defer></script><link rel="stylesheet" href="/system/skills/skills.css"><link rel="stylesheet" href="/system/accounts/accounts.css"><link rel="stylesheet" href="/system/ai/ai.css"><link rel="stylesheet" href="/system/updates/updates.css"><link rel="stylesheet" href="/features/automotive/automotive.css"><script src="/features/automotive/automotive.js" defer></script><link rel="stylesheet" href="/features/automotive/batch-images/batch-images.css"><script src="/features/automotive/batch-images/batch-images.js" defer></script><link rel="stylesheet" href="/system/theme/theme.css"><script src="/system/theme/theme.js" defer></script><script src="/features/general/images/images.js" defer></script></head><body class="launcher-mode"><aside><h2>◈ 运营中心</h2><nav><button type="button" id="tab-launcher" class="active">工作台</button><button type="button" id="tab-listing">listing</button><button type="button" id="tab-general">通用</button><button type="button" id="tab-automotive">汽配</button><button type="button" id="tab-theme">主题</button><button type="button" id="tab-skills">skll</button><button type="button" id="tab-accounts" hidden>账号管理</button><button type="button" id="tab-updates" hidden>系统更新</button></nav></aside><main><header id="page-header"><div><h1>运营工作台</h1></div><div class="user-actions"><span id="current-user"></span><button type="button" id="change-password">修改密码</button><button type="button" id="logout">退出登录</button></div></header>
-<div id="launcher"></div>
+<div id="launcher">
+  <section class="sf-card workbench-chat" aria-labelledby="workbench-chat-title">
+    <h2 id="workbench-chat-title">工作台对话</h2>
+    <form id="workbench-chat-form">
+      <label for="workbench-chat-input">任务说明</label>
+      <textarea id="workbench-chat-input" maxlength="4000" rows="3" required placeholder="例如：查找 SKU ABC123 的 Listing，或打开汽配 SKU 管理"></textarea>
+      <button type="submit" class="primary">整理任务</button>
+    </form>
+    <p id="workbench-chat-status" role="status"></p>
+    <div id="workbench-task-list"></div>
+    <section class="workbench-running" aria-labelledby="workbench-running-title">
+      <h3 id="workbench-running-title">运行任务</h3>
+      <div id="workbench-running-list"></div>
+    </section>
+  </section>
+</div>
 
 <!-- view:listing -->
 <!-- view:general -->

@@ -25,7 +25,7 @@ import {MysqlKv, JsonStore} from './server/system/storage/json-store.mjs';
 import {AiChat} from './server/system/ai/chat.mjs';
 import {SkillCatalog} from './server/system/skills/catalog.mjs';
 import {ListingLibrary} from './server/features/listing/library/store.mjs';
-import {sendJson, sendText, redirect, sameSecret, contentTypeFor} from './server/core/http.mjs';
+import {readBody, sendJson, sendText, redirect, sameSecret, contentTypeFor} from './server/core/http.mjs';
 
 const csrfToken = randomBytes(32).toString('hex');
 const dataDir = process.env.DATA_DIR || fileURLToPath(new URL('./data/', import.meta.url));
@@ -47,7 +47,7 @@ const aiSettings = new AiSettings(dataDir, {store});
 const aiChat = new AiChat(aiSettings);
 const authReady = accounts.init();
 const {handleAuth, handleAccounts, handlePassword,handlePresence} = accountRoutes(accounts);
-const {handleAi, handleAiChat} = aiRoutes(aiSettings, aiChat);
+const {handleAi, handleAiChat, handleWorkbenchChat} = aiRoutes(aiSettings, aiChat);
 const automotiveCatalog = new AutomotiveStore(store);
 const {handleListing, handleListingLibrary} = listingRoutes(aiChat, skillCatalog, listingLibrary, automotiveCatalog);
 const handleListingPreferences=listingPreferences(store);
@@ -117,12 +117,23 @@ async function handle(req, res) {
   if (url.pathname === '/api/accounts/presence') return handlePresence(req,res,presenceBeacon?csrfToken:null);
   if (url.pathname === '/api/ai') return handleAi(req, res, user);
   if (url.pathname === '/api/ai/runtime') {
-    if (req.method === 'GET') return sendJson(res,200,{...aiChat.status(),canStop:user.role==='admin'});
+    if (req.method === 'GET') return sendJson(res,200,{...aiChat.status(),canStop:user.role==='admin',
+      ...(user.role==='admin'?{tasks:aiChat.details()}: {})});
     if (req.method !== 'POST') return sendJson(res,405,{error:'不支持的方法'});
     if (user.role !== 'admin') return sendJson(res,403,{error:'仅管理员可强制停止 AI'});
-    return sendJson(res,200,aiChat.stopAll());
+    try {
+      const input=req.headers['content-type']?.includes('application/json')?await readBody(req,4096):null;
+      return sendJson(res,200,input?.id?aiChat.stopTask(input.id):aiChat.stopAll());
+    } catch { return sendJson(res,400,{error:'停止请求格式无效'}); }
+  }
+  if(url.pathname==='/api/ai/balance'){
+    if(user.role!=='admin')return sendJson(res,403,{error:'仅管理员可查看余额'});
+    if(req.method!=='GET')return sendJson(res,405,{error:'不支持的方法'});
+    try { return sendJson(res,200,await aiChat.balance()); }
+    catch { return sendJson(res,502,{error:'暂时无法查询 DeepSeek 余额'}); }
   }
   if (url.pathname === '/api/ai/chat') return handleAiChat(req, res);
+  if (url.pathname === '/api/workbench/chat') return handleWorkbenchChat(req,res,user);
   if (['/api/general/images/plan','/api/general/images/generate'].includes(url.pathname)) return handleImages(req,res,url.pathname.split('/').at(-1));
   if (['inspect','classify','extract','preference','library','upload','labels','roots'].some(part=>url.pathname==='/api/general/keywords/'+part)) return handleKeywords(req,res,url,user);
   if (url.pathname === '/api/listing/generate') return handleListing(req, res, user);
@@ -145,7 +156,9 @@ async function handle(req, res) {
 }
 
 const server = http.createServer((req, res) => {
-  aiChat.withOperation(()=>handle(req, res)).catch(() => {
+  const taskId=String(req.headers['x-workbench-task']||'');
+  aiChat.withOperation(()=>handle(req, res),String(req.url||'').split('?')[0],
+    /^[a-f0-9-]{36}$/.test(taskId)?taskId:'').catch(() => {
     if (!res.headersSent) sendJson(res, 500, {error: '服务器处理失败，请检查配置与磁盘权限'});
     else res.end();
   });

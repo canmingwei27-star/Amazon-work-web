@@ -8,3 +8,6 @@
 - 图片粘贴区复用 `paste-image` 样式和 `createPasteImage(box,status)`。容器可聚焦，内部提供预览图和移除按钮。组件负责粘贴、校验与预览，由业务模块读取 `value()` 并保存，已有图片通过 `restore(url)` 显示。
 - 新增「Skill 按钮」统一在页面标题行右上角挂载 `createSkillPicker(details, {scope, defaults})`。系统组件提供齿轮、带说明的单选列表和应用按钮。请求 AI 前用 `getSelection()` 取得当前范围的有效选择。
 - 定向验证：`node --test test/ui-contract.test.mjs test/server.test.mjs`。
+## 工作台对话
+
+首页对话通过 `POST /api/workbench/chat` 将自然语言整理为可编辑任务卡。页面跳转按已授权的模块执行；Listing 搜索和汽配单 SKU 生成复用原页面表单。点击任务卡按钮才启动实际操作。账号和更新页沿用原权限。任务卡保留在当前浏览器页面内。

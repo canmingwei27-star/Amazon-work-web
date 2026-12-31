@@ -17,4 +17,4 @@
 .acct-ai{margin-top:26px;padding-top:22px;border-top:1px solid var(--d-border,#ffffff1f)}
 .acct-ai h3{margin:0 0 8px}
 
-#ai-runtime-indicator{position:fixed;z-index:20;bottom:16px;right:16px;padding:8px 14px;border-radius:999px;background:#283a54;color:#f5f8ff;box-shadow:0 2px 14px #0004;pointer-events:none}
+#ai-runtime-indicator{position:fixed;z-index:20;bottom:0;right:0;max-width:100%;padding:7px 14px;border-radius:8px 0 0 0;background:#19283b;color:#e5f2ff;box-shadow:0 2px 14px #0004;pointer-events:none;font-size:12px;line-height:1.35;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}

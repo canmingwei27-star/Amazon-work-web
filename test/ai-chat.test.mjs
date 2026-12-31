@@ -6,6 +6,25 @@ import {join} from 'node:path';
 import {AiSettings} from '../server/system/ai/settings.mjs';
 import {AiChat} from '../server/system/ai/chat.mjs';
 
+test('单任务停止不影响其他任务，费用与余额分别取自服务商数据', async () => {
+  const chat=new AiChat({secret:async()=>({apiKey:'fixture',endpoint:'https://api.deepseek.com',model:'deepseek-flash'})},{
+    fetchImpl:async(url,{signal,body})=>{
+      if(url.endsWith('/user/balance'))return Response.json({balance_infos:[{currency:'CNY',total_balance:'12.50'}]});
+      if(body.includes('停掉'))return new Promise((_,reject)=>signal.addEventListener('abort',()=>reject(signal.reason),{once:true}));
+      return Response.json({choices:[{message:{content:'ok'}}],usage:{prompt_cache_hit_tokens:0,prompt_cache_miss_tokens:1000,completion_tokens:1000}});
+    },
+  });
+  const stopped=assert.rejects(chat.withOperation(()=>chat.send('停掉'),'/api/ai/chat'),/管理员停止/);
+  await new Promise(resolve=>setImmediate(resolve));
+  const [active]=chat.details();
+  assert.equal(active.running,1);
+  assert.equal(chat.stopTask(active.id).stopped,1);
+  assert.equal((await chat.withOperation(()=>chat.send('继续'))).reply,'ok');
+  await stopped;
+  assert.equal(chat.details().find(task=>task.priced).cost,0.00075);
+  assert.deepEqual((await chat.balance()).balances,[{currency:'CNY',total:'12.50'}]);
+});
+
 async function withAi(fn) {
   const dir = await mkdtemp(join(tmpdir(), 'ai-chat-'));
   try { await fn(new AiSettings(dir)); } finally { await rm(dir, {recursive: true, force: true}); }
