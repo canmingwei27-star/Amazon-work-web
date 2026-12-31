@@ -114,16 +114,37 @@ export function listingRoutes(aiChat, skillCatalog, listingLibrary, automotiveCa
           const children=await Promise.all(skus.map(sku=>readAutomotiveSku({...body,sku,parentSku,parent:false})));
           const keys=[parentSku,...children.map(child=>child.sku)].map(sku=>sku.normalize('NFKC').toLowerCase());
           if(new Set(keys).size!==keys.length)throw new Error('父体和子体 SKU 必须各不相同');
-          const records=[];
-          for(const child of children) {
+          const stream=String(req.headers.accept).includes('application/x-ndjson');
+          const send=value=>{
+            if(stream&&!res.destroyed&&!res.writableEnded)res.write(JSON.stringify(value)+'\n');
+          };
+          if(stream)res.writeHead(200,{'Content-Type':'application/x-ndjson; charset=utf-8',
+            'Cache-Control':'no-store','X-Accel-Buffering':'no'});
+          send({type:'progress',completed:0,total:children.length+1});
+          const heartbeat=stream?setInterval(()=>send({type:'heartbeat'}),15000):null;
+          try {
+            const records=[];
+            for(const child of children) {
+              if(res.destroyed)return;
+              records.push(await generate(child));
+              send({type:'progress',completed:records.length,total:children.length+1});
+            }
+            const facts='用户已确认这些 SKU 属于同一变体组。只写各子体共有事实。禁止将任何子体独有的件号、件数、配件或适配写进父体。\n'+
+              records.map(({sku,draft})=>[sku,draft.main.text,...draft.bullets.map(item=>item.text)].join('\n')).join('\n\n');
             if(res.destroyed)return;
-            records.push(await generate(child));
+            const parent=await generate(listingInput({...children[0],sku:parentSku,parent:true,facts,backendOe:[]}));
+            if(stream){
+              send({type:'done',records:[parent,...records]});
+              return res.end();
+            }
+            return sendJson(res,200,{records:[parent,...records]});
+          } catch(error) {
+            if(!stream)throw error;
+            send({type:'error',message:error.message});
+            return res.end();
+          } finally {
+            clearInterval(heartbeat);
           }
-          const facts='用户已确认这些 SKU 属于同一变体组。只写各子体共有事实。禁止将任何子体独有的件号、件数、配件或适配写进父体。\n'+
-            records.map(({sku,draft})=>[sku,draft.main.text,...draft.bullets.map(item=>item.text)].join('\n')).join('\n\n');
-          if(res.destroyed)return;
-          const parent=await generate(listingInput({...children[0],sku:parentSku,parent:true,facts,backendOe:[]}));
-          return sendJson(res,200,{records:[parent,...records]});
         }
         if (body?.attachment && String(req.headers.accept).includes('application/x-ndjson')) {
           return await streamAttachment(res,body.attachment);
@@ -167,7 +188,8 @@ export function listingRoutes(aiChat, skillCatalog, listingLibrary, automotiveCa
     const offset = Number(url.searchParams.get('offset') || 0);
     if (!Number.isSafeInteger(offset) || offset < 0) return sendJson(res, 400, {error: '页码无效'});
     const query = (url.searchParams.get('q') || '').trim().slice(0, 160);
-    return sendJson(res, 200, await listingLibrary.search(query, offset));
+    return sendJson(res, 200, await listingLibrary.search(query, offset,
+      automotiveCatalog?.getSkuSeries?.bind(automotiveCatalog)));
   }
   return {handleListing, handleListingLibrary};
 }

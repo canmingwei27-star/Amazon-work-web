@@ -60,7 +60,7 @@ export class ListingLibrary {
     return this.store.readJson(key(sku));
   }
 
-  async search(query, offset) {
+  async search(query, offset, getSkuSeries = async () => '') {
     const term = query.normalize('NFKC').toLowerCase();
     const names = (await this.store.namesStartingWith(prefix)).filter(name => validName.test(name));
     const results = [];
@@ -71,10 +71,34 @@ export class ListingLibrary {
         if (!record) continue;
         const {input, draft, updatedAt} = record;
         const searchable = [input.sku, input.variant, draft.main.text, draft.main.zh].join(' ').normalize('NFKC').toLowerCase();
-        if (searchable.includes(term)) results.push({sku: input.sku, variant: input.variant, title: draft.main.text, updatedAt});
+        results.push({sku:input.sku, variant:input.variant, title:draft.main.text, updatedAt,
+          parentSku:input.parentSku, searchable});
       }
     }
     results.sort((a,b) => b.updatedAt.localeCompare(a.updatedAt) || a.sku.localeCompare(b.sku));
-    return {items: results.slice(offset, offset + 25), total: results.length};
+    const inheritedSeries = new Map();
+    for (let index = 0; index < results.length; index += 20) {
+      const batch = results.slice(index, index + 20);
+      await Promise.all(batch.map(async item => { item.series = await getSkuSeries(item.sku); }));
+      for (const item of batch) {
+        if (item.series && item.parentSku && !inheritedSeries.has(item.parentSku)) {
+          inheritedSeries.set(item.parentSku, item.series);
+        }
+      }
+    }
+    const groups = new Map();
+    const normalize = value => value.normalize('NFKC').toLowerCase();
+    for (const {searchable, parentSku, series: ownSeries, ...item} of results) {
+      const series = ownSeries || inheritedSeries.get(item.sku) || '';
+      if (!searchable.includes(term) && !normalize(series).includes(term)) continue;
+      const id = series ? 'series:' + normalize(series) : 'sku:' + item.sku;
+      if (!groups.has(id)) groups.set(id, {series, items:[]});
+      groups.get(id).items.push(item);
+    }
+    const order = new Intl.Collator('zh-CN', {numeric:true, sensitivity:'base'});
+    const page = [...groups.values()].slice(offset, offset + 25);
+    for (const group of page) group.items.sort((a,b) => order.compare(a.sku,b.sku));
+    return {groups:page, items:page.flatMap(group => group.items), total:groups.size,
+      skuTotal:[...groups.values()].reduce((sum, group) => sum + group.items.length, 0)};
   }
 }

@@ -320,7 +320,15 @@
       const result = await requestLibrary('?' + params);
       if (sequence !== searchSequence) return;
       searchResults.replaceChildren();
-      for (const item of result.items) {
+      for (const group of result.groups) {
+        let container = searchResults;
+        if (group.series) {
+          container = node('details');
+          container.append(node('summary', group.series + ' · ' + group.items.length + ' 个 SKU'));
+          container.open = group.items.some(item => item.sku === selected);
+          searchResults.append(container);
+        }
+        for (const item of group.items) {
         const row = node('div');
         row.className = 'listing-library-row';
         const button = node('button', item.sku);
@@ -329,9 +337,10 @@
         button.setAttribute('aria-pressed',String(item.sku === selected));
         row.append(button, node('span', item.variant ? item.variant + ' · ' + item.title : item.title),
           node('small', new Date(item.updatedAt).toLocaleString()));
-        searchResults.append(row);
+          container.append(row);
+        }
       }
-      searchStatus.textContent = result.total ? '共 ' + result.total + ' 条 · 第 ' + (pageOffset / 25 + 1) + ' 页' : '没有匹配的已保存稿件';
+      searchStatus.textContent = result.total ? '共 ' + result.skuTotal + ' 条 · 第 ' + (pageOffset / 25 + 1) + ' 页' : '没有匹配的已保存稿件';
       previous.hidden = pageOffset === 0;
       next.hidden = pageOffset + 25 >= result.total;
     } catch (error) {
@@ -438,9 +447,12 @@
     generating = true;
     try {
       const response = await apiFetch('/api/listing/generate', {
-        method:'POST', headers:{'Content-Type':'application/json',...(workbenchId?{'X-Workbench-Task':workbenchId}:{})}, body:JSON.stringify(payload),
+        method:'POST', headers:{'Content-Type':'application/json',
+          ...(payload.source==='automotive_variants'?{Accept:'application/x-ndjson'}:{}),
+          ...(workbenchId?{'X-Workbench-Task':workbenchId}:{})}, body:JSON.stringify(payload),
       });
-      const result = await response.json();
+      const result = response.headers.get('content-type')?.includes('application/x-ndjson')
+        ? await readVariantResult(response) : await response.json();
       if (!response.ok) throw new Error(result.error || '生成失败');
       const records = result.records || [result];
       for (const record of records) {
@@ -450,18 +462,42 @@
       if (source === 'manual') manualBatch = result.records ? records.map(record=>record.sku) : [];
       const sku = records[0].sku;
       selections.set(source,sku);
+      if (source === 'manual') manualStatus.textContent = '已生成预览。';
       if (page === source) {
         selected = sku;
         render();
         status.textContent = '预览已生成，确认后可保存当前 SKU。';
         if (source === 'manual') {
-          manualStatus.textContent = '已生成预览。';
           setManualView('preview');
           showPreview.focus();
         }
       }
     } finally {
       generating = false;
+    }
+  }
+  async function readVariantResult(response) {
+    const reader=response.body.pipeThrough(new TextDecoderStream()).getReader();
+    let buffer='';
+    try {
+      for (;;) {
+        const {done,value}=await reader.read();
+        if(done)throw new Error('连接中断，未收到完整的 Listing 预览。');
+        buffer+=value;
+        const lines=buffer.split('\n');
+        buffer=lines.pop();
+        for(const line of lines){
+          if(!line.trim())continue;
+          const event=JSON.parse(line);
+          if(event.type==='done')return event;
+          if(event.type==='error')throw new Error(event.message);
+          if(event.type==='progress')manualStatus.textContent=
+            '正在生成 Listing…（'+event.completed+'/'+event.total+'）';
+        }
+      }
+    } finally {
+      await reader.cancel().catch(()=>{});
+      reader.releaseLock();
     }
   }
   const manualFields=document.getElementById('listing-manual-fields');

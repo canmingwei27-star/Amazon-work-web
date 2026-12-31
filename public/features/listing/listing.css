@@ -36,6 +36,8 @@
 .listing-field-tabs button[aria-pressed="true"]{background:#504489;color:#fff}
 #listing-search-results .listing-library-row{display:grid;gap:5px}
 #listing-search-results .listing-library-row button{text-align:left;overflow-wrap:anywhere}
+#listing-search-results summary{cursor:pointer;padding:9px;overflow-wrap:anywhere}
+#listing-search-results details .listing-library-row{margin-left:9px}
 @media(max-width:850px){.listing-work-area{grid-template-columns:minmax(0,1fr)}}
 .listing-heading [aria-pressed="true"]{background:#524790;color:white}
 .listing-work-area.listing-manual-work-area{grid-template-columns:minmax(0,1fr)}

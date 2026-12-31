@@ -158,6 +158,10 @@ export class AutomotiveStore {
       catch{throw new Error('套装已删除，但台账刷新失败，请重试删除');}
     }
   }
+  async getSkuSeries(sku) {
+    const record = await this.store.readJson(key('sku', sku));
+    return record?.deleted ? '' : record?.series?.trim() || '';
+  }
   async getSku(sku) {
     const record = await this.store.readJson(key('sku',field(sku,'SKU',80,true)));
     if(!record||record.deleted)return null;
